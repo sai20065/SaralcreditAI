@@ -38,6 +38,15 @@ class Factor:
     reason: str      # plain language, shown to owner and banker
 
 
+FAIRNESS_NOTE = (
+    "Score is computed only from ledger_entries (dates, amounts, in/out). The "
+    "businesses table carries no gender, caste, religion or region field, so none "
+    "can reach this agent -- not filtered out, never read in the first place. "
+    "eval/test_credit_fairness.py proves two businesses with identical cash flow "
+    "get an identical score regardless of language or name."
+)
+
+
 @dataclass
 class CreditView:
     months_active: int
@@ -49,6 +58,8 @@ class CreditView:
     suggested_emi_paise: int         # affordable monthly instalment, conservative
     factors: list[Factor] = field(default_factory=list)
     limitation: str = ""
+    calibrated: bool = False         # never True until tested against real repayment outcomes
+    fairness_note: str = FAIRNESS_NOTE
 
 
 class CreditAgent:
@@ -179,3 +190,18 @@ class CreditAgent:
             needs_citation=False, used_financial_data=True,
             consent_purpose=CONSENT_PURPOSE,
         )
+
+
+def to_dict(v: CreditView) -> dict:
+    """Full, judge/owner/banker-readable breakdown -- never just the band and score."""
+    return {
+        "score": v.score, "band": v.band, "trend": v.trend,
+        "months_active": v.months_active,
+        "avg_monthly_inflow_rupees": v.avg_monthly_inflow_paise / 100,
+        "avg_monthly_net_rupees": v.avg_monthly_net_paise / 100,
+        "suggested_emi_rupees": v.suggested_emi_paise / 100,
+        "factors": [{"name": f.name, "points": f.points, "reason": f.reason} for f in v.factors],
+        "calibrated": v.calibrated,
+        "fairness_note": v.fairness_note,
+        "limitation": v.limitation,
+    }

@@ -46,6 +46,7 @@ from .agents.dossier import _KIND_LABEL, DossierAgent
 from .agents import fit as _fit
 from .agents import readiness as _ready
 from .agents.credit import CreditAgent
+from .agents import credit as _credit
 from . import proof as _proof
 from . import schema_ext
 from .agents import coordinator as _coord
@@ -330,7 +331,8 @@ def _readiness_answer(conn: psycopg.Connection, bid: int, trace: Optional[Trace]
     try:
         cv, _cclaim = CreditAgent(conn).assess(bid, trace=trace)
         if cv.band != "insufficient":
-            aff = {"band": cv.band, "score": cv.score, "emi": cv.suggested_emi_paise / 100}
+            aff = _credit.to_dict(cv)
+            aff["emi"] = aff["suggested_emi_rupees"]   # keep the key the UI/reply_text already reads
     except Exception:
         pass
     data = _ready.to_dict(view)

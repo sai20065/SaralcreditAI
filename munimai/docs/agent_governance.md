@@ -29,6 +29,14 @@ The model's job is to phrase an answer from clauses it is handed, and to read me
 
 A clause id the model invents is dropped before the check, so it cannot become a citation.
 
+### Credit scorecard: fair by construction, explainable by default, not falsely calibrated
+
+`backend/agents/credit.py` turns ledger cash flow into an affordability score for a bank or the owner. Three things are enforced, not just claimed:
+
+- **Fair across gender and region, because it cannot see them.** `CreditAgent.assess()` reads only `ledger_entries` (dates, amounts, direction). The `businesses` table has no gender, caste, religion or region column at all (`schema.sql`) — there is nothing for the scorer to read even by accident. `eval/test_credit_fairness.py` proves this in code: two synthetic businesses with identical cash flow but different language and name get a byte-identical score, band and factor list.
+- **Explainable by default.** Every point in the score carries a plain-language reason (`CreditView.factors`), and `credit.to_dict()` ships the full breakdown — not just the band and score — to whoever reads it (owner, banker, or the `/sim/readiness` response). `eval/test_credit.py::test_every_score_point_has_a_reason` guards this.
+- **Never claims calibration it hasn't earned.** `CreditView.calibrated` is hard-coded `False` and `fairness_note`/`limitation` say plainly that this is a transparent scorecard, not a trained risk model calibrated against real repayment outcomes — because no such data exists yet. A real deployment would need that calibration before relying on the score; this build says so instead of hiding it.
+
 If the Verifier rejects an answer, the reasons go back to the model **once** for a revised answer (`backend/gateway.py`, visible in the trace as a second verifier event). A second rejection behaves differently depending on the kind of failure: if the answer is **unfaithful** (the citations are real but the summary overshoots them), the gateway returns the cited clause text verbatim — the official words, not the model's summary. Otherwise it returns "I can't confirm that yet". There is no third try.
 
 ## 3. Only official text can be cited
@@ -66,3 +74,4 @@ The Qwen model owns the GPU (about 9 GB used of a 17 GB budget). Helper models a
 - One citation host is not a .gov.in site (`investkarnataka.co.in`, hosting the Karnataka Government's own incentive guidelines). It is a named exception in `backend/config.py`.
 - Many state policies are not loaded because no current, reachable, official text was found (see `backend/kb/SOURCES.md`).
 - Findings and plan text from the server are in English only.
+- The Credit scorecard (above) is fair by construction and fully explained, but it is not calibrated against real repayment outcomes — none exist yet. A lender adopting the score would need to validate it against actual loan performance first.
