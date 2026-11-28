@@ -34,7 +34,14 @@ window.T = {
   chV:'Pattern verified',chB:'From your books',chI:'Indicative',how:'How we checked',mkH:'Market context',notOff:'Not official',off:'Official source',yourM:'Your gross margin',webR:'Range found on the web',
   notesH:'Reading notes',notesS:'Definitions from open textbooks. They are not about your numbers.',failH:'Ideas that did not hold up',noIns:'No insights yet. Add some bills or import your books, then close the month.',
   months:'months of data',beat:'less error than the best simple guess',
-  upd:'The assistant is not running. Start it and refresh.'
+  upd:'The assistant is not running. Start it and refresh.',
+  nIntel:'Intelligence',intelH:'Everything about your business, in one place',intelSub:'Unifies your credit score, books quality, and patterns in your ledger into one view, with suggestions you can act on. Nothing here is written by a model -- every number traces back to your own records.',
+  intelThin:'Not enough data yet',intelNoProfile:'Tell me about your business in chat to fill this in',
+  secIdentity:'Your business',secFinancial:'Financial health',secBooks:'Books quality',secBehaviour:'How your business behaves',secRecs:'What to do next',
+  notCalibrated:'Not yet calibrated',concTitle:'Customer concentration',concFlag:'One buyer is a lot of your income',concOk:'Diversified',
+  cadenceTitle:'Book-keeping cadence',gapFlag:'Books went quiet recently',gapOk:'Kept up to date',
+  repeatTitle:'Repeat customers',breaksTitle:'Structural shifts',breakInflow:'Income shift',breakMargin:'Margin shift',
+  benfordTitle:'Leading-digit check',noRecs:'No suggestions right now -- add some ledger history first.',action:'Try this'
  },
  hi:{
   pPlan:'योजना',planOf:'में से {n} कदम पूरे',actProfile:'सवालों के जवाब दें',actDocs:'दस्तावेज़ जोड़ें',actBooks:'अपनी बही जोड़ें',actFix:'समस्याएँ देखें',actConsent:'अनुमति दें',actBuild:'बैंक फ़ाइल बनाएँ',
@@ -70,7 +77,14 @@ window.T = {
   chV:'पैटर्न सत्यापित',chB:'आपकी बही से',chI:'संकेत मात्र',how:'हमने कैसे जाँचा',mkH:'बाज़ार संदर्भ',notOff:'आधिकारिक नहीं',off:'आधिकारिक स्रोत',yourM:'आपका सकल मार्जिन',webR:'वेब पर मिला दायरा',
   notesH:'पढ़ने के नोट',notesS:'खुली पाठ्यपुस्तकों से परिभाषाएँ। ये आपके आँकड़ों के बारे में नहीं हैं।',failH:'जो विचार टिक नहीं पाए',noIns:'अभी कोई जानकारी नहीं। कुछ बिल जोड़ें या बही लाएँ, फिर महीना बंद करें।',
   months:'महीनों का डेटा',beat:'कम त्रुटि, सबसे अच्छे सरल अनुमान से',
-  upd:'सहायक चालू नहीं है। उसे शुरू करके ताज़ा करें।'
+  upd:'सहायक चालू नहीं है। उसे शुरू करके ताज़ा करें।',
+  nIntel:'बुद्धिमत्ता',intelH:'आपके व्यवसाय के बारे में सब कुछ, एक जगह पर',intelSub:'आपका क्रेडिट स्कोर, बही की गुणवत्ता, और आपकी बही के पैटर्न एक जगह जोड़े गए हैं, सुझावों के साथ। यहाँ कुछ भी मॉडल द्वारा नहीं लिखा गया -- हर आँकड़ा आपके अपने रिकॉर्ड से निकलता है।',
+  intelThin:'अभी पर्याप्त डेटा नहीं',intelNoProfile:'चैट में अपने व्यवसाय के बारे में बताएँ',
+  secIdentity:'आपका व्यवसाय',secFinancial:'वित्तीय स्थिति',secBooks:'बही की गुणवत्ता',secBehaviour:'आपका व्यवसाय कैसे चलता है',secRecs:'आगे क्या करें',
+  notCalibrated:'अभी कैलिब्रेट नहीं हुआ',concTitle:'ग्राहक संकेंद्रण',concFlag:'एक खरीदार आपकी ज़्यादातर आय है',concOk:'विविध',
+  cadenceTitle:'बही रखने की नियमितता',gapFlag:'बही हाल में खाली रही',gapOk:'अद्यतन रखी गई',
+  repeatTitle:'दोहराने वाले ग्राहक',breaksTitle:'संरचनात्मक बदलाव',breakInflow:'आय में बदलाव',breakMargin:'मार्जिन में बदलाव',
+  benfordTitle:'अंकों की जाँच',noRecs:'अभी कोई सुझाव नहीं -- पहले कुछ बही इतिहास जोड़ें।',action:'यह करें'
  },
  kn:{
   pPlan:'ಯೋಜನೆ',planOf:'ರಲ್ಲಿ {n} ಹಂತ ಮುಗಿದಿದೆ',actProfile:'ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಿ',actDocs:'ದಾಖಲೆ ಸೇರಿಸಿ',actBooks:'ನಿಮ್ಮ ಲೆಕ್ಕ ಸೇರಿಸಿ',actFix:'ಸಮಸ್ಯೆಗಳನ್ನು ನೋಡಿ',actConsent:'ಅನುಮತಿ ನೀಡಿ',actBuild:'ಬ್ಯಾಂಕ್ ಫೈಲ್ ಮಾಡಿ',
@@ -106,6 +120,13 @@ window.T = {
   chV:'ಮಾದರಿ ಪರಿಶೀಲಿತ',chB:'ನಿಮ್ಮ ಲೆಕ್ಕದಿಂದ',chI:'ಸೂಚನೆ ಮಾತ್ರ',how:'ನಾವು ಹೇಗೆ ಪರಿಶೀಲಿಸಿದೆವು',mkH:'ಮಾರುಕಟ್ಟೆ ಸಂದರ್ಭ',notOff:'ಅಧಿಕೃತವಲ್ಲ',off:'ಅಧಿಕೃತ ಮೂಲ',yourM:'ನಿಮ್ಮ ಒಟ್ಟು ಲಾಭಾಂಶ',webR:'ವೆಬ್‌ನಲ್ಲಿ ಸಿಕ್ಕ ಶ್ರೇಣಿ',
   notesH:'ಓದುವ ಟಿಪ್ಪಣಿಗಳು',notesS:'ಮುಕ್ತ ಪಠ್ಯಪುಸ್ತಕಗಳ ವ್ಯಾಖ್ಯಾನಗಳು. ಇವು ನಿಮ್ಮ ಅಂಕಿಅಂಶಗಳ ಬಗ್ಗೆ ಅಲ್ಲ.',failH:'ಸರಿಹೊಂದದ ಆಲೋಚನೆಗಳು',noIns:'ಇನ್ನೂ ಒಳನೋಟಗಳಿಲ್ಲ. ಕೆಲವು ಬಿಲ್ ಸೇರಿಸಿ ಅಥವಾ ಲೆಕ್ಕ ತನ್ನಿ, ನಂತರ ತಿಂಗಳನ್ನು ಮುಚ್ಚಿ.',
   months:'ತಿಂಗಳುಗಳ ದತ್ತಾಂಶ',beat:'ಅತ್ಯುತ್ತಮ ಸರಳ ಅಂದಾಜಿಗಿಂತ ಕಡಿಮೆ ದೋಷ',
-  upd:'ಸಹಾಯಕ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಅದನ್ನು ಆರಂಭಿಸಿ ಮತ್ತೆ ನವೀಕರಿಸಿ.'
+  upd:'ಸಹಾಯಕ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಅದನ್ನು ಆರಂಭಿಸಿ ಮತ್ತೆ ನವೀಕರಿಸಿ.',
+  nIntel:'ಬುದ್ಧಿಮತ್ತೆ',intelH:'ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಎಲ್ಲವೂ, ಒಂದೇ ಕಡೆ',intelSub:'ನಿಮ್ಮ ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್, ಲೆಕ್ಕದ ಗುಣಮಟ್ಟ, ಮತ್ತು ನಿಮ್ಮ ಲೆಕ್ಕದ ಮಾದರಿಗಳನ್ನು ಒಂದೇ ನೋಟದಲ್ಲಿ ಸೇರಿಸಲಾಗಿದೆ, ಸಲಹೆಗಳೊಂದಿಗೆ. ಇಲ್ಲಿ ಯಾವುದನ್ನೂ ಮಾದರಿ ಬರೆದಿಲ್ಲ -- ಪ್ರತಿ ಸಂಖ್ಯೆ ನಿಮ್ಮ ಸ್ವಂತ ದಾಖಲೆಗಳಿಂದ ಬರುತ್ತದೆ.',
+  intelThin:'ಇನ್ನೂ ಸಾಕಷ್ಟು ದತ್ತಾಂಶ ಇಲ್ಲ',intelNoProfile:'ಚಾಟ್‌ನಲ್ಲಿ ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಬಗ್ಗೆ ಹೇಳಿ',
+  secIdentity:'ನಿಮ್ಮ ವ್ಯಾಪಾರ',secFinancial:'ಆರ್ಥಿಕ ಆರೋಗ್ಯ',secBooks:'ಲೆಕ್ಕದ ಗುಣಮಟ್ಟ',secBehaviour:'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಹೇಗೆ ನಡೆಯುತ್ತದೆ',secRecs:'ಮುಂದೆ ಏನು ಮಾಡಬೇಕು',
+  notCalibrated:'ಇನ್ನೂ ಕ್ಯಾಲಿಬ್ರೇಟ್ ಆಗಿಲ್ಲ',concTitle:'ಗ್ರಾಹಕ ಸಾಂದ್ರತೆ',concFlag:'ಒಬ್ಬ ಖರೀದಿದಾರ ನಿಮ್ಮ ಆದಾಯದ ಹೆಚ್ಚಿನ ಭಾಗ',concOk:'ವೈವಿಧ್ಯಮಯ',
+  cadenceTitle:'ಲೆಕ್ಕ ಬರೆಯುವ ಕ್ರಮಬದ್ಧತೆ',gapFlag:'ಇತ್ತೀಚೆಗೆ ಲೆಕ್ಕ ಖಾಲಿ ಇತ್ತು',gapOk:'ಅಪ್‌ಡೇಟ್ ಆಗಿದೆ',
+  repeatTitle:'ಪುನರಾವರ್ತಿತ ಗ್ರಾಹಕರು',breaksTitle:'ರಚನಾತ್ಮಕ ಬದಲಾವಣೆಗಳು',breakInflow:'ಆದಾಯ ಬದಲಾವಣೆ',breakMargin:'ಲಾಭಾಂಶ ಬದಲಾವಣೆ',
+  benfordTitle:'ಪ್ರಮುಖ ಅಂಕಿ ಪರಿಶೀಲನೆ',noRecs:'ಈಗ ಯಾವುದೇ ಸಲಹೆಗಳಿಲ್ಲ -- ಮೊದಲು ಕೆಲವು ಲೆಕ್ಕ ಇತಿಹಾಸ ಸೇರಿಸಿ.',action:'ಇದನ್ನು ಪ್ರಯತ್ನಿಸಿ'
  }
 };

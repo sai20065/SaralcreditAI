@@ -160,3 +160,13 @@ def _autonomy(conn: psycopg.Connection) -> None:
     conn.execute("ALTER TABLE insights ADD COLUMN IF NOT EXISTS notes JSONB NOT NULL DEFAULT '[]'::jsonb")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_filing_per_approval ON filing_attempts (approval_id) "
                  "WHERE status = 'filed'")
+    # Business Personal Intelligence: a snapshot table so we can diff profiles across month-closes.
+    # The /sim/intelligence endpoint computes live; this table is for history.
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS business_intelligence (
+               id          BIGSERIAL   PRIMARY KEY,
+               business_id BIGINT      NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+               snapshot    JSONB       NOT NULL,
+               signature   TEXT        NOT NULL,
+               created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+               UNIQUE (business_id, signature))""")

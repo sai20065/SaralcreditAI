@@ -1021,6 +1021,31 @@ def _analyser(conn, bid, start, end, task_id, trace) -> None:
         bid, (end.year, end.month), task_id=task_id, sector=sector, use_web=bool(sector), trace=trace)
 
 
+@app.get("/sim/intelligence")
+def sim_intelligence(x_munim_id: Optional[str] = Header(None)) -> dict:
+    """Business Personal Intelligence: a unified profile + rule-derived recommendations.
+
+    - `profile` is assembled from Credit, Readiness, memory, auditor findings, and new
+      behavioural signals (customer concentration, repeat buyers, category mix, cadence,
+      seasonality, structural breaks, Benford's Law). Nothing here calls an LLM.
+    - `recommendations` are deterministic, each with a `reason`, `gain` (where applicable),
+      and the `fires_on` signal that triggered it. Never makes a numerical claim beyond
+      re-quoting a signal already in the profile.
+    - Fairness: reads only ledger + agent output; the businesses table has no demographic
+      column, so two businesses with identical ledgers get identical output regardless
+      of name/language. See docs/agent_governance.md.
+    """
+    from .agents import profile as _profile, recommendations as _recs
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id)
+        prof = _profile.assemble(conn, bid)
+        recs = _recs.suggest(conn, bid, prof)
+        return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs)}
+    finally:
+        conn.close()
+
+
 @app.get("/sim/insights")
 def sim_insights(x_munim_id: Optional[str] = Header(None)) -> dict:
     """Latest insights and the formulas behind them (validated, descriptive, indicative or rejected, with reasons)."""
@@ -1293,7 +1318,7 @@ def sim_template() -> PlainTextResponse:
 
 
 from fastapi.staticfiles import StaticFiles
-app.mount("/ui", StaticFiles(directory=str(Path(__file__).parent.parent / "sim_ui")), name="ui")
+app.mount("/ui", StaticFiles(directory=str(Path(__file__).parent.parent / "sim_ui"), html=True), name="ui")
 
 
 @app.get("/sim/")

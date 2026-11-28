@@ -62,7 +62,7 @@ function setLang(l){
   $('setupSave').textContent=t('save');$('setupSkip').textContent=t('skip');
   if(state==='idle')status(esc(t('say')));
   if(!col.querySelector('.msg'))renderWelcome();
-  if(route==='close')renderClose();if(route==='insights')renderInsights();
+  if(route==='close')renderClose();if(route==='insights')renderInsights();if(route==='intel')renderIntel();
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 
@@ -70,16 +70,16 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setLang(b.data
 let route='chat';
 function setRoute(r,push){
   if(r==='panel'){$('side').classList.toggle('open');return;}
-  if(!['chat','close','insights'].includes(r))r='chat';
+  if(!['chat','close','insights','intel'].includes(r))r='chat';
   route=r;$('app').dataset.route=r;
-  const ids={chat:'v-chat',close:'v-close',insights:'v-ins'};
+  const ids={chat:'v-chat',close:'v-close',insights:'v-ins',intel:'v-intel'};
   Object.entries(ids).forEach(([k,id])=>$(id).classList.toggle('on',k===r));
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.route===r));
   document.querySelectorAll('#bnav button').forEach(b=>{if(b.dataset.route===r)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   $('side').classList.remove('open');
   if(push!==false&&location.hash!=='#'+r)history.replaceState(null,'','#'+r);
-  if(r==='close')loadClose();if(r==='insights')loadInsights();
-  document.title='SaralcreditAI · '+({chat:t('nChat'),close:t('nClose'),insights:t('nIns')}[r]);
+  if(r==='close')loadClose();if(r==='insights')loadInsights();if(r==='intel')loadIntel();
+  document.title='SaralcreditAI · '+({chat:t('nChat'),close:t('nClose'),insights:t('nIns'),intel:t('nIntel')}[r]);
 }
 document.querySelectorAll('#tabs button,#bnav button').forEach(b=>b.onclick=()=>setRoute(b.dataset.route));
 addEventListener('hashchange',()=>setRoute(location.hash.slice(1),false));
@@ -673,6 +673,106 @@ function bindIns(){
     try{await post('/sim/close',{month:CL.month,analyse:true});toast(t('updated'));}catch{toast(t('oops'),'err');}
     INS.busy=false;await loadInsights();};
   const a=$('goClose');if(a)a.onclick=()=>setRoute('close');const b=$('goChat');if(b)b.onclick=()=>setRoute('chat');
+}
+
+/* ======================================================================
+   BUSINESS PERSONAL INTELLIGENCE
+   Unifies Credit, Readiness, memory and new ledger-behaviour signals into
+   one page, plus deterministic recommendations. Nothing here is written by
+   a model -- every number traces back to /sim/intelligence's profile JSON.
+   ====================================================================== */
+const INTEL={data:null,busy:false,loaded:false,err:''};
+async function loadIntel(){
+  renderIntel();
+  try{INTEL.data=await api('/sim/intelligence',{headers:H});INTEL.loaded=true;INTEL.err='';}
+  catch{INTEL.err=t('oops');}
+  renderIntel();
+}
+const sevChip=sev=>sev==='critical'?`<span class="chip crit">${esc(t('sevC'))}</span>`
+  :sev==='warn'?`<span class="chip warn">${esc(t('sevW'))}</span>`
+  :`<span class="chip info">${esc(t('sevI'))}</span>`;
+const statusChip=st=>st==='verified'?`<span class="chip ok">${esc(t('chV'))}</span>`
+  :st==='indicative'?`<span class="chip warn">${esc(t('chI'))}</span>`
+  :`<span class="chip info">${esc(t('intelThin'))}</span>`;
+function renderIntel(){
+  const root=$('intelRoot');if(!root)return;
+  const hero=`<div class="hero"><h1>${esc(t('intelH'))}</h1><p>${esc(t('intelSub'))}</p><div class="row">
+    <button class="btn primary" id="intelRefresh" ${INTEL.busy?'disabled':''}><i data-lucide="${INTEL.busy?'loader-circle':'refresh-cw'}"></i>${esc(t('refresh'))}</button></div></div>`;
+  if(!INTEL.loaded&&!INTEL.err){root.innerHTML=hero+`<div class="grid4">${'<div class="skeleton" style="height:130px"></div>'.repeat(4)}</div><div class="skeleton" style="height:220px"></div>`;icons();bindIntel();return;}
+  if(INTEL.err){root.innerHTML=hero+`<div class="banner warn"><i data-lucide="circle-alert"></i><span>${esc(INTEL.err)}</span></div>`;icons();bindIntel();return;}
+  const p=(INTEL.data||{}).profile||{};const recs=(INTEL.data||{}).recommendations||[];
+  const idn=p.identity||{};
+  const idLine=[idn.sector,idn.state,idn.employees?idn.employees+' staff':null].filter(Boolean).join(' · ')||t('intelNoProfile');
+
+  const fh=p.financial_health||{};
+  const finTile=fh.band&&fh.band!=='insufficient'?`<div class="tile metric"><span class="lbl">${esc(t('secFinancial'))}</span>
+    <span class="val" style="text-transform:capitalize">${esc(fh.band)}</span>
+    <div class="foot"><span class="chip ${fh.band==='strong'?'ok':fh.band==='fair'?'info':'warn'}">${esc(fh.score)}/100</span>
+    ${fh.calibrated?'':`<span class="chip warn" title="${esc(fh.fairness_note||'')}">${esc(t('notCalibrated'))}</span>`}</div></div>`
+    :`<div class="tile metric"><span class="lbl">${esc(t('secFinancial'))}</span><span class="val">—</span><div class="foot">${esc(t('intelThin'))}</div></div>`;
+
+  const bq=p.books_quality||{};
+  const booksTile=bq.band?`<div class="tile metric"><span class="lbl">${esc(t('secBooks'))}</span>
+    <span class="val" style="text-transform:capitalize">${esc(bq.band.replace('_',' '))}</span>
+    <div class="foot"><span class="chip ${bq.band==='ready'?'ok':bq.band==='getting_there'?'info':'warn'}">${esc(bq.score)}/100</span></div></div>`
+    :`<div class="tile metric"><span class="lbl">${esc(t('secBooks'))}</span><span class="val">—</span><div class="foot">${esc(t('intelThin'))}</div></div>`;
+
+  const beh=p.behaviour||{};
+  const cc=beh.customer_concentration||{};
+  const concTile=cc.status==='verified'?`<div class="tile metric"><span class="lbl">${esc(t('concTitle'))}</span>
+    <span class="val">${(cc.value.top1_share*100).toFixed(0)}%</span>
+    <div class="foot">${cc.flag_concentrated?`<span class="chip warn">${esc(t('concFlag'))}</span>`:`<span class="chip ok">${esc(t('concOk'))}</span>`}</div></div>`
+    :`<div class="tile metric"><span class="lbl">${esc(t('concTitle'))}</span><span class="val">—</span><div class="foot">${esc(t('intelThin'))}</div></div>`;
+
+  const ec=beh.entry_cadence||{};
+  const cadTile=ec.status==='verified'?`<div class="tile metric"><span class="lbl">${esc(t('cadenceTitle'))}</span>
+    <span class="val">${ec.value.median_gap_days.toFixed(0)}d</span>
+    <div class="foot">${ec.flag_books_gap?`<span class="chip warn">${esc(t('gapFlag'))}</span>`:`<span class="chip ok">${esc(t('gapOk'))}</span>`}</div></div>`
+    :`<div class="tile metric"><span class="lbl">${esc(t('cadenceTitle'))}</span><span class="val">—</span><div class="foot">${esc(t('intelThin'))}</div></div>`;
+
+  const tiles=finTile+booksTile+concTile+cadTile;
+
+  const ccDetail=cc.status==='verified'?`<div class="fact"><div class="t"><b>${esc(t('concTitle'))}</b>${cc.flag_concentrated?`<span class="chip warn">${esc(t('concFlag'))}</span>`:''}
+    <small>${esc(cc.reason)}</small>
+    <details><summary>${esc(t('how'))}</summary><p class="muted" style="margin:6px 0 0">
+      HHI ${cc.value.hhi} (${esc(cc.value.hhi_level.replace(/_/g,' '))}) · Shannon ${cc.value.shannon_bits}/${cc.value.shannon_max_bits} bits · Gini ${cc.value.gini}<br>
+      ${cc.value.top_5.map(b=>esc(b.buyer)+': '+(b.share*100).toFixed(0)+'%').join(', ')}
+    </p></details></div></div>`:'';
+
+  const rc=beh.repeat_customer_share||{};
+  const rcDetail=rc.status==='verified'?`<div class="fact"><div class="t"><b>${esc(t('repeatTitle'))}</b>
+    <small>${esc(rc.reason)}</small></div><span class="v">${(rc.uncertainty.point*100).toFixed(0)}%</span></div>`:'';
+
+  const sb=beh.structural_breaks||{};
+  const breaks=(sb.status==='verified'?[...(sb.value.inflow_breaks||[]).map(b=>({...b,kind:t('breakInflow')})),...(sb.value.margin_breaks||[]).map(b=>({...b,kind:t('breakMargin')}))]:[]);
+  const breaksDetail=breaks.length?`<div class="fact"><div class="t"><b>${esc(t('breaksTitle'))}</b>
+    <small>${breaks.map(b=>esc(b.kind)+': p='+b.p_value.toFixed(4)).join(' · ')}</small></div></div>`:'';
+
+  const bi=beh.books_integrity||{};
+  const biDetail=bi.status==='verified'?`<div class="fact"><div class="t"><b>${esc(t('benfordTitle'))}</b>
+    <span class="chip ${bi.value.verdict==='ok'?'ok':'info'}">${esc(bi.value.verdict)}</span>
+    <small>${esc(bi.reason)}</small></div></div>`:'';
+
+  const behaviourCard=(ccDetail||rcDetail||breaksDetail||biDetail)?`<div class="card"><div class="card-h"><span class="ico"><i data-lucide="activity"></i></span>
+    <div class="grow"><h2>${esc(t('secBehaviour'))}</h2></div></div>${ccDetail}${rcDetail}${breaksDetail}${biDetail}</div>`:'';
+
+  const recItems=recs.map(r=>`<div class="fact"><div class="t"><b>${esc(r.title)}</b>${sevChip(r.severity)}
+    <small>${esc(r.reason)}</small><small class="muted">${esc(t('action'))}: ${esc(r.action)}</small></div>
+    ${r.gain?`<span class="v">+${esc(r.gain)}</span>`:''}</div>`).join('');
+  const recCard=recs.length?`<div class="card"><div class="card-h"><span class="ico"><i data-lucide="list-checks"></i></span>
+    <div class="grow"><h2>${esc(t('secRecs'))}</h2></div></div>${recItems}</div>`
+    :`<div class="card"><div class="empty-state">${emptySvg()}<h2 style="font:700 20px var(--font-d);margin:0">${esc(t('noRecs'))}</h2></div></div>`;
+
+  const idCard=`<div class="card"><div class="card-h"><span class="ico"><i data-lucide="store"></i></span>
+    <div class="grow"><h2>${esc(t('secIdentity'))}</h2><small>${esc(idLine)}</small></div></div>
+    <p class="muted" style="margin:0">${esc(p.fairness_note||'')}</p></div>`;
+
+  root.innerHTML=hero+`<div class="grid4">${tiles}</div>`+idCard+behaviourCard+recCard
+    +`<p class="muted" style="text-align:center">${esc(p.limitation||'')}</p>`;
+  icons();bindIntel();
+}
+function bindIntel(){
+  const r=$('intelRefresh');if(r)r.onclick=()=>loadIntel();
 }
 
 /* ---------- start ---------- */
