@@ -10,3 +10,7 @@ imageio-ffmpeg
 segno>=1.6
 pymupdf>=1.24
 ddgs
+numpy>=1.26
+lyzr-adk>=0.1.12
+python-docx>=1.1
+openpyxl>=3.1

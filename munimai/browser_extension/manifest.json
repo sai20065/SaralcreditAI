@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SaralCredit Guide",
+  "version": "0.1.0",
+  "description": "Reads the labels on a government, scheme or bank page and tells you what goes where. It never clicks or types.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "scripting", "storage"],
+  "host_permissions": [
+    "https://*.gov.in/*", "https://*.nic.in/*", "https://*.mudra.org.in/*", "https://*.cgtmse.in/*",
+    "https://*.sidbi.in/*", "https://*.nsic.co.in/*", "https://*.standupmitra.in/*", "https://*.jansamarth.in/*",
+    "https://*.sbi.co.in/*", "https://*.onlinesbi.sbi/*", "https://*.bankofbaroda.in/*", "https://*.canarabank.com/*",
+    "https://*.unionbankofindia.co.in/*", "https://*.pnbindia.in/*", "https://*.karnatakabank.com/*",
+    "http://127.0.0.1/*", "http://localhost/*"
+  ],
+  "action": { "default_title": "Open the SaralCredit Guide" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "background.js" }
+}

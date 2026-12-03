@@ -25,8 +25,13 @@ from typing import Optional
 
 import psycopg
 
+from typing import TYPE_CHECKING
+
 from ..trace import Trace
 from .verifier import Claim
+
+if TYPE_CHECKING:
+    from .bus import AgentBus
 
 CONSENT_PURPOSE = "loan_eligibility_assessment"
 
@@ -63,8 +68,9 @@ class CreditView:
 
 
 class CreditAgent:
-    def __init__(self, conn: psycopg.Connection) -> None:
+    def __init__(self, conn: psycopg.Connection, *, bus: Optional["AgentBus"] = None) -> None:
         self.conn = conn
+        self.bus = bus
 
     def assess(
         self, business_id: int, as_of: Optional[date] = None,
@@ -152,6 +158,31 @@ class CreditAgent:
         factors.append(Factor("trend",
                               15 if trend == "rising" else 10 if trend == "steady" else 3,
                               f"income trend is {trend}"))
+
+        # 5. buyer concentration from the behaviour agent (via bus, if available)
+        if self.bus:
+            conc = self.bus.read("behaviour", "customer_concentration")
+            if conc and conc.get("status") == "verified":
+                hhi = (conc.get("value") or {}).get("hhi")
+                top1 = (conc.get("value") or {}).get("top1_share")
+                if hhi is not None:
+                    if hhi > 0.25 or (top1 and top1 > 0.4):
+                        factors.append(Factor("buyer_concentration", -5,
+                                              f"high buyer concentration (HHI {hhi:.2f}); "
+                                              "income depends on few customers"))
+                    elif hhi < 0.15:
+                        factors.append(Factor("buyer_concentration", 5,
+                                              f"diversified buyer base (HHI {hhi:.2f})"))
+            breaks_sig = self.bus.read("behaviour", "structural_breaks")
+            if breaks_sig and breaks_sig.get("status") == "verified":
+                cps = (breaks_sig.get("value") or {}).get("changepoints", [])
+                if cps:
+                    last_cp = cps[-1]
+                    after_mean = last_cp.get("after_mean", 0)
+                    before_mean = last_cp.get("before_mean", 0)
+                    if after_mean < before_mean * 0.8:
+                        factors.append(Factor("structural_break", -3,
+                                              "recent downward shift in cash flow detected"))
 
         score = min(sum(f.points for f in factors), 100)
         band = ("strong" if score >= 70 else "fair" if score >= 50

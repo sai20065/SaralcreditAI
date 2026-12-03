@@ -16,6 +16,7 @@ import torch
 from unsloth import FastLanguageModel
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from selfloop.agent_skills import hallucination_check  # noqa: E402
 from selfloop.common import (SYSTEM_PROMPT, extract_json, load_jsonl,  # noqa: E402
                              score_prediction, user_prompt)
 
@@ -37,6 +38,7 @@ def main() -> None:
 
     rows = load_jsonl(Path(a.data))
     tot = {"direction": 0, "amount": 0, "gst": 0, "pass": 0}
+    hallucinations = 0
     for sc in rows:
         msgs = [{"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": user_prompt(sc["bill_text"])}]
@@ -45,11 +47,16 @@ def main() -> None:
         with torch.no_grad():
             out = model.generate(**ids, max_new_tokens=220, do_sample=False)
         text = tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True)
-        s = score_prediction(extract_json(text), sc)
+        parsed = extract_json(text)
+        s = score_prediction(parsed, sc)
         for k in tot:
             tot[k] += int(s[k])
+        h_reason = hallucination_check(sc, {"pass": s["pass"], "task": "ledger", "prediction": parsed or {}})
+        if h_reason:
+            hallucinations += 1
     n = max(len(rows), 1)
     print("RESULT " + json.dumps({"n": len(rows), "score": tot["pass"] / n,
+                                  "hallucinations": hallucinations, "hallucination_rate": hallucinations / n,
                                   "fields": {k: tot[k] / n for k in ("direction", "amount", "gst")}}))
 
 

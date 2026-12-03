@@ -18,14 +18,16 @@ Honesty rules baked in:
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from datetime import date
 from typing import Optional, Protocol
 
 import psycopg
 
-from ..llm import LLM
+from ..llm import LLM, LLMError
 from ..trace import Trace
+from .consensus import sample_and_arbitrate
 
 
 class OCRBackend(Protocol):
@@ -111,11 +113,21 @@ class LedgerAgent:
             "SELECT display_name, gstin FROM businesses WHERE id=%s", (business_id,)
         ).fetchone()
         our_name = biz[0] if biz else ""
-        parsed = self.llm.json_call(
-            _SYSTEM,
-            f"Bill text:\n{raw_text}\n\nCopy the fields.",
-            schema_hint=_SCHEMA_HINT, trace=trace, agent="ledger", max_tokens=350,
-        )
+        prompt = f"Bill text:\n{raw_text}\n\nCopy the fields."
+        samples = int(os.environ.get("LEDGER_CONSENSUS_N", "1"))
+        checks: dict = {}
+        if samples > 1:
+            parsed, checks = sample_and_arbitrate(
+                self.llm, _SYSTEM, prompt, schema_hint=_SCHEMA_HINT, n=samples,
+                fields={"amount_rupees": "numeric", "seller_name": "categorical",
+                        "buyer_name": "categorical"},
+                trace=trace, agent="ledger", max_tokens=350)
+            if not parsed:
+                raise LLMError("no sample returned a usable extraction")
+        else:
+            parsed = self.llm.json_call(
+                _SYSTEM, prompt,
+                schema_hint=_SCHEMA_HINT, trace=trace, agent="ledger", max_tokens=350)
 
         needs_review = False
         review_reason = None
@@ -151,6 +163,13 @@ class LedgerAgent:
                 f"buyer ({buyer!r}); direction needs confirmation"
             )
 
+        # an amount that could not be cross-checked is flagged too; a missing name is normal
+        doubts = [f"{name}: {c.reason}" for name, c in checks.items()
+                  if c.status == "disagree" or (name == "amount_rupees" and c.status == "insufficient")]
+        if doubts:
+            needs_review = True
+            review_reason = "; ".join(([review_reason] if review_reason else []) + doubts)
+
         gst_pct = parsed.get("gst_rate_percent")
         gst_bp = int(round(float(gst_pct) * 100)) if isinstance(gst_pct, (int, float)) else None
         if gst_bp is not None and not (0 <= gst_bp <= 10000):
@@ -162,6 +181,11 @@ class LedgerAgent:
             entry_date = date.fromisoformat(raw_date).isoformat()
         except ValueError:
             pass
+
+        category = str(parsed.get("category") or "").strip()
+        if category.lower() in ("", "short label", "null", "none"):  # the model may copy the schema placeholder
+            category = "sales" if direction == "in" else "purchases"
+        parsed["category"] = category
 
         row = self.conn.execute(
             """INSERT INTO ledger_entries

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from .bhashini_client import BhashiniClient
@@ -19,6 +20,8 @@ _KN = re.compile(r"[ಀ-೿]")
 _HI = re.compile(r"[ऀ-ॿ]")
 _MAX_SPOKEN_CHARS = 330
 _CLIP_CHARS = 120
+# a clause reference such as (collateral.rbi_mandate) or (home.overview.1)
+_CODE_REF = re.compile(r"\s*\((?=[A-Za-z][^()\s]*(?:_|\.\d+\)))[A-Za-z0-9_./-]+\)")
 
 
 def detect_language(text: str) -> str:
@@ -44,6 +47,7 @@ def localize_reply(bh: Optional[BhashiniClient], reply_en: str, lang: str) -> st
     if lang == "en" or bh is None:
         return reply_en
     body, tail = split_sources(reply_en)
+    body = _CODE_REF.sub("", body)  # the translator mangles these; the sources tail keeps them
     local = bh.translate(body, "en", lang) if body else ""
     return f"{local}\n\n{tail}" if tail else local
 
@@ -81,16 +85,31 @@ def _chunks(text: str) -> list[str]:
 def iter_clips(bh: Optional[BhashiniClient], reply_local: str, lang: str):
     """Yield base64 WAV clips one sentence-group at a time, so playback can start
     while later clips are still being synthesised. Citations are never spoken;
-    Hindi/Kannada only (English is spoken by the browser)."""
+    Hindi/Kannada only (English is spoken by the browser).
+
+    Each clip is a separate Bhashini network round trip (about 1-1.5s). A reply
+    with 2-3 clips used to pay for them one after another (3-4s total); they are
+    submitted to Bhashini together instead, so the total is close to the slowest
+    single clip, not their sum. Clips still arrive and play in order."""
     if bh is None or lang not in ("hi", "kn"):
         return
     body, _ = split_sources(reply_local)
     used = 0
+    wanted = []
     for chunk in _chunks(body):
         if used + len(chunk) > _MAX_SPOKEN_CHARS:
             break
-        yield base64.b64encode(bh.text_to_speech(chunk, lang, sampling_rate=16000)).decode("ascii")
+        wanted.append(chunk)
         used += len(chunk)
+    if not wanted:
+        return
+    if len(wanted) == 1:
+        yield base64.b64encode(bh.text_to_speech(wanted[0], lang, sampling_rate=16000)).decode("ascii")
+        return
+    with ThreadPoolExecutor(max_workers=len(wanted)) as pool:
+        futures = [pool.submit(bh.text_to_speech, c, lang, sampling_rate=16000) for c in wanted]
+        for f in futures:
+            yield base64.b64encode(f.result()).decode("ascii")
 
 
 def speak_clips(bh: Optional[BhashiniClient], reply_local: str, lang: str) -> list[str]:

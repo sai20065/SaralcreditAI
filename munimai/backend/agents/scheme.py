@@ -29,9 +29,14 @@ from typing import Optional
 import psycopg
 
 from .. import embed_client
+from typing import TYPE_CHECKING
+
 from ..llm import LLM
 from ..trace import Trace
 from .verifier import Claim
+
+if TYPE_CHECKING:
+    from .bus import AgentBus
 
 
 @dataclass
@@ -162,9 +167,10 @@ def rank_clauses(rows: list[tuple[int, str, str, str]], question: str,
 
 
 class SchemeAgent:
-    def __init__(self, conn: psycopg.Connection, llm: LLM) -> None:
+    def __init__(self, conn: psycopg.Connection, llm: LLM, *, bus: Optional["AgentBus"] = None) -> None:
         self.conn = conn
         self.llm = llm
+        self.bus = bus
         self.last_method = "bm25"
 
     def retrieve(self, scheme_code: Optional[str] = None, limit: int = 12,
@@ -228,8 +234,10 @@ class SchemeAgent:
 
         clause_block = "\n".join(
             f"[{cid}] ({code} / {ref}) {text}" for cid, code, ref, text in clauses)
+        bus_ctx = self.bus.summary_for_prompt() if self.bus else ""
         user = (
             f"Business question: {question}\n\n"
+            + (f"{bus_ctx}\n\n" if bus_ctx else "")
             + (f"{memory}\n\n" if memory else "")
             + (f"Your previous answer was rejected by the checker: {revise}. Revise it: use only the numbered "
                "clauses below and cite their numbers.\n\n" if revise else "")

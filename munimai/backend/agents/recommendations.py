@@ -91,9 +91,9 @@ def suggest(conn: psycopg.Connection, bid: int, profile: BusinessProfile) -> lis
         recs.append(Recommendation(
             key="consent_missing_for_credit",
             title="Turn on consent to check loan affordability",
-            reason="You asked about schemes but MunimAI can't compute your affordability "
+            reason="You asked about schemes but SaralCredit AI can't compute your affordability "
                    "or build a dossier without consent to read your books.",
-            severity="info", action="switch on 'Let MunimAI read my books' in the side panel",
+            severity="info", action="switch on 'Let SaralCredit AI read my books' in the side panel",
             fires_on="scheme_interests + consents",
         ))
 

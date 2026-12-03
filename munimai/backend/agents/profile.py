@@ -111,28 +111,38 @@ def _scheme_interests(conn: psycopg.Connection, bid: int) -> list[str]:
 
 
 def assemble(conn: psycopg.Connection, bid: int,
-             *, trace=None, persist: bool = False) -> BusinessProfile:
-    """Build the full profile. Writes a snapshot only if persist=True."""
+             *, trace=None, persist: bool = False, bus=None) -> BusinessProfile:
+    """Build the full profile. Writes a snapshot only if persist=True.
+    When a bus is passed, agents share signals through it for cross-enrichment."""
     identity = _identity(conn, bid)
     sector = identity.get("sector") if isinstance(identity, dict) else None
 
+    # behaviour first so credit can read concentration/breaks from the bus
     try:
-        credit_view, _cclaim = CreditAgent(conn).assess(bid, trace=trace)
+        behaviour_signals = _beh.all_signals(conn, bid)
+        if bus:
+            for sig_name, sig_data in behaviour_signals.items():
+                bus.publish("behaviour", sig_name, sig_data)
+    except Exception as e:
+        behaviour_signals = {"status": "insufficient", "reason": f"behaviour failed: {e}"}
+
+    try:
+        credit_view, _cclaim = CreditAgent(conn, bus=bus).assess(bid, trace=trace)
         financial = credit_to_dict(credit_view)
+        if bus:
+            bus.publish("credit", "assessment", {"band": credit_view.band, "score": credit_view.score, "status": "verified"})
     except Exception as e:
         financial = {"status": "insufficient", "reason": f"CreditAgent failed: {e}"}
 
     try:
         read_view, _rclaim = ReadinessAgent(conn).assess(bid, trace=trace)
         books = readiness_to_dict(read_view)
+        if bus:
+            bus.publish("readiness", "assessment", {"band": read_view.band, "score": read_view.score, "status": "verified"})
     except Exception as e:
         books = {"status": "insufficient", "reason": f"ReadinessAgent failed: {e}"}
 
     compliance = _compliance_posture(conn, bid)
-    try:
-        behaviour_signals = _beh.all_signals(conn, bid)
-    except Exception as e:
-        behaviour_signals = {"status": "insufficient", "reason": f"behaviour failed: {e}"}
 
     profile = BusinessProfile(
         business_id=bid,

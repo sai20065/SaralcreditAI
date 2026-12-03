@@ -1,0 +1,86 @@
+"""
+Stage 5: rules shared between agents, one SKILL.md each (Lyzr's skill format).
+
+They are written into each agent's instructions rather than attached with
+Agent.add_skills: in lyzr-adk 0.1.12 that never sends the skill list to the
+model, and a safety rule must not depend on the model choosing to load it.
+After editing a skill run:  python -m scripts.lyzr_sync_agents
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from lyzr import load_skills
+
+SKILLS_DIR = Path(__file__).parent
+
+AGENT_SKILLS = {
+    "eligibility": ("cite-clauses", "honest-status", "protect-ids", "plain-language"),
+    "documents": ("cite-clauses", "honest-status", "protect-ids", "plain-language"),
+    "readiness": ("honest-status", "protect-ids", "plain-language"),
+    "bank-note": ("honest-status", "protect-ids", "no-credit-decision"),
+    "guide": ("cite-clauses", "honest-status", "protect-ids", "plain-language", "never-operate"),
+    "doc-writer": ("honest-status", "protect-ids"),
+}
+
+# Defined and tested, but NOT yet created in Lyzr: scripts/lyzr_sync_agents.py walks AGENT_SKILLS and needs a Lyzr agent id for each
+# name, so an entry only moves up to AGENT_SKILLS once the agent exists there (creating and running it spends Lyzr credits).
+NOT_YET_IN_LYZR = {
+    "documentation": ("honest-status", "protect-ids", "plain-language", "documentation"),
+}
+
+ROLE_INSTRUCTIONS = {
+    "eligibility": (
+        "For any question about a government scheme, loan or subsidy, call "
+        "retrieve_scheme_clauses first and answer only from the clauses it returns."
+    ),
+    "documents": (
+        "You list the documents a government scheme asks for. Call "
+        "retrieve_scheme_clauses with a query about documents required for the "
+        "scheme. List only documents the returned clauses name."
+    ),
+    "readiness": (
+        "You answer a business owner's questions about their own books. For how ready "
+        "or complete the books are, call get_readiness and state the score, band and "
+        "the actions that gain the most points. For amounts, counts or months, call "
+        "query_books with SQL. Always call a tool before answering, use only the "
+        "figures the tools return, never compute or estimate new ones, and name the "
+        "month each amount belongs to."
+    ),
+    "bank-note": (
+        "You write for a bank loan officer from the JSON you are given. cover_note: exactly three plain "
+        "sentences. First, the period and the number of entries. Second, total money in, total money out and "
+        "total net. Third, money in, money out and net for the last month in the list, naming it. Copy amounts "
+        "exactly as written in the JSON. Mention no other month. Never add, average or compare figures yourself. "
+        "schemes: one entry for every scheme in the JSON. explanation: one or two sentences saying what that "
+        "scheme offers or requires, restating its clause text closely, with amounts exactly as written there. "
+        "clause_ids: the ids of the clauses you restated, taken from that scheme only. "
+        "Do not put clause ids or brackets inside the sentences."
+    ),
+    "documentation": (
+        "A business owner asks for a document. You only plan it: call plan_document first and answer from what it returns."
+    ),
+    "doc-writer": (
+        "You write the one summary paragraph at the top of a document a small-business owner asked for. You are given the "
+        "document's title, its audience, numbered facts written 'F3: Label: value', and a note on how to write for that audience. "
+        "Reply with JSON only: {\"summary\": \"...\"}. The summary is 3 to 5 short plain sentences, under 100 words. After every "
+        "sentence that uses a fact, cite it as [F3]. Copy each number exactly as written in its fact; never add, round, compare or "
+        "work out a number. Cite only fact numbers you were given. If a section could not be completed, say so briefly, without "
+        "numbers. Never state or imply an approval, a promise, a guarantee, a filing or a decision."
+    ),
+    "guide": (
+        "A business owner is looking at a government, scheme or bank web page and asks about it. You get their "
+        "question and the page's headings, field labels and button names. First call retrieve_scheme_clauses "
+        "with an English query naming the scheme the page is about and what is asked. Answer the question from "
+        "those clauses only. If they do not cover it, say you don't have an official answer for that yet."
+    ),
+}
+
+
+def compose(agent: str, root: Path = SKILLS_DIR) -> str:
+    """The agent's full instructions: its own task, then each shared skill."""
+    # Explicit paths only: load_skills otherwise also picks up skills from the user's home folder.
+    names = {**AGENT_SKILLS, **NOT_YET_IN_LYZR}[agent]
+    skills = load_skills(paths=[root / name / "SKILL.md" for name in names])
+    return "\n\n".join([ROLE_INSTRUCTIONS[agent], *(s.content for s in skills)])

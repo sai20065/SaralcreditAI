@@ -163,6 +163,32 @@ class LLMSettings:
             role="math",
         )
 
+    @classmethod
+    def from_env_olmoe(cls) -> "LLMSettings":
+        """
+        Candidate replacement for the ledger worker: OLMoE-1B-7B-0125-Instruct
+        (Allen Institute for AI), a genuine MoE -- 6.92B total params, ~1.3B
+        active per token -- served by llama.cpp on CPU/RAM only, same isolation
+        pattern as the Gemma workers. Apache 2.0, official Ai2 GGUF build.
+
+        Not wired in as any agent's default yet. It is benchmarked head-to-head
+        against from_env_worker() by scripts/skill_baselines.py; only promoted
+        to be the ledger agent's default once it matches-or-beats gemma-3-4b-it
+        on measured ledger-extraction accuracy and CPU tokens/sec -- never on
+        the strength of a published leaderboard number, since no benchmark
+        directly comparing the two under the same harness exists.
+        """
+        return cls(
+            base_url=os.environ.get("OLMOE_LLM_BASE_URL", "http://100.86.188.31:8093/v1"),
+            model_served_name=os.environ.get("OLMOE_LLM_MODEL", "olmoe-1b-7b"),
+            model_path=os.environ.get(
+                "OLMOE_LLM_MODEL_PATH",
+                "/home/admin/models/olmoe-1b-7b-worker/OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+            ),
+            timeout_s=int(os.environ.get("OLMOE_LLM_TIMEOUT_S", "60")),
+            role="olmoe_worker",
+        )
+
 
 @dataclass(frozen=True)
 class WhatsAppSettings:

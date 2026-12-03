@@ -37,6 +37,11 @@ MODELS = {
     "qwen2.5-7b (boss)": lambda: LLM(),
     "gemma-3-4b (worker)": lambda: LLM(LLMSettings.from_env_worker()),
     "gemma-3n-e4b (math)": lambda: LLM(LLMSettings.from_env_math()),
+    # candidate replacement for the ledger worker -- see Addendum 12 of the plan.
+    # Only promoted to be from_env_worker()'s default if it matches-or-beats
+    # gemma-3-4b-it on ledger.score AND tokens/sec below; not wired into any
+    # agent as a default until that gate passes.
+    "olmoe-1b-7b (candidate)": lambda: LLM(LLMSettings.from_env_olmoe()),
 }
 
 # ----------------------------------------------------------------------------- formula task
@@ -127,8 +132,16 @@ def run_classify(llm: LLM) -> dict:
 
 # ----------------------------------------------------------------------------- ledger task
 def run_ledger(llm: LLM) -> dict:
-    rep = run_benchmark.evaluate(llm, run_benchmark.load_scenarios()[:LEDGER_N])
-    return {"n": rep["n_scenarios"], "score": round(rep["weighted_score"], 3), "fields": {k: round(v, 3) for k, v in rep["field_accuracy"].items()}}
+    scenarios = run_benchmark.load_scenarios()[:LEDGER_N]
+    t = time.time()
+    rep = run_benchmark.evaluate(llm, scenarios)
+    elapsed = time.time() - t
+    return {"n": rep["n_scenarios"], "score": round(rep["weighted_score"], 3),
+            "fields": {k: round(v, 3) for k, v in rep["field_accuracy"].items()},
+            # the promotion-gate speed metric for a worker-role swap (Addendum 12):
+            # seconds per bill extraction, lower is better. Not literal tokens/sec --
+            # avoids touching run_benchmark.evaluate()'s shared signature for every caller.
+            "seconds_per_scenario": round(elapsed / len(scenarios), 2) if scenarios else None}
 
 
 def run_model(label: str) -> dict:
@@ -158,7 +171,9 @@ if __name__ == "__main__":
         results = dict(zip(MODELS, ex.map(run_model, MODELS)))
     path = HERE / "eval" / "benchmark" / "reports" / f"skills_baseline_{time.strftime('%Y-%m-%dT%H-%M-%S')}.json"
     path.write_text(json.dumps(results, indent=2), encoding="utf-8")
-    print("\nSUMMARY (score = share correct, higher is better)")
+    print("\nSUMMARY (score = share correct, higher is better; seconds_per_scenario lower is better)")
     for label, r in results.items():
-        print(f"{label:22} formula={r.get('formula', {}).get('score')} (useful {r.get('formula', {}).get('useful')})  classify={r.get('classify', {}).get('score')}  ledger={r.get('ledger', {}).get('score')}")
+        print(f"{label:22} formula={r.get('formula', {}).get('score')} (useful {r.get('formula', {}).get('useful')})  "
+              f"classify={r.get('classify', {}).get('score')}  "
+              f"ledger={r.get('ledger', {}).get('score')} ({r.get('ledger', {}).get('seconds_per_scenario')} s/bill)")
     print("report:", path)

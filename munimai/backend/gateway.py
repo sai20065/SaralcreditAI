@@ -25,6 +25,7 @@ import json
 import os
 import tempfile
 import threading
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
@@ -35,7 +36,10 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from .agents.ledger import LedgerAgent
 from .agents.scheme import SchemeAgent
 from .agents.verifier import Verifier
+from . import bank_view as _bank_view
 from . import docstore
+from . import guide as _guide
+from . import own_answers as _own
 from . import embed_client as _embed_client
 from . import export as _export
 from .agents import general as _general
@@ -43,6 +47,12 @@ from .agents import journey as _journey
 from .agents import memory as _memory
 from .agents.application import BANKS, SCHEMES, AppRequest, ApplicationAgent
 from .agents.dossier import _KIND_LABEL, DossierAgent
+from .agents import receivables as _recv
+from .agents import compliance_check as _cc
+from .agents.dpr import DprAgent, DprRequest
+from .agents.doc_agent import DocAgent as _DocAgent, GeneratedDoc as _GeneratedDoc
+from .docgen.plan import Clarify as _Clarify
+from .docgen import store as _docgen_store
 from .agents import fit as _fit
 from .agents import readiness as _ready
 from .agents.credit import CreditAgent
@@ -112,6 +122,10 @@ except Exception:  # the app still starts; document features report the error wh
 
 if os.environ.get("AUTONOMY_TICK_S"):
     _scheduler.start_background(_get_conn, int(os.environ["AUTONOMY_TICK_S"]))
+
+if os.environ.get("LYZR_CHAT") == "1":
+    from .agents import lyzr_chat as _lyzr_chat
+    _lyzr_chat.warm_up()
 
 _FILES: dict[str, tuple[bytes, str, str]] = {}   # token -> (bytes, filename, mime)
 _LAST: dict[str, dict] = {}                      # browser id -> last turn, for "save this as a PDF"
@@ -321,18 +335,22 @@ def _fit_answer(conn: psycopg.Connection, bid: int) -> tuple[str, Optional[list]
     return _fit.reply_text(fits), [_fit.to_dict(f) for f in fits], None
 
 
-def _readiness_answer(conn: psycopg.Connection, bid: int, trace: Optional[Trace] = None):
+def _readiness_answer(conn: psycopg.Connection, bid: int, trace: Optional[Trace] = None, bus=None):
     view, claim = _ready.ReadinessAgent(conn).assess(bid, trace=trace)
     verdict = Verifier(conn).check(claim)
     if not verdict.passed:
         return ("To check how ready your books look, I need your OK to read them. Switch on 'Let SaralcreditAI read my "
                 "books' in the side panel. You can switch it off any time.", None, "ask_consent")
+    if bus:
+        bus.publish("readiness", "assessment", {"band": view.band, "score": view.score, "status": "verified"})
     aff = None
     try:
-        cv, _cclaim = CreditAgent(conn).assess(bid, trace=trace)
+        cv, _cclaim = CreditAgent(conn, bus=bus).assess(bid, trace=trace)
         if cv.band != "insufficient":
             aff = _credit.to_dict(cv)
             aff["emi"] = aff["suggested_emi_rupees"]   # keep the key the UI/reply_text already reads
+            if bus:
+                bus.publish("credit", "assessment", {"band": cv.band, "score": cv.score, "status": "verified"})
     except Exception:
         pass
     data = _ready.to_dict(view)
@@ -340,16 +358,81 @@ def _readiness_answer(conn: psycopg.Connection, bid: int, trace: Optional[Trace]
     return _ready.reply_text(view, aff), data, None
 
 
+def _lyzr_readiness(intent: str, conn: psycopg.Connection, business_id: int) -> bool:
+    """Only the made-up demo business's readiness may go to Lyzr."""
+    if intent != "readiness" or os.environ.get("LYZR_CHAT") != "1":
+        return False
+    from .agents import lyzr_team
+    return lyzr_team.is_demo(conn, business_id)
+
+
+def _lyzr_books(intent: str, question: str, conn: psycopg.Connection, business_id: int) -> bool:
+    """A question about amounts in the demo business's books."""
+    from .agents import lyzr_team
+    return (intent == "unknown" and bool(lyzr_team.BOOKS_QUESTION.search(question))
+            and lyzr_team.is_demo(conn, business_id))
+
+
+def _lyzr_reply(intent: str, question: str, business_id: int,
+                conn: psycopg.Connection, trace: Trace) -> Optional[str]:
+    """The Lyzr agents' checked answer, or None to let the local agents answer."""
+    if os.environ.get("LYZR_CHAT") != "1":
+        return None
+    if intent == "eligibility":
+        asked = _memory.augment_query(conn, business_id, question)
+    elif _lyzr_readiness(intent, conn, business_id) or _lyzr_books(intent, question, conn, business_id):
+        asked = question
+    else:
+        return None
+    from .agents import lyzr_chat
+    return lyzr_chat.gated_answer(conn, business_id, asked, trace)
+
+
 def _handle_question(question: str, business_id: int,
                      conn: psycopg.Connection, trace: Trace) -> str:
+    from .agents.bus import AgentBus
+    from .agents import behaviour as _beh
     intent = classify(question)
     trace.emit("router", "route", {"intent": intent})
     if intent in CANNED:
         return CANNED[intent]
+    if intent == "receivables":
+        view = _recv.ReceivablesAgent(conn).assess(business_id)
+        trace.emit("receivables", "tool_result", {"status": view.status}, tool_name="receivables.assess")
+        return _recv.reply_text(view)
+    if intent == "compliance_check":
+        view = _cc.ComplianceCheckAgent(conn).assess(business_id)
+        trace.emit("compliance_check", "tool_result", {"status": view.status, "applicable": view.applicable},
+                   tool_name="compliance_check.assess")
+        return _cc.reply_text(view)
+
+    own = _own.detail(conn, business_id, question)
+    if own:
+        return own
+
+    # Tried first: the behaviour signals below take seconds and only the local agents read them.
+    reply = _lyzr_reply(intent, question, business_id, conn, trace)
+    if reply:
+        return reply
+
+    own = _own.books(conn, business_id, question)
+    if own:
+        trace.emit("books", "tool_result", {"answered_from": "ledger"}, tool_name="own_answers.books")
+        return own
+
+    bus = AgentBus(business_id=business_id, trace=trace)
+    # pre-populate bus with behaviour signals (cheap, deterministic, no model call)
+    try:
+        beh_signals = _beh.all_signals(conn, business_id)
+        for sig_name, sig_data in beh_signals.items():
+            bus.publish("behaviour", sig_name, sig_data)
+    except Exception:
+        pass
+
     if intent == "fit":
         return _fit_answer(conn, business_id)[0]
     if intent == "readiness":
-        return _readiness_answer(conn, business_id, trace)[0]
+        return _readiness_answer(conn, business_id, trace, bus=bus)[0]
     if intent == "journey":
         plan = _journey.advance(conn, business_id)
         trace.emit("journey", "tool_result", {"done": plan["done"], "total": plan["total"],
@@ -366,7 +449,7 @@ def _handle_question(question: str, business_id: int,
     asked = _memory.augment_query(conn, business_id, question)
     if asked != question:
         trace.emit("memory", "tool_result", {"follow_up_resolved_to": asked[-60:]}, tool_name="memory.augment_query")
-    scheme_agent = SchemeAgent(conn, _llm)
+    scheme_agent = SchemeAgent(conn, _llm, bus=bus)
     answer, claim = scheme_agent.answer(business_id, asked, trace=trace, memory=ctx)
     verdict = Verifier(conn).check(claim)
     if not verdict.passed:                       # self-reflection: the checker's reasons go back once, never more
@@ -510,6 +593,26 @@ def sim_goal(x_munim_id: Optional[str] = Header(None)) -> dict:
         conn.close()
 
 
+@app.post("/sim/goal/progress")
+def sim_goal_progress(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    """The owner reports a step after applying (submitted, acknowledged, ...) or takes a report back (undo: true).
+    Returns the refreshed plan so the screen can redraw in one round trip. Nothing here talks to a bank."""
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        stage = str(body.get("stage") or "")
+        try:
+            if body.get("undo"):
+                res = _journey.undo(conn, bid, stage)
+            else:
+                res = _journey.report(conn, bid, stage, body.get("date") or None, str(body.get("note") or ""))
+        except ValueError as exc:
+            return {"error": str(exc)}
+        return {**res, "plan": _journey.advance(conn, bid)}
+    finally:
+        conn.close()
+
+
 @app.get("/sim/memory")
 def sim_memory(x_munim_id: Optional[str] = Header(None)) -> dict:
     """Exactly what the assistant remembers about this owner, so the owner can read it."""
@@ -575,7 +678,8 @@ def _summarize_doc(doc_id: int, text: str) -> None:
     try:
         r = _ledger_llm.chat([
             {"role": "system", "content": "Summarise this document in at most two short sentences. "
-             "Say what kind of document it is and its key facts. Do not invent anything."},
+             "Say what kind of document it is and its key facts. Dates are written day/month/year. "
+             "Do not invent anything."},
             {"role": "user", "content": text[:1500]}], max_tokens=90)
         with psycopg.connect(_db.conninfo) as c:
             docstore.set_summary(c, doc_id, r.text.strip())
@@ -717,6 +821,24 @@ def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trac
         msg = ("I can draft the covering letter and loan application for your bank. Use the Loan application "
                "button to choose the bank, scheme, amount and purpose.")
         yield _sse("action", {"name": "open_application"})
+    elif intent == "document":
+        yield _sse("stage", {"id": "document", "label": "Preparing your document"})
+        res = _doc_generate(conn, bid, {"text": text_en, "language": lang}, trace)
+        if "url" in res:
+            msg = res["echo"] + ". It is a draft."
+            if res["flags"] or res["review_required"]:
+                msg += " Please read the 'Needs your review' list at the end before you share it."
+            file_ev = {"url": res["url"], "name": res["name"]}
+            after = [_sse("card", {"kind": "document", "data": {k: res[k] for k in ("doc_id", "kind", "fmt", "status", "review_required", "flags")}})]
+        elif "clarify" in res:
+            msg = res["clarify"]["message"] + "\n" + "\n".join(f"- {o['title']}" for o in res["clarify"]["options"])
+        else:
+            msg = res["error"]
+    elif intent == "dpr":
+        msg = ("I can draft a Detailed Project Report for a scheme such as PMEGP from your books and the project "
+               "details you give me. Use the Project report button to enter the cost, your own contribution and the "
+               "activity. Anything you leave out stays a blank for you to fill in.")
+        yield _sse("action", {"name": "open_dpr"})
     else:
         last = _LAST.get((munim_id or "")[:64])
         if not last:
@@ -756,7 +878,14 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
                 yield _sse("fail", {"message": "Voice is not configured on the server."}); return
             yield _sse("stage", {"id": "hearing", "label": "Listening to your recording"})
             try:
-                text = _bhashini.speech_to_text(_to_wav(payload), language=lang)  # type: ignore[arg-type]
+                text = None
+                if lang == "en":  # the local voice service handles English; Bhashini is the fallback
+                    try:  # Whisper decodes the raw recording itself; skip the ffmpeg round trip
+                        text = _stt.transcribe(payload, "en")
+                    except Exception:
+                        pass
+                if not text:
+                    text = _bhashini.speech_to_text(_to_wav(payload), language=lang)  # type: ignore[arg-type]
             except Exception as exc:
                 trace.emit("router", "error", {"stage": "asr", "error": str(exc)})
                 yield _sse("fail", {"message": "I couldn't make out that recording. Please try again, closer to the mic."}); return
@@ -780,7 +909,8 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
         yield _sse("understood", {"text": text_en, "language": lang})
         send_seed("question", text_en, lang)
         intent = classify(text_en)
-        if intent in ("dossier", "application", "export", "fit", "readiness"):
+        if intent in ("dossier", "application", "dpr", "document", "export", "fit", "readiness") \
+                and not _lyzr_readiness(intent, conn, bid):
             spoken = yield from _special(intent, text_en, bid, conn, trace, lang, munim_id)
             if speak and lang in ("hi", "kn") and spoken:
                 yield _sse("stage", {"id": "speaking", "label": "Preparing the voice"})
@@ -895,6 +1025,195 @@ def sim_application(body: dict, x_munim_id: Optional[str] = Header(None)) -> dic
         conn.close()
 
 
+def _opt_int(v, lo: int = 0, hi: int = 10**10) -> Optional[int]:
+    if v in (None, ""):
+        return None
+    return max(lo, min(hi, int(float(v))))
+
+
+def _opt_float(v, lo: float = 0.0, hi: float = 100.0) -> Optional[float]:
+    if v in (None, ""):
+        return None
+    return max(lo, min(hi, float(v)))
+
+
+@app.post("/sim/dpr")
+def sim_dpr(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    try:
+        req = DprRequest(
+            scheme=str(body.get("scheme") or "PMEGP")[:80], activity=str(body.get("activity") or "").strip().lower()[:20],
+            project_cost_rupees=_opt_int(body.get("project_cost")), own_contribution_rupees=_opt_int(body.get("own_contribution")),
+            loan_amount_rupees=_opt_int(body.get("loan_amount")), employees=_opt_int(body.get("employees"), 0, 100000),
+            tenure_months=_opt_int(body.get("tenure"), 6, 120) or 60, interest_rate_pct=_opt_float(body.get("interest_rate")),
+            product_or_service=str(body.get("product") or "").strip()[:200], growth_pct=_opt_float(body.get("growth_pct"), -50.0, 100.0) or 0.0)
+    except (TypeError, ValueError):
+        return {"error": "Enter amounts, employees and rates as numbers."}
+    lang = body.get("language", "en")
+    tr = (lambda x: _bhashini.translate(x, "en", lang)) if (_bhashini and lang in ("hi", "kn")) else None
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        agent = DprAgent(conn, _llm, tr)
+        pdf = agent.build(bid, req, trace=trace)
+        name = "SaralcreditAI-project-report.pdf"
+        return {"url": f"/sim/file/{_stash(pdf, name, 'application/pdf')}", "name": name,
+                "still_needed": agent.missing(bid, req), "draft": True}
+    finally:
+        conn.close()
+
+
+def _doc_agent(conn: psycopg.Connection, bid: Optional[int] = None) -> _DocAgent:
+    from .agents.lyzr_docwriter import writer_for
+    tr = (lambda text, lang: _bhashini.translate(text, "en", lang)) if _bhashini else None
+    return _DocAgent(conn, _llm, tr, summary_llm=writer_for(conn, bid, _llm))      # Lyzr words the summary only for made-up businesses, when LYZR_DOCS=1
+
+
+def _doc_payload(g: _GeneratedDoc) -> dict:
+    return {"url": f"/sim/file/{_stash(g.data, g.filename, g.mime)}", "name": g.filename, "doc_id": g.doc_id, "kind": g.kind,
+            "fmt": g.fmt, "status": g.status, "review_required": g.review_required, "flags": g.flags,
+            "metrics": g.metrics, "echo": g.echo}
+
+
+def _doc_generate(conn: psycopg.Connection, bid: int, body: dict, trace: Trace) -> dict:
+    """One request to the DocAgent: free text (planned in code) or an explicit kind. Never raises to the caller."""
+    agent = _doc_agent(conn, bid)
+    kind, context, fmt = body.get("kind"), dict(body.get("context") or {}), str(body.get("fmt") or "pdf")
+    sections = list(body.get("sections") or [])
+    if not kind:
+        plan = agent.plan(str(body.get("text") or "")[:600])
+        if isinstance(plan, _Clarify):
+            return {"clarify": {"message": plan.message, "options": [{"kind": k, "title": t} for k, t in zip(plan.kinds, plan.options)]}}
+        kind, fmt, sections = plan.kind, plan.fmt, plan.custom_sections
+        context = {**plan.context, **context}
+    if body.get("language") in ("en", "hi", "kn"):
+        context.setdefault("language", body["language"])     # the chat language is a default; "in Hindi" in the request wins
+    try:
+        return _doc_payload(agent.generate(bid, kind, context, fmt, custom_sections=sections or None, trace=trace))
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+
+@app.get("/sim/docgen/kinds")
+def sim_docgen_kinds(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        return {"kinds": _doc_agent(conn).kinds()}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/docgen")
+def sim_docgen(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        return _doc_generate(conn, bid, body, trace)
+    finally:
+        conn.close()
+
+
+@app.get("/sim/docgen/list")
+def sim_docgen_list(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        return {"documents": [{**{k: d[k] for k in ("id", "kind", "fmt", "status", "rating", "created_at")},
+                               "flags_count": len(d["flags"])} for d in _docgen_store.list_for(conn, bid)]}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/docgen/{doc_id}/render")
+def sim_docgen_render(doc_id: int, body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        try:
+            return _doc_payload(_doc_agent(conn).render_stored(bid, doc_id, str(body.get("fmt") or "pdf")))
+        except ValueError as exc:
+            return {"error": str(exc)}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/docgen/{doc_id}/review")
+def sim_docgen_review(doc_id: int, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        try:
+            return {"ok": True, "status": _doc_agent(conn).review(bid, doc_id)["status"]}
+        except ValueError as exc:
+            return {"error": str(exc)}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/docgen/{doc_id}/feedback")
+def sim_docgen_feedback(doc_id: int, body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        try:
+            _doc_agent(conn).feedback(bid, doc_id, body.get("rating"), str(body.get("note") or ""))
+            return {"ok": True}
+        except ValueError as exc:
+            return {"error": str(exc)}
+    finally:
+        conn.close()
+
+
+@app.get("/sim/receivables")
+def sim_receivables(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        agent = _recv.ReceivablesAgent(conn)
+        view = agent.assess(bid)
+        out = _recv.to_dict(view)
+        out["reply"] = _recv.reply_text(view)
+        rows = conn.execute(
+            "SELECT id, entry_date, amount_paise, counterparty, payment_status, due_date, settled_on "
+            "FROM ledger_entries WHERE business_id=%s AND direction='in' AND needs_review=FALSE "
+            "ORDER BY entry_date DESC, id DESC LIMIT 40", (bid,)).fetchall()
+        out["recent_sales"] = [{"id": r[0], "date": r[1].isoformat(), "paise": r[2], "customer": r[3] or "Unnamed customer",
+                                "status": r[4], "due_date": r[5].isoformat() if r[5] else None,
+                                "settled_on": r[6].isoformat() if r[6] else None} for r in rows]
+        return out
+    finally:
+        conn.close()
+
+
+@app.post("/sim/receivables/{entry_id}/payment")
+def sim_receivable_mark(entry_id: int, body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        try:
+            res = _recv.mark_payment(conn, bid, entry_id, str(body.get("status") or ""),
+                                     due_date=body.get("due_date") or None, settled_on=body.get("settled_on") or None)
+        except ValueError as exc:
+            return {"error": str(exc)}
+        return {"ok": True, **res}
+    finally:
+        conn.close()
+
+
+@app.get("/sim/compliance-check")
+def sim_compliance_check(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        view = _cc.ComplianceCheckAgent(conn).assess(bid)
+        out = _cc.to_dict(view)
+        out["reply"] = _cc.reply_text(view)
+        return out
+    finally:
+        conn.close()
+
+
 @app.post("/sim/export")
 def sim_export(body: dict) -> dict:
     fmt = "png" if body.get("fmt") == "png" else "pdf"
@@ -975,14 +1294,18 @@ def sim_import(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
     conn = _get_conn()
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
-        if kind == "tally":
-            entries, info = _tally.parse_vouchers(text)
-            return {**info, **_cbase.save(conn, bid, entries)}
-        if kind == "csv":
-            entries, info = _csvimport.parse_books(text)
+        if kind in ("tally", "csv"):
+            try:
+                entries, info = (_tally.parse_vouchers if kind == "tally" else _csvimport.parse_books)(text)
+            except Exception:
+                return {"error": "I could not read that file. Use a Tally voucher XML or the CSV template."}
             return {**info, **_cbase.save(conn, bid, entries)}
         if kind == "gstr2b":
-            lines = _csvimport.parse_gstr2b(text)
+            try:
+                lines = _csvimport.parse_gstr2b(text)
+            except (KeyError, ValueError) as exc:
+                return {"error": f"I could not read that supplier file ({exc}). It needs the columns "
+                                 "supplier_gstin, invoice_no, invoice_date, taxable, tax."}
             for g in lines:
                 conn.execute(
                     "INSERT INTO gstr2b_lines (business_id, supplier_gstin, supplier_name, invoice_no, invoice_date, taxable_paise, tax_paise)"
@@ -1004,8 +1327,11 @@ def sim_close(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         start, end = _period(body.get("month"))
         tid = _coord.ensure_task(conn, bid, start, end)
         _coord.reopen(conn, tid)
-        status = _coord.run_task(conn, tid, Trace(business_id=bid),
-                                 analyser=_analyser if body.get("analyse", True) else None)
+        analyse = body.get("analyse", True)
+        status = _coord.run_task(conn, tid, Trace(business_id=bid), analyser=_analyser if analyse else None)
+        if analyse and status["state"] in ("approved", "filed"):
+            # a closed month is never reopened, but the owner may still ask for fresh insights
+            _analyser(conn, bid, start, end, tid, Trace(business_id=bid))
         return _close_view(conn, bid, status, start, end)
     finally:
         conn.close()
@@ -1036,12 +1362,51 @@ def sim_intelligence(x_munim_id: Optional[str] = Header(None)) -> dict:
       of name/language. See docs/agent_governance.md.
     """
     from .agents import profile as _profile, recommendations as _recs
+    from .agents.bus import AgentBus
+    from .agents import behaviour as _beh
     conn = _get_conn()
     try:
         bid = _sim_business(conn, x_munim_id)
-        prof = _profile.assemble(conn, bid)
+        bus = AgentBus(business_id=bid)
+        try:
+            for sig_name, sig_data in _beh.all_signals(conn, bid).items():
+                bus.publish("behaviour", sig_name, sig_data)
+        except Exception:
+            pass
+        prof = _profile.assemble(conn, bid, bus=bus)
         recs = _recs.suggest(conn, bid, prof)
-        return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs)}
+        return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs),
+                "agent_signals": bus.all_signals()}
+    finally:
+        conn.close()
+
+
+@app.get("/sim/report/intelligence")
+def sim_report_intelligence(x_munim_id: Optional[str] = Header(None)):
+    """Download the consulting-grade Intelligence Report as a PDF."""
+    from .reports import intelligence as _intel_report
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id)
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        pdf = _intel_report.build(conn, bid, trace=trace)
+        tok = _stash(pdf, "SaralcreditAI-Intelligence-Report.pdf", "application/pdf")
+        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Intelligence-Report.pdf"}
+    finally:
+        conn.close()
+
+
+@app.get("/sim/report/dossier")
+def sim_report_dossier(x_munim_id: Optional[str] = Header(None)):
+    """Download the consulting-grade Bank Dossier as a PDF."""
+    from .reports import dossier_pro as _dossier_report
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        pdf = _dossier_report.build(conn, _llm, bid, trace=trace)
+        tok = _stash(pdf, "SaralcreditAI-Bank-Dossier-Pro.pdf", "application/pdf")
+        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Bank-Dossier-Pro.pdf"}
     finally:
         conn.close()
 
@@ -1196,6 +1561,125 @@ async def verify_check(token: str, file: UploadFile = File(...)) -> HTMLResponse
         conn.close()
 
 
+@app.get("/sim/bank-links")
+def sim_bank_links(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        return {"links": _bank_view.list_links(conn, bid)}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/bank-link")
+def sim_bank_link(x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        summarise = None
+        if os.environ.get("LYZR_CHAT") == "1":  # spends credits; demo business only
+            from .agents import lyzr_bank
+            summarise = lambda report: lyzr_bank.summarise(conn, bid, report, trace)
+        return _bank_view.create_link(conn, bid, lambda: DossierAgent(conn, _llm).build(bid, trace=trace),
+                                      summarise)
+    except ValueError as exc:
+        return {"error": str(exc)}
+    finally:
+        conn.close()
+
+
+@app.post("/sim/bank-link/{link_id}/revoke")
+def sim_bank_link_revoke(link_id: int, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        return {"revoked": _bank_view.revoke(conn, bid, link_id)}
+    finally:
+        conn.close()
+
+
+_PRIVATE_PAGE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
+
+
+def _open_bank_link(conn: psycopg.Connection, token: str, what: str, request: Request) -> Optional[dict]:
+    return _bank_view.open_link(conn, token, what, request.client.host if request.client else "",
+                                request.headers.get("user-agent", ""))
+
+
+@app.get("/bank/{token}")
+def bank_page(token: str, request: Request) -> HTMLResponse:
+    conn = _get_conn()
+    try:
+        link = _open_bank_link(conn, token, "page", request)
+        if not link:
+            return HTMLResponse(_bank_view.render_gone(), status_code=404, headers=_PRIVATE_PAGE)
+        seal = _proof.verify(conn, link["seal_token"])
+        return HTMLResponse(_bank_view.render(link, token, seal), headers=_PRIVATE_PAGE)
+    finally:
+        conn.close()
+
+
+@app.get("/bank/{token}/file")
+def bank_pdf(token: str, request: Request):
+    conn = _get_conn()
+    try:
+        link = _open_bank_link(conn, token, "pdf", request)
+        if not link:
+            return HTMLResponse(_bank_view.render_gone(), status_code=404, headers=_PRIVATE_PAGE)
+        return Response(content=link["pdf"], media_type="application/pdf", headers={
+            **_PRIVATE_PAGE, "Content-Disposition": 'attachment; filename="SaralcreditAI-bank-file.pdf"'})
+    finally:
+        conn.close()
+
+
+_EXPLAIN_LIMIT = 20  # per business per day; each one spends Lyzr credits
+_explained: dict[tuple[int, str], int] = {}
+
+
+@app.post("/sim/guide/read")
+def sim_guide_read(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        return _guide.read_page(conn, bid, _guide.clean_outline(body))
+    finally:
+        conn.close()
+
+
+@app.post("/sim/guide/explain")
+def sim_guide_explain(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    outline = _guide.clean_outline(body)
+    question = str(body.get("question") or "").strip()[:300]
+    if not question:
+        return {"error": "Type your question."}
+    if not _guide.allowed_site(outline["url"]):
+        return {"error": "I only help on government, scheme and bank sites."}
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        trace = Trace(business_id=bid); trace.attach_db(conn)
+        answer, by = None, ""
+        key = (bid, f"{date.today()}")
+        if os.environ.get("LYZR_CHAT") == "1" and _explained.get(key, 0) < _EXPLAIN_LIMIT:
+            from .agents import lyzr_guide
+            _explained[key] = _explained.get(key, 0) + 1
+            answer, by = lyzr_guide.explain(conn, bid, outline, question, trace), "Lyzr"
+        if not answer:
+            try:
+                about = " ".join([outline["title"], *outline["headings"][:3]])
+                reply, claim = SchemeAgent(conn, _llm).answer(bid, f"{question} (page: {about})"[:600], trace=trace)
+                if Verifier(conn).check(claim).passed:
+                    answer, by = reply.text, "local model"
+            except Exception as exc:
+                trace.emit("guide", "error", {"error": repr(exc)[:300]})
+        if not answer:
+            return {"answer": "I don't have an official answer for that yet.", "by": ""}
+        return {"answer": answer, "by": by}
+    finally:
+        conn.close()
+
+
 @app.get("/sim/file/{token}")
 def sim_file(token: str):
     item = _FILES.get(token)
@@ -1226,8 +1710,8 @@ async def sim_stt(file: UploadFile = File(...), language: str = Form("en")) -> d
     if not audio:
         return {"text": "", "engine": None, "error": "empty audio"}
     if language == "en":
-        try:
-            text = _stt.transcribe(_to_wav(audio), "en")
+        try:  # Whisper decodes the raw recording itself; skip the ffmpeg round trip
+            text = _stt.transcribe(audio, "en")
         except Exception:
             text = None
         if text:

@@ -2,7 +2,7 @@
 Tests that the schema enforces the promises the product makes.
 
 These are not CRUD tests. Each one asserts that the database REFUSES something
-MunimAI must never do, so the guarantee holds even if an agent is buggy or a
+SaralCredit AI must never do, so the guarantee holds even if an agent is buggy or a
 future contributor forgets the rule.
 
 Run:  python -m pytest munimai/eval/test_schema_guarantees.py -v

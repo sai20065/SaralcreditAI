@@ -200,7 +200,38 @@ def _size(a, c):
     return ("pass", f"A {v} enterprise.") if v in ("micro", "small") else ("fail", "CGTMSE covers micro and small enterprises.")
 
 
+def _treds_seller(a, c):
+    v = a.get("msme_category")
+    if v in ("micro", "small", "medium"):
+        return "pass", f"A {v} enterprise, which the Directions call an MSME seller."
+    if c.get("udyam"):
+        return "pass", "Registered on Udyam, so an MSME seller."
+    return "unknown", "Not known whether you are a registered MSME (add your Udyam number or MSME size)."
+
+
+def _treds_invoices(a, c):
+    p = c.get("pending_receivables_rupees")
+    if p is None:
+        return "unknown", "No unpaid sales are marked in your books yet (mark which sales are unpaid and allow me to read your books)."
+    if p > 0:
+        return "pass", f"You have {_rs(p)} of sales marked unpaid, the kind of invoice TReDS finances."
+    return "fail", "No sale is marked unpaid right now, so there is no invoice to get financed."
+
+
 SCHEMES: dict[str, dict] = {
+    "TREDS": {"name": "TReDS (get cash early against unpaid invoices)", "rules": [
+        Rule("An MSME seller", ("TREDS", "bs_viewmasdirections.c_definitions.6"), _treds_seller,
+             "Only an MSME as defined in the MSMED Act can sell invoices on TReDS; register on Udyam."),
+        Rule("An unpaid invoice to get financed", ("TREDS", "bs_viewmasdirections.g_scope_of_activities_of_treds_platf.11"),
+             _treds_invoices, "TReDS finances invoices that are still unpaid; use it when you have one.", uses_books=True),
+        Rule("The invoice is not already financed elsewhere", ("TREDS", "bs_viewmasdirections.g_scope_of_activities_of_treds_platf.12"),
+             lambda a, c: ("todo", "You will have to declare that no other lender has financed this invoice or holds it as security."),
+             "Do not use an invoice that your bank already finances or holds as security."),
+        Rule("Use an RBI-authorised TReDS platform", ("TREDS", "bs_viewmasdirections.b_applicability.4"),
+             lambda a, c: ("todo", "You sell through a platform the Reserve Bank has authorised, not directly to a bank."),
+             "Register as a seller on an RBI-authorised TReDS platform and upload the invoice; financiers then bid. "
+             "Under the Directions the financing is without recourse to you, and no insurance premium may be charged to you."),
+    ]},
     "MUDRA": {"name": "MUDRA loan (PMMY)", "rules": [
         Rule("Non-farm income-generating activity", ("MUDRA_GENERAL", "eligibility.who_can_apply"), _nonfarm,
              "PMMY is for manufacturing, processing, trading or services."),
@@ -315,7 +346,15 @@ class FitAgent:
                 "SELECT COALESCE(SUM(amount_paise),0) FROM ledger_entries WHERE business_id=%s AND direction='in'"
                 " AND needs_review=FALSE AND entry_date > CURRENT_DATE - INTERVAL '12 months'", (business_id,)).fetchone()[0]
             turnover = int(t) / 100 if t else None
-        return {"udyam": udyam, "turnover_rupees": turnover, "consent": consent}
+        pending = None                                   # unknown until the owner has marked at least one sale paid or unpaid
+        has_col = self.conn.execute("SELECT 1 FROM information_schema.columns WHERE table_name='ledger_entries' "
+                                    "AND column_name='payment_status'").fetchone()
+        if consent and has_col:
+            marked, owed = self.conn.execute(
+                "SELECT count(*), COALESCE(SUM(amount_paise) FILTER (WHERE payment_status='pending'),0) FROM ledger_entries "
+                "WHERE business_id=%s AND direction='in' AND needs_review=FALSE AND payment_status IS NOT NULL", (business_id,)).fetchone()
+            pending = int(owed) / 100 if marked else None
+        return {"udyam": udyam, "turnover_rupees": turnover, "consent": consent, "pending_receivables_rupees": pending}
 
     def evaluate(self, business_id: int, attrs: dict, *, only: Optional[list[str]] = None) -> list[SchemeFit]:
         ctx = self.context(business_id)

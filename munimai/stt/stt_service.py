@@ -51,29 +51,41 @@ def model() -> WhisperModel:
     return _model
 
 
-def wav_to_array(data: bytes):
-    """16-bit PCM WAV bytes -> mono float32 at 16 kHz. We read the WAV ourselves so no audio-decoding library is needed."""
-    import io
-    import wave
+def decode_any_audio(data: bytes):
+    """Any container/codec ffmpeg understands (WAV of any sample format, WebM/Opus,
+    OGG/Opus, MP4/AAC, MP3, ...) -> mono float32 at 16 kHz.
 
+    Earlier this hand-parsed WAV with the stdlib `wave` module, which only accepts
+    plain 16-bit PCM and raises "unknown format: N" on anything else (float WAV,
+    extensible WAV, or a non-WAV container reaching this function by mistake) --
+    a crash the caller could not see coming from the bytes alone. PyAV (already a
+    dependency of faster-whisper, MIT-licensed, wraps ffmpeg) decodes all of this
+    uniformly, so the browser's raw recording can be sent as-is without a separate
+    ffmpeg re-encode first.
+    """
+    import io
+
+    import av
     import numpy as np
-    with wave.open(io.BytesIO(data)) as w:
-        ch, rate, width, n = w.getnchannels(), w.getframerate(), w.getsampwidth(), w.getnframes()
-        if width != 2:
-            raise ValueError("send 16-bit PCM WAV")
-        pcm = np.frombuffer(w.readframes(n), dtype="<i2").astype("float32") / 32768.0
-    if ch > 1:
-        pcm = pcm.reshape(-1, ch).mean(axis=1)
-    if rate != 16000 and len(pcm):
-        pcm = np.interp(np.linspace(0, len(pcm) - 1, int(len(pcm) * 16000 / rate)), np.arange(len(pcm)), pcm).astype("float32")
-    return pcm
+    resampler = av.audio.resampler.AudioResampler(format="s16", layout="mono", rate=16000)
+    frames = []
+    with av.open(io.BytesIO(data), mode="r") as container:
+        stream = container.streams.audio[0]
+        for packet in container.demux(stream):
+            for frame in packet.decode():
+                frames.extend(resampler.resample(frame))
+    if not frames:
+        return np.zeros(0, dtype="float32")
+    pcm = np.concatenate([f.to_ndarray() for f in frames], axis=1).reshape(-1)
+    return pcm.astype("float32") / 32768.0
 
 
 def transcribe(data: bytes, lang: str) -> dict:
     t0 = time.time()
-    audio = wav_to_array(data)
+    audio = decode_any_audio(data)
     language = "en" if MODEL_NAME.endswith(".en") else (lang or None)
     segs, info = model().transcribe(audio, language=language, beam_size=1, vad_filter=True,
+                                    initial_prompt="MUDRA loan, Udyam, GSTIN, GST, PMEGP, CGTMSE, SVANidhi, collateral.",
                                     vad_parameters={"min_silence_duration_ms": 400}, condition_on_previous_text=False)
     text = " ".join(s.text.strip() for s in segs).strip()
     return {"text": text, "seconds": round(time.time() - t0, 2), "audio_seconds": round(len(audio) / 16000, 2), "model": MODEL_NAME}

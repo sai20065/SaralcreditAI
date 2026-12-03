@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SaralCredit Guide</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header><h1>SaralCredit Guide</h1><p id="who" class="mut">Not connected.</p></header>
+<section>
+  <button id="connect" type="button" class="ghost">Connect to my SaralCredit app</button>
+  <label class="sw"><input type="checkbox" id="on"> <span><b>Guide me.</b> While this is on, I read the headings, field labels and button names of the page you are viewing on government, scheme and bank sites. I never read what you type, and I never click or type for you.</span></label>
+  <button id="again" type="button" class="ghost" hidden>Read this page again</button>
+</section>
+<p id="status" class="mut" role="status"></p>
+<section id="result" hidden>
+  <h2>What goes where</h2><div id="fill"></div>
+  <div id="secretBox"><h2>Type these yourself</h2><p class="mut">SaralCredit never stores or fills these.</p><ul id="secret"></ul></div>
+  <div id="otherBox"><h2>I have nothing stored for</h2><ul id="other"></ul></div>
+  <div id="buttonBox"><h2>Buttons on this page</h2><p id="buttons"></p><p class="mut">Check what you typed before you press any of them.</p></div>
+</section>
+<section id="askBox" hidden>
+  <h2>Ask about this page</h2>
+  <form id="ask"><input id="question" maxlength="300" placeholder="Which documents do I need?" aria-label="Your question"><button type="submit">Explain</button></form>
+  <p id="answer" role="status"></p>
+  <p id="by" class="mut"></p>
+</section>
+<script src="outline.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

@@ -115,11 +115,19 @@ class LLM:
         agent: str = "llm",
         max_tokens: int = 500,
         retries: int = 1,
+        temperature: float = 0.0,
     ) -> dict:
         """
         Ask for a JSON object and parse it. Qwen scored 0.90 on this in the
         capability test, but not 1.0, so we strip code fences and retry once
         with a corrective nudge rather than trusting the first token stream.
+
+        temperature defaults to 0.0, like every other call in this codebase.
+        The one deliberate exception is backend/agents/consensus.py, which
+        passes a non-zero temperature on purpose to get genuinely different
+        candidate reads of the same input for its self-consistency check --
+        grep "temperature=" across backend/ to confirm no other call site
+        ever deviates from 0.0.
         """
         messages = [
             {"role": "system",
@@ -129,7 +137,7 @@ class LLM:
         ]
         last_err = ""
         for attempt in range(retries + 1):
-            result = self.chat(messages, max_tokens=max_tokens, trace=trace, agent=agent)
+            result = self.chat(messages, temperature=temperature, max_tokens=max_tokens, trace=trace, agent=agent)
             parsed = _extract_json(result.text)
             if parsed is not None:
                 return parsed

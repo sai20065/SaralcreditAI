@@ -15,6 +15,10 @@ Intents returned:
   'documents'   - "what documents", "what to send", "kya dastavez"
   'journey'     - "what should I do next", "help me get a loan", "my progress"
   'capability'  - "can you speak kannada", "what can you do", "how do you work"
+  'dpr'         - "draft a DPR", "detailed project report"
+  'document'    - "generate a receivables report as a Word file" (a named document, built by the DocAgent)
+  'receivables' - "who owes me money", "which customers are overdue"
+  'compliance_check' - "what registrations do I need", "do I need an FSSAI licence"
   'greeting'    - "hi", "hello", "namaste"
   'thanks'      - "thanks", "dhanyavad"
   'unknown'     - fallback (routes to Scheme as before)
@@ -71,9 +75,38 @@ def classify(text: str) -> Intent:
     if _any(t, [r"\b(draft|write|prepare|make|create)\b.*\b(loan )?application\b", r"\bapplication (letter|form|draft)\b",
                 r"\bletter to (the )?(bank|sbi|branch)\b", r"\bdetailed draft\b"]):
         return "application"
+    if _any(t, [r"\bdpr\b", r"\bdetailed project report\b", r"\bproject report\b"]):
+        return "dpr"
+    # a named document to generate; "save this answer as a pdf" stays an export (no document noun)
+    if not _any(t, [r"\b(this|that|the|your) (answer|reply|message|response)\b"]) and (
+            _any(t, [r"\b(generate|create|prepare|make|produce|give me|send me|write|draft|need|want)\b.*"
+                     r"\b(report|documentation|checklist|word (file|document|version)|excel|spreadsheet|docx|xlsx|json)\b",
+                     r"\b(summary|note|brief) (of|on|about|for) my\b", r"\bdocumentation\b",
+                     r"\b(as|in) (a |an )?(word|docx|excel|xlsx|spreadsheet)\b"])):
+        return "document"
     if _any(t, [r"\b(as|in|into|to) (a |an )?(pdf|image|png|jpeg|picture)\b",
                 r"\b(save|send|give|download|make|export)\b.*\b(pdf|image|png|picture)\b"]):
         return "export"
+
+    # raising cash against unpaid invoices (TReDS, factoring, discounting) is a scheme question with clauses to cite,
+    # even though it mentions unpaid invoices; it must come before the "who owes me" check below
+    if _any(t, [r"\btreds\b", r"\bfactoring\b", r"\binvoice (discounting|financing|finance)\b",
+                r"\b(discount|finance) (my |the |an? )?(unpaid )?(invoices?|bills?|receivables?)\b",
+                r"\b(cash|money|funds?|loan|advance) (early )?(against|on|for) (my |the )?(unpaid |pending )?(invoices?|bills?|receivables?)\b",
+                r"\bget (paid|cash|money) (early|sooner|faster)\b"]):
+        return "eligibility"
+
+    # money owed to the business, and registrations the business may need: answered from code, not the scheme path
+    if _any(t, [r"\breceivables?\b", r"\boverdue\b", r"\bwho owes me\b", r"\bowes? me\b", r"\bdso\b",
+                r"\bdays sales outstanding\b", r"\bpending (payments?|dues?)\b", r"\bunpaid (invoices?|bills?|sales)\b",
+                r"\b(late|delayed) payments?\b", r"\b(paying|pay|paid) (me )?(late|slowly|after)\b", r"\bcollect(ing)? (my )?(money|payments?)\b", r"\bpayments? (is |are )?(late|delayed|stuck)\b"]):
+        return "receivables"
+    if _any(t, [r"\bcompliance (check|checklist|requirements?|pre-?check)\b",
+                r"\bwhat (registrations?|licen[cs]es?|permits?|clearances?) (do|should|must|will) (i|we)\b",
+                r"\b(do i|must i|should i) (need|get|have) (a |an )?(fssai|factory licen[cs]e|trade licen[cs]e|pollution|epf|esi)\b",
+                r"\bwhich (registrations?|licen[cs]es?)\b",
+                r"\b(fssai|pollution (noc|consent)|factories act|shops (and|&) establishments?|professional tax|trade licen[cs]e)\b"]):
+        return "compliance_check"
 
     # progress on the owner's loan-readiness plan (a plan, not a scheme question)
     if _any(t, [r"\bwhat (should|do|shall) i do next\b", r"\bnext steps?\b", r"\b(my|the) (progress|plan|journey|checklist|to-?do)\b",

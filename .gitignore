@@ -28,6 +28,9 @@ models/
 
 munimai/uploads/
 munimai/seeds_pending.jsonl
+
+# Graphify (builder-facing code-graph tool) output -- regenerate with: graphify update .
+munimai/graphify-out/
 munimai/gateway.err
 tools/
 video/out/
@@ -49,3 +52,14 @@ tmp/
 munimai/uitest/shots/
 munimai/uitest/audit.json
 munimai/uitest/audit_id.txt
+
+# Runtime and scratch output that must not be committed (raw webhook payloads carry WhatsApp ids; audit logs describe owners' documents)
+logs/
+munimai/webhook_raw.jsonl
+munimai/_doc_agent_run.txt
+bpi_trial.json
+
+# Synthetic MSME files are rebuilt deterministically: python -m testdata.synthetic_msmes.build
+munimai/testdata/synthetic_msmes/*/
+# Individual sample PDFs are inside the merged pack; the pack, Word and Excel examples are kept
+munimai/docs/samples/new_documentation_features/*.pdf

@@ -1,4 +1,4 @@
--- MunimAI schema
+-- SaralCredit AI schema
 -- Design note: the verifier gate is only as good as what the schema can prove.
 -- So citations, consent and rule-versions are first-class tables with NOT NULL
 -- constraints, not optional columns an agent can forget to fill.

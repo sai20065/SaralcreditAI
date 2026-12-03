@@ -21,7 +21,7 @@ def main() -> None:
     (HERE / "prompts.json").write_text(json.dumps({"system": system}, indent=2), encoding="utf-8")
     (HERE / "__init__.py").touch()
     subprocess.run(["ssh", REMOTE, "mkdir -p ~/munimai/selfloop ~/munimai/selfloop_data"], check=True)
-    files = [str(p) for p in HERE.glob("*") if p.suffix in {".py", ".json"}]
+    files = [str(p) for p in HERE.glob("*") if p.suffix in {".py", ".json"} and "__pycache__" not in str(p)]
     subprocess.run(["scp", "-q", *files, f"{REMOTE}:munimai/selfloop/"], check=True)
     print(f"deployed {len(files)} files")
 

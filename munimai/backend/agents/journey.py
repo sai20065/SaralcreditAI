@@ -44,9 +44,139 @@ def ensure(conn: psycopg.Connection) -> None:
                detail TEXT NOT NULL DEFAULT '', action TEXT,
                updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                PRIMARY KEY (goal_id, seq))""")
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS application_progress (
+               business_id BIGINT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+               stage TEXT NOT NULL CHECK (stage IN ('submitted','acknowledged','queried','sanctioned','disbursed')),
+               reported_on DATE NOT NULL, note TEXT NOT NULL DEFAULT '',
+               created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+               PRIMARY KEY (business_id, stage))""")
 
 
 Result = tuple[str, str, Optional[str]]          # (status, detail, action)
+
+# ---- after you apply -------------------------------------------------------------------------------------------
+# The system cannot see a bank's systems, so every one of these is something the OWNER tells us. Nothing here is
+# inferred, and no waiting time is promised: the knowledge base holds no official decision deadline, so none is quoted.
+POST_STAGES: list[tuple[str, str]] = [
+    ("submitted", "Application submitted"),
+    ("acknowledged", "Bank or portal acknowledged it"),
+    ("queried", "Bank asked for more documents (only if it happens)"),
+    ("sanctioned", "Bank sanctioned the loan"),
+    ("disbursed", "Money received"),
+]
+_OPTIONAL = {"queried"}
+_STAGE_KEYS = [k for k, _ in POST_STAGES]
+_LABEL = dict(POST_STAGES)
+_CITE_ID = "PMEGP:revised_scheme_guide.revised_scheme_guidelines_of_prime_m.33"        # Application ID + acknowledgment
+_CITE_COMPLAINT = "PMEGP:termsandconditions.8_grievance_redressal.7"                    # complaints via the online portal
+
+
+def _reported(conn, bid) -> dict[str, dict]:
+    ensure(conn)
+    return {r[0]: {"on": r[1], "note": r[2]} for r in conn.execute(
+        "SELECT stage, reported_on, note FROM application_progress WHERE business_id=%s", (bid,)).fetchall()}
+
+
+def report(conn: psycopg.Connection, bid: int, stage: str, on=None, note: str = "") -> dict:
+    """The owner says a stage happened on a date. Rejects unknown stages, future dates, skipped steps and dates out of order."""
+    if stage not in _LABEL:
+        raise ValueError("I do not know that step.")
+    if on in (None, ""):
+        on = date.today()
+    elif isinstance(on, str):
+        try:
+            on = date.fromisoformat(on)
+        except ValueError:
+            raise ValueError("Please give the date as year-month-day, for example 2026-12-05.")
+    if on > date.today():
+        raise ValueError("That date is in the future. Please give the day it actually happened.")
+    have = _reported(conn, bid)
+    at = _STAGE_KEYS.index(stage)
+    for k in _STAGE_KEYS[:at]:
+        if k not in _OPTIONAL and k not in have:
+            raise ValueError(f"Please tell me first: {_LABEL[k].lower()}.")
+        if k in have and have[k]["on"] > on:
+            raise ValueError(f"That is earlier than '{_LABEL[k].lower()}' ({have[k]['on'].isoformat()}). Please check the dates.")
+    for k in _STAGE_KEYS[at + 1:]:
+        if k in have and have[k]["on"] < on:
+            raise ValueError(f"That is later than '{_LABEL[k].lower()}' ({have[k]['on'].isoformat()}). Please check the dates.")
+    conn.execute(
+        """INSERT INTO application_progress (business_id, stage, reported_on, note) VALUES (%s,%s,%s,%s)
+           ON CONFLICT (business_id, stage) DO UPDATE SET reported_on=EXCLUDED.reported_on, note=EXCLUDED.note""",
+        (bid, stage, on, (note or "")[:300]))
+    conn.commit()
+    return {"ok": True, "stage": stage, "reported_on": on.isoformat()}
+
+
+def undo(conn: psycopg.Connection, bid: int, stage: str) -> dict:
+    """Take back a mistaken report. A step cannot be removed while a later one still stands on it."""
+    if stage not in _LABEL:
+        raise ValueError("I do not know that step.")
+    have = _reported(conn, bid)
+    later = [k for k in _STAGE_KEYS[_STAGE_KEYS.index(stage) + 1:] if k in have]
+    if later:
+        raise ValueError(f"Please remove '{_LABEL[later[0]].lower()}' first.")
+    conn.execute("DELETE FROM application_progress WHERE business_id=%s AND stage=%s", (bid, stage))
+    conn.commit()
+    return {"ok": True, "stage": stage}
+
+
+def tracker(conn: psycopg.Connection, bid: int, ready: bool, today: Optional[date] = None) -> list[dict]:
+    """What happens after the bank file is built, from what the owner has told us. Same step shape as the plan."""
+    today = today or date.today()
+    have = _reported(conn, bid)
+    d = lambda k: have[k]["on"].strftime("%d %b %Y").lstrip("0")
+    out: list[dict] = []
+
+    def add(key, status, detail, action=None):
+        out.append({"key": key, "title": _LABEL[key], "status": status, "detail": detail, "action": action,
+                    "reported_on": have[key]["on"].isoformat() if key in have else None})
+
+    # submitted
+    if "submitted" in have:
+        add("submitted", "done", f"You told me you submitted it on {d('submitted')}.")
+    elif ready:
+        add("submitted", "needs_you", "Once you have submitted the application, at the bank or on a scheme portal, tell me the date so I can keep "
+            "track. I cannot see the bank's systems, so I only know what you tell me.", "report_submitted")
+    else:
+        add("submitted", "pending", "Comes after the bank file is ready.")
+    # acknowledged
+    if "acknowledged" in have:
+        add("acknowledged", "done", f"Acknowledged on {d('acknowledged')}.")
+    elif "submitted" in have:
+        add("acknowledged", "needs_you", "Ask the bank or portal for an acknowledgment or application ID and keep it safe. For PMEGP the unique "
+            f"Application ID is how you track the status, and you can print the acknowledgment as proof ({_CITE_ID}).", "report_acknowledged")
+    else:
+        add("acknowledged", "pending", "Comes after you submit.")
+    # queried (optional)
+    sanctioned = "sanctioned" in have
+    if "queried" in have and sanctioned:
+        add("queried", "done", f"The bank asked for more on {d('queried')}; the loan was sanctioned afterwards.")
+    elif "queried" in have:
+        add("queried", "needs_you", f"The bank asked for more on {d('queried')}. Send what it asks for promptly, keep a copy, and upload any new "
+            "document under Files.", "upload_docs")
+    else:
+        add("queried", "pending", "Only if it happens: if the bank asks for more documents, tell me.")
+    # sanctioned
+    if sanctioned:
+        add("sanctioned", "done", f"Sanctioned on {d('sanctioned')}. Read the sanction letter for the amount, interest rate and conditions before you accept.")
+    elif "acknowledged" in have:
+        waited = (today - have["submitted"]["on"]).days
+        add("sanctioned", "needs_you", f"Waiting for the bank's decision ({waited} day(s) since you submitted). Only the bank can decide and I cannot "
+            "predict it. If you have heard nothing for a while, visit the branch with your acknowledgment and ask for the status. For PMEGP, "
+            f"complaints can be filed on the online grievance portal ({_CITE_COMPLAINT}). If the bank declines, ask it for the reason; I can help you "
+            "work on those points.", "report_sanctioned")
+    else:
+        add("sanctioned", "pending", "Comes after the bank acknowledges your application.")
+    # disbursed
+    if "disbursed" in have:
+        add("disbursed", "done", f"Money received on {d('disbursed')}. Record it in your books so your records stay complete.")
+    elif sanctioned:
+        add("disbursed", "needs_you", "When the money reaches your account, tell me the date and add it to your books.", "report_disbursed")
+    else:
+        add("disbursed", "pending", "Comes after the sanction.")
+    return out
 
 
 def _profile(conn, bid) -> Result:
@@ -178,8 +308,10 @@ def _plan(conn, goal_id: int, newly_done: list[str], note: str = "") -> dict:
                                    "WHERE goal_id=%s ORDER BY seq", (goal_id,)).fetchall()]
     done = sum(s["status"] == "done" for s in steps)
     nxt = next((s for s in steps if s["status"] == "needs_you"), None)
+    bid = conn.execute("SELECT business_id FROM goals WHERE id=%s", (goal_id,)).fetchone()[0]
     return {"kind": KIND, "title": "Get ready for a bank loan", "state": state, "done": done, "total": len(steps),
-            "next": nxt, "steps": steps, "newly_done": newly_done, "note": note}
+            "next": nxt, "steps": steps, "newly_done": newly_done, "note": note,
+            "after": tracker(conn, bid, ready=(state == "completed"))}
 
 
 _MARK = {"done": "[done]", "needs_you": "[you]", "pending": "[waiting]"}
@@ -196,5 +328,10 @@ def reply_text(plan: dict) -> str:
         lines.append(f"Your next step: {plan['next']['title']}. {plan['next']['detail']}")
     elif plan["state"] == "completed":
         lines.append("Everything is ready. Ask me for the bank file whenever you want it.")
+    after = plan.get("after") or []
+    if any(s["reported_on"] for s in after) or plan["state"] == "completed":
+        lines.append("After you apply (only what you have told me):")
+        for s in after:
+            lines.append(f"- {_MARK[s['status']]} {s['title']}: {s['detail']}")
     lines.append("I check these steps myself each time you ask. I prepare, you decide; nothing is submitted for you.")
     return "\n".join(lines)

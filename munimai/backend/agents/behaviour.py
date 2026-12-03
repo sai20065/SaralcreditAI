@@ -135,19 +135,25 @@ def category_mix(rows: list[tuple]) -> dict[str, Any]:
         if tot == 0: return []
         return [{"category": k, "share": round(v / tot, 3)}
                 for k, v in sorted(d.items(), key=lambda x: -x[1])[:3]]
-    # Simpson's check: did the overall margin reverse per-category margins?
+    # Simpson's check: earlier half vs later half of the months on file
+    months = sorted({(r[0].year, r[0].month) for r in rows})
+    later = set(months[len(months) // 2:])
+    cells: dict[str, list[list[float]]] = defaultdict(lambda: [[0.0, 0.0], [0.0, 0.0]])
+    for r in rows:
+        cat = (r[4] or "uncategorised").strip().lower()
+        cell = cells[cat][1 if (r[0].year, r[0].month) in later else 0]
+        amt = float(r[2]) / 100
+        cell[0] += amt if r[1] == "in" else -amt
+        cell[1] += amt
+    paradox = Q.simpsons_check({c: (tuple(v[0]), tuple(v[1])) for c, v in cells.items()})
     cats = set(inflow_by) | set(outflow_by)
-    groups = {}
-    for c in cats:
-        tot = inflow_by[c] + outflow_by[c]
-        if tot > 0:
-            groups[c] = (inflow_by[c] - outflow_by[c], tot)
-    paradox = Q.simpsons_check(groups) if len(groups) >= 2 else {"status": "insufficient"}
+    grand_in, grand_out = sum(inflow_by.values()), sum(outflow_by.values())
     return {
         "value": {"top_inflow_categories": _top3(inflow_by),
                   "top_outflow_categories": _top3(outflow_by),
                   "simpsons_paradox_in_margin": bool(paradox.get("paradox", False)),
-                  "aggregate_margin": round(paradox["aggregate"], 3) if "aggregate" in paradox else None},
+                  "aggregate_margin": (round((grand_in - grand_out) / (grand_in + grand_out), 3)
+                                       if grand_in + grand_out > 0 else None)},
         "status": "verified" if cats else "insufficient",
         "reason": ("overall margin reverses when stratified by category -- mix shift"
                    if paradox.get("paradox") else "no Simpson's paradox in category margins"),
@@ -219,7 +225,7 @@ def structural_breaks(rows: list[tuple]) -> dict[str, Any]:
         "status": "verified",
         "reason": ("structural shift(s) found" if (cp_inflow.get("changepoints") or cp_margin.get("changepoints"))
                    else "no structural shift found; operating as one regime"),
-        "assumptions": "piecewise-constant Gaussian means, BIC penalty",
+        "assumptions": "piecewise-constant monthly mean; each break passed a permutation test at 5%",
     }
 
 

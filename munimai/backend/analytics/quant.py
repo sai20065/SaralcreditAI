@@ -10,7 +10,7 @@ not met, the function returns {"status": "insufficient"} without computing.
 
 What this is NOT: GARCH, Kalman, options Greeks, or any high-frequency
 derivative technique. Those methods need signal-to-noise ratios that a tea
-stall's cash flow does not have, and dressing MunimAI up in that language
+stall's cash flow does not have, and dressing SaralCredit AI up in that language
 would be the fastest way to get laughed at by anyone who actually does
 quantitative finance. The techniques below (information theory, bootstrap,
 Bayesian conjugate priors, changepoint detection, Benford's Law, causal
@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from typing import Callable, Optional, Sequence
+from typing import Callable, Sequence
 
 import numpy as np
 
@@ -173,47 +173,50 @@ def beta_binomial_posterior(successes: int, trials: int,
 #  Changepoint detection (hand-rolled, exact for small n)
 # ===========================================================================
 
-def _segment_cost(x: np.ndarray) -> float:
-    """Gaussian negative-log-likelihood cost of fitting a single mean to x."""
-    if x.size < 2:
-        return 0.0
-    var = float(np.var(x))
-    if var <= 0:
-        return 0.0
-    return 0.5 * x.size * (math.log(2 * math.pi * var) + 1)
+def _best_split(x: np.ndarray, min_seg: int) -> tuple[int, float]:
+    """Split point with the largest pooled two-sample t statistic."""
+    n = x.size
+    ks = np.arange(min_seg, n - min_seg + 1)
+    c1 = np.cumsum(x); c2 = np.cumsum(x * x)
+    left, left2 = c1[ks - 1], c2[ks - 1]
+    right, right2 = c1[-1] - left, c2[-1] - left2
+    rss = (left2 - left ** 2 / ks) + (right2 - right ** 2 / (n - ks))
+    rss = np.maximum(rss, 1e-12)
+    diff = left / ks - right / (n - ks)
+    t = np.abs(diff) / np.sqrt(rss / (n - 2) * (1 / ks + 1 / (n - ks)))
+    i = int(np.argmax(t))
+    return int(ks[i]), float(t[i])
 
 
-def changepoints(series: Sequence[float], min_seg: int = 3,
-                 penalty: Optional[float] = None) -> dict:
-    """Exact BIC-penalised changepoint search (dynamic programming) over a 1-D series.
+def changepoints(series: Sequence[float], min_seg: int = 3, alpha: float = 0.05,
+                 n_perm: int = 999, seed: int = 20261127) -> dict:
+    """Binary segmentation with a permutation test on each candidate break.
 
-    Feasible exactly because n is small (<= 24 months in our use case). Returns
-    the month indices where the mean structurally shifted. A `penalty` of None
-    uses BIC: log(n) per added changepoint.
+    A break is kept only if shuffled copies of the same segment rarely produce a
+    split as strong, so on independent noise false alarms stay near `alpha`.
     """
     arr = np.asarray(series, dtype=float)
     n = arr.size
     if n < MIN_FOR_CHANGEPOINT:
         return {"status": "insufficient", "n": int(n),
                 "assumptions": f"at least {MIN_FOR_CHANGEPOINT} observations required"}
-    if penalty is None:
-        penalty = math.log(n)
-    # dp[i] = min cost of segmenting arr[:i]; back[i] = last changepoint before i
-    inf = float("inf")
-    dp = [inf] * (n + 1); dp[0] = 0.0
-    back = [0] * (n + 1)
-    for i in range(min_seg, n + 1):
-        for j in range(0, i - min_seg + 1):
-            c = dp[j] + _segment_cost(arr[j:i]) + penalty
-            if c < dp[i]:
-                dp[i] = c; back[i] = j
-    # recover
-    cps: list[int] = []
-    i = n
-    while i > 0 and back[i] > 0:
-        cps.append(back[i]); i = back[i]
-    cps.sort()
-    # annotate each changepoint with before-mean, after-mean, and a Welch's t p-value
+    rng = np.random.default_rng(seed)
+    found: dict[int, float] = {}
+
+    def search(lo: int, hi: int) -> None:
+        seg = arr[lo:hi]
+        if seg.size < 2 * min_seg or np.ptp(seg) == 0:
+            return
+        k, stat = _best_split(seg, min_seg)
+        hits = sum(_best_split(rng.permutation(seg), min_seg)[1] >= stat - 1e-9 for _ in range(n_perm))
+        p = (hits + 1) / (n_perm + 1)
+        if p <= alpha:
+            found[lo + k] = p
+            search(lo, lo + k)
+            search(lo + k, hi)
+
+    search(0, n)
+    cps = sorted(found)
     annotated = []
     boundaries = [0] + cps + [n]
     for k, cp in enumerate(cps):
@@ -223,12 +226,13 @@ def changepoints(series: Sequence[float], min_seg: int = 3,
             "at_index": int(cp),
             "before_mean": float(np.mean(before)), "before_n": int(before.size),
             "after_mean": float(np.mean(after)), "after_n": int(after.size),
-            "p_value": _welch_t_pvalue(before, after),
+            "p_value": float(found[cp]),
         })
     return {
-        "changepoints": annotated, "n": int(n), "penalty": float(penalty),
+        "changepoints": annotated, "n": int(n), "alpha": float(alpha),
         "status": "verified" if annotated else "verified_no_breaks",
-        "assumptions": "piecewise-constant Gaussian means; BIC penalty",
+        "assumptions": "months are independent around a piecewise-constant mean; "
+                       "a steady trend can also show up as a break",
     }
 
 
@@ -255,31 +259,34 @@ def _welch_t_pvalue(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def _reg_incomplete_beta(a: float, b: float, x: float) -> float:
-    """Regularised incomplete beta I_x(a,b) via Lentz's continued fraction (Numerical Recipes)."""
+    """Regularised incomplete beta I_x(a,b), continued fraction (Numerical Recipes betacf)."""
     if x <= 0: return 0.0
     if x >= 1: return 1.0
-    lbeta = math.lgamma(a) + math.lgamma(b) - math.lgamma(a + b)
-    front = math.exp(math.log(x) * a + math.log(1 - x) * b - lbeta) / a
-    # Lentz's algorithm for the continued fraction
-    f, c, d = 1.0, 1.0, 0.0
-    for m in range(0, 200):
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                     + a * math.log(x) + b * math.log(1 - x))
+    if x >= (a + 1) / (a + b + 2):
+        return 1.0 - front * _beta_cf(b, a, 1 - x) / b
+    return front * _beta_cf(a, b, x) / a
+
+
+def _beta_cf(a: float, b: float, x: float) -> float:
+    tiny = 1e-30
+    c = 1.0
+    d = 1 - (a + b) * x / (a + 1)
+    d = 1 / (d if abs(d) > tiny else tiny)
+    h = d
+    for m in range(1, 300):
         m2 = 2 * m
-        # even term
-        aa = (m * (b - m) * x) / ((a + m2 - 1) * (a + m2))
-        d = 1 + aa * d
-        if abs(d) < 1e-30: d = 1e-30
-        c = 1 + aa / c
-        if abs(c) < 1e-30: c = 1e-30
-        d = 1 / d; f *= d * c
-        # odd term
-        aa = -((a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1))
-        d = 1 + aa * d
-        if abs(d) < 1e-30: d = 1e-30
-        c = 1 + aa / c
-        if abs(c) < 1e-30: c = 1e-30
-        d = 1 / d; delta = d * c; f *= delta
-        if abs(delta - 1) < 1e-10: break
-    return front * (f - 1)
+        for aa in (m * (b - m) * x / ((a - 1 + m2) * (a + m2)),
+                   -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2))):
+            d = 1 + aa * d
+            d = 1 / (d if abs(d) > tiny else tiny)
+            c = 1 + aa / c
+            if abs(c) < tiny: c = tiny
+            delta = d * c
+            h *= delta
+        if abs(delta - 1) < 1e-12: break
+    return h
 
 
 # ===========================================================================
@@ -336,36 +343,32 @@ def benford_test(amounts: Sequence[float]) -> dict:
 #  Causal-inference primitives
 # ===========================================================================
 
-def simpsons_check(groups: dict[str, tuple[float, float]]) -> dict:
-    """Detects Simpson's paradox across a set of (numerator, denominator) groups.
+def simpsons_check(groups: dict[str, tuple[tuple[float, float], tuple[float, float]]]) -> dict:
+    """Simpson's paradox between two periods.
 
-    Input: {group_name: (numerator, denominator)}. Returns the aggregate ratio
-    and the per-group ratios, and `paradox=True` if the aggregate trend goes the
-    OPPOSITE way to the majority of groups (classic mix-shift reversal).
+    Input: {group: ((num_before, den_before), (num_after, den_after))}.
+    paradox=True when the overall ratio moves one way while the ratio inside
+    every group moves the other way (a mix shift).
     """
-    if not groups:
-        return {"status": "insufficient", "assumptions": "at least one group required"}
-    total_n = sum(n for n, _ in groups.values())
-    total_d = sum(d for _, d in groups.values())
-    if total_d <= 0:
-        return {"status": "insufficient", "assumptions": "total denominator must be positive"}
-    aggregate = total_n / total_d
-    per_group = {}
-    for g, (n, d) in groups.items():
-        per_group[g] = (n / d) if d > 0 else None
-    # paradox heuristic: aggregate is above the median per-group ratio, but every
-    # non-null per-group ratio is below aggregate (or vice versa)
-    valid = [r for r in per_group.values() if r is not None]
-    paradox = False
-    if valid:
-        all_below = all(r < aggregate - 1e-9 for r in valid)
-        all_above = all(r > aggregate + 1e-9 for r in valid)
-        paradox = all_below or all_above
+    usable = {g: v for g, v in groups.items() if v[0][1] > 0 and v[1][1] > 0}
+    if len(usable) < 2:
+        return {"status": "insufficient",
+                "assumptions": "at least 2 groups present in both periods"}
+
+    def total(period: int) -> float:
+        return sum(v[period][0] for v in usable.values()) / sum(v[period][1] for v in usable.values())
+
+    before, after = total(0), total(1)
+    change = after - before
+    per_group = {g: v[1][0] / v[1][1] - v[0][0] / v[0][1] for g, v in usable.items()}
+    moved = per_group.values()
+    paradox = ((change > 1e-9 and all(d < -1e-9 for d in moved))
+               or (change < -1e-9 and all(d > 1e-9 for d in moved)))
     return {
-        "aggregate": float(aggregate), "per_group": per_group,
-        "paradox": bool(paradox), "n_groups": len(groups),
+        "aggregate_before": float(before), "aggregate_after": float(after),
+        "per_group_change": per_group, "paradox": bool(paradox), "n_groups": len(usable),
         "status": "verified",
-        "assumptions": "groups partition the data; a ratio-of-sums vs mean-of-ratios check",
+        "assumptions": "compares only groups present in both periods",
     }
 
 

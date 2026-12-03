@@ -60,9 +60,11 @@ function setLang(l){
   $('dropT').innerHTML=esc(t('drop'))+'<small>'+esc(t('dropS'))+'</small>';
   $('setupH').textContent=t('sH');$('setupP').textContent=t('sP');$('bNameL').textContent=t('sN');$('bGstL').textContent=t('sG');$('bGstH').textContent=t('sGH');
   $('setupSave').textContent=t('save');$('setupSkip').textContent=t('skip');
+  document.querySelectorAll('[data-iph]').forEach(e=>{e.placeholder=t(e.dataset.iph);});
   if(state==='idle')status(esc(t('say')));
   if(!col.querySelector('.msg'))renderWelcome();
   if(route==='close')renderClose();if(route==='insights')renderInsights();if(route==='intel')renderIntel();
+  paintRecv(true);paintComp();paintMyDocs();
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 
@@ -88,8 +90,12 @@ document.querySelectorAll('#ptabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
   if(b.dataset.p==='plan')loadPlan();
   if(b.dataset.p==='trace')loadSystem();
+  if(b.dataset.p==='ready')loadComp();
+  if(b.dataset.p==='files'&&!GEN.kinds)initGen();
 });
 $('sideBtn').onclick=()=>$('side').classList.toggle('open');
+$('sideClose').onclick=()=>$('side').classList.remove('open');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('.scrim.on'))$('side').classList.remove('open');});
 
 /* ---------- chat: state and steps ---------- */
 function status(html){$('status').innerHTML=html||'';}
@@ -122,7 +128,7 @@ function stepsEnd(){if(curStep){markDone(curStep,performance.now());curStep=null
 
 /* ---------- chat: one live turn, streamed ---------- */
 async function turn({text,blob,userBubble}){
-  hold=false;stopSpeaking();if(ctl)ctl.abort();ctl=new AbortController();stepsReset();setState('thinking');curQ=text||'';
+  hold=false;stopSpeaking();if(ctl)ctl.abort();const mine=ctl=new AbortController();stepsReset();setState('thinking');curQ=text||'';
   const fd=new FormData();fd.append('language',blob?lang:'auto');fd.append('speak','1');if(blob)fd.append('file',blob,'voice.webm');else fd.append('text',text);
   let replyBubble=null,gotReply=false;
   const wait=add('them','<span class="live"><span class="dots"><i></i><i></i><i></i></span></span>');
@@ -142,7 +148,7 @@ async function turn({text,blob,userBubble}){
         else if(ev[1]==='fail'){wait.parentElement&&wait.parentElement.remove();add('them','<span class="err">'+esc(d.message)+'</span>');}
         else if(ev[1]==='start'){loadTrace.id=d.trace_id;}
         else if(ev[1]==='file'){addFile(d);}
-        else if(ev[1]==='action'){if(d.name==='open_application')openApp();else if(d.name==='open_fit')openFit();else if(d.name==='ask_consent')askConsent();}
+        else if(ev[1]==='action'){if(d.name==='open_application')openApp();else if(d.name==='open_fit')openFit();else if(d.name==='ask_consent')askConsent();else if(d.name==='open_dpr')openDpr();}
         else if(ev[1]==='card'){addCard(d);}
       }
     }
@@ -152,8 +158,10 @@ async function turn({text,blob,userBubble}){
     if(replyBubble&&lastLang==='en')await speakEnglish(replyBubble);
     await drainClips();
   }catch(e){
-    if(e.name!=='AbortError'){wait.parentElement&&wait.parentElement.remove();add('them','<span class="err">'+esc(String(e.message||e))+'</span>');}
+    wait.parentElement&&wait.parentElement.remove();
+    if(e.name!=='AbortError')add('them','<span class="err">'+esc(t('oops'))+'</span>');
   }
+  if(ctl!==mine)return; // a newer turn now owns the screen
   if(state!=='listening')setState('idle');
   if($('conv').checked&&state==='idle')setTimeout(()=>{if(state==='idle')listen();},350);
 }
@@ -193,7 +201,8 @@ function pump(){
 }
 function drainClips(){return new Promise(res=>{const w=()=>{if(!player&&!clipQ.length)res();else setTimeout(w,120);};w();});}
 function stopSpeaking(){clipQ=[];clipsDone=true;if(player){player.onended=player.onerror=null;player.pause();player=null;}try{speechSynthesis.cancel();}catch{}}
-function speakEnglish(el){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(el.dataset.body||'');u.lang='en-IN';setState('speaking');u.onend=u.onerror=()=>res();speechSynthesis.speak(u);}catch{res();}});}
+// Some browsers never report the end of speech, so a timer ends the wait too.
+function speakEnglish(el){return new Promise(res=>{try{const body=el.dataset.body||'',u=new SpeechSynthesisUtterance(body);u.lang='en-IN';setState('speaking');u.onend=u.onerror=()=>res();setTimeout(res,4000+body.length*90);speechSynthesis.speak(u);}catch{res();}});}
 
 /* ---------- microphone: record until you pause. English is turned into text by local Whisper. ---------- */
 let mic=null,capturing=false,cancelCapture=null,finishCapture=null;
@@ -317,6 +326,7 @@ async function loadBooks(){
   try{const d=await api('/sim/books',{headers:H});
     $('books').innerHTML=d.entries.length?d.entries.map(e=>'<div class="entry"><div>'+esc(e.category)+(e.review?'<span class="flag">check</span>':'')+'<small>'+esc(e.counterparty||'No name on bill')+' · '+esc(e.date)+(e.gst_pct?' · GST '+e.gst_pct+'%':'')+'</small></div><div class="amt '+e.direction+'">'+(e.direction==='in'?'+':'−')+money(e.amount)+'</div></div>').join('')
       :'<p class="empty">Nothing here yet. Send a bill to add it.</p>';}catch{}
+  loadRecv(false);
 }
 async function loadStatus(){
   try{const s=await api('/sim/status');
@@ -335,8 +345,39 @@ async function loadPlan(){
       +(p.note?'<p class="empty">'+esc(p.note)+'</p>':'')
       +p.steps.map(s=>'<div class="stp '+s.status+'"><span class="mk"><i data-lucide="'+PLAN_ICON[s.status]+'"></i></span><div><b>'+esc(s.title)+'</b><small>'+esc(s.detail)+'</small>'
         +((s.status==='needs_you'||s.action==='build_file')&&ACT[s.action]?'<button class="ghost sm" data-act="'+s.action+'">'+esc(t(ACT[s.action][0]))+'</button>':'')+'</div></div>').join('');
+    $('plan').insertAdjacentHTML('beforeend',afterHTML(p.after||[]));
     $('plan').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>ACT[b.dataset.act][1]());
+    bindAfter($('plan'));
     icons();}catch{$('plan').innerHTML='<p class="empty">'+esc(t('oops'))+'</p>';}
+}
+/* ---------- after you apply: things only the owner knows ---------- */
+const REPORT_STAGE={report_submitted:'submitted',report_acknowledged:'acknowledged',report_sanctioned:'sanctioned',report_disbursed:'disbursed'};
+function afterHTML(a){
+  const started=a.some(s=>s.reported_on)||(a[0]&&a[0].status!=='pending');
+  if(!started)return '';
+  const byKey=Object.fromEntries(a.map(s=>[s.key,s]));
+  const queryable=byKey.acknowledged&&byKey.acknowledged.reported_on&&!byKey.queried.reported_on&&!byKey.sanctioned.reported_on;
+  return '<section class="after" aria-labelledby="afterH"><h3 id="afterH" tabindex="-1">'+esc(t('afterH'))+'</h3><p class="note" style="margin:0 0 4px">'+esc(t('afterNote'))+'</p>'
+    +a.map(s=>{const st=REPORT_STAGE[s.action];
+      let ctl='';
+      if(s.status==='needs_you'&&st)ctl='<div class="rep"><div><label for="rp-'+st+'">'+esc(t('repDate'))+'</label><input type="date" class="field" id="rp-'+st+'" value="'+isoDay()+'" max="'+isoDay()+'"></div>'
+        +'<button type="button" class="primary sm" data-rep="'+st+'">'+esc(t('repSave'))+'</button></div>';
+      else if(s.status==='needs_you'&&ACT[s.action])ctl='<button type="button" class="ghost sm" data-act="'+s.action+'">'+esc(t(ACT[s.action][0]))+'</button>';
+      if(s.key==='queried'&&queryable&&!ctl)ctl='<button type="button" class="ghost sm" data-rep="queried">'+esc(t('repQueried'))+'</button>';
+      if(s.reported_on)ctl+=' <button type="button" class="ghost sm" data-undo="'+s.key+'">'+esc(t('repUndo'))+'</button>';
+      return '<div class="stp '+s.status+'"><span class="mk"><i data-lucide="'+PLAN_ICON[s.status]+'"></i></span><div><b>'+esc(s.title)+'</b><small>'+esc(s.detail)+'</small>'+ctl+'</div></div>';}).join('')
+    +'</section>';
+}
+function bindAfter(root){
+  const go=async(stage,date,undo,btn)=>{
+    if(btn)btn.disabled=true;
+    try{const r=await post('/sim/goal/progress',{stage,date,undo:!!undo});
+      if(r.error||!r.ok){toast(r.error||t('oops'),'err');if(btn)btn.disabled=false;return;}
+      toast(t(undo?'repUndone':'repSaved'));await loadPlan();const h=$('afterH');h&&h.focus();
+    }catch{toast(t('oops'),'err');if(btn)btn.disabled=false;}
+  };
+  root.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{const i=$('rp-'+b.dataset.rep);go(b.dataset.rep,i?i.value:'',false,b);});
+  root.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>go(b.dataset.undo,'',true,b));
 }
 function resBar(label,used,cap){const pct=cap?Math.min(100,Math.round(100*used/cap)):0;
   return '<div class="res"><div><span>'+esc(label)+'</span><b>'+(used/1024).toFixed(1)+' / '+(cap/1024).toFixed(0)+' GB</b></div><div class="meter" role="img" aria-label="'+esc(label)+' '+pct+'%"><i style="width:'+pct+'%"></i></div></div>';}
@@ -365,7 +406,7 @@ async function exportAnswer(fmt,q,d){
 const KIND={invoice:'Bill',udyam_certificate:'Udyam certificate',gst_certificate:'GST certificate',id_proof:'ID proof',bank_statement:'Bank statement',other:'Other'};
 async function loadDocs(){
   try{const d=await api('/sim/documents',{headers:H});
-    const sel=(id,arr)=>{const s=$(id);if(!s.options.length)s.innerHTML=arr.map(x=>'<option>'+esc(x)+'</option>').join('');};sel('aBank',d.banks);sel('aScheme',d.schemes);
+    const sel=(id,arr)=>{const s=$(id);if(!s.options.length)s.innerHTML=arr.map(x=>'<option>'+esc(x)+'</option>').join('');};sel('aBank',d.banks);sel('aScheme',d.schemes);sel('dScheme',d.schemes);
     $('docs').innerHTML=d.documents.length?d.documents.map(x=>'<label class="doc"><input type="checkbox" data-id="'+x.id+'"'+(x.include?' checked':'')+'><span>'+esc(x.filename)
       +'<small>'+esc(KIND[x.kind]||x.kind)+(x.summary?' · '+esc(x.summary):'')+'</small></span></label>').join('')
       :'<p class="empty">Upload a certificate, ID or bank statement and it appears here.</p>';
@@ -376,6 +417,24 @@ $('bankBtn').onclick=async()=>{
   const b=$('bankBtn');b.disabled=true;b.textContent='Preparing…';setRoute('chat');
   try{const r=await post('/sim/dossier');addFile(r);}catch{add('them','<span class="err">I could not build the bank file. Please try again.</span>');}
   b.disabled=false;b.textContent='Download bank file (PDF)';
+};
+async function loadLinks(){
+  try{const d=await api('/sim/bank-links',{headers:H});
+    $('links').innerHTML=d.links.map(l=>'<div class="doc"><span>'+(l.status==='active'?'<a href="'+esc(l.url)+'" target="_blank" rel="noopener">'+esc(l.url)+'</a>':'Bank link')
+      +'<small>'+esc(l.status)+' · until '+esc(new Date(l.expires).toLocaleDateString('en-IN'))+' · '+l.visits+' visits'
+      +(l.last_visit?', last '+esc(new Date(l.last_visit).toLocaleString('en-IN')):'')+'</small>'
+      +(l.status==='active'?'<button class="ghost sm" data-revoke="'+l.id+'">Withdraw</button>':'')+'</span></div>').join('');
+    $('links').querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{
+      try{await post('/sim/bank-link/'+b.dataset.revoke+'/revoke');toast('Link withdrawn');}catch{toast(t('oops'),'err');}
+      loadLinks();});
+  }catch{}
+}
+$('shareBtn').onclick=async()=>{
+  const ok=await confirmBox('Share with a bank?','Anyone with the link can see your business name, GSTIN, Udyam number, monthly money in and out, matched schemes, the bank file and any documents you ticked, plus your affordability result if you allowed loan checks. It works for 7 days and you can withdraw it.','Create link');
+  if(!ok)return;
+  const b=$('shareBtn');b.disabled=true;b.textContent='Sealing…';
+  try{const r=await post('/sim/bank-link');if(r.error)toast(r.error,'err');else toast(r.note?'Bank link ready, with AI summary':'Bank link ready (no AI summary)');}catch{toast(t('oops'),'err');}
+  b.disabled=false;b.textContent='Share with bank';loadLinks();
 };
 function openApp(){$('aErr').textContent='';openDlg($('appDlg'),$('aAmt'));}
 $('appBtn').onclick=openApp;$('aCancel').onclick=()=>closeDlg($('appDlg'));
@@ -406,8 +465,8 @@ async function loadReady(){
     const r=await api('/sim/readiness',{headers:H});
     $('ready').innerHTML=r.data?readyHTML(r.data):'<p class="empty">'+esc(r.text)+'</p>';}catch{}
 }
-$('consent').onchange=async e=>{await post('/sim/consent',{on:e.target.checked});loadReady();};
-$('readyBtn').onclick=loadReady;
+$('consent').onchange=async e=>{await post('/sim/consent',{on:e.target.checked});loadReady();loadComp();};
+$('readyBtn').onclick=()=>{loadReady();loadComp();};
 function askConsent(){$('side').classList.add('open');document.querySelector('#ptabs [data-p=ready]').click();const r=$('consentRow');r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');r.scrollIntoView({block:'center'});}
 function fitHTML(list){
   return list.map(f=>'<details class="sc"'+(f.status==='eligible'||f.status==='not_eligible'?' open':'')+'><summary>'+esc(f.name)+'<span class="pill '+f.status+'">'+esc(STATE[f.status])+'</span></summary>'
@@ -421,6 +480,7 @@ function addCard(d){
   let b;
   if(d.kind==='fit')b=add('them',fitHTML(d.data),'cardwrap');
   else if(d.kind==='readiness'){b=add('them',readyHTML(d.data),'cardwrap');loadReady();}
+  else if(d.kind==='document'){b=add('them','','cardwrap');paintDocCard(b,d.data,true);if(!GEN.kinds)loadKinds().then(()=>paintDocCard(b,d.data,true));loadMyDocs();}
   const prev=b&&b.parentElement.previousElementSibling;
   if(prev){hold=true;requestAnimationFrame(()=>{feed.style.scrollBehavior='auto';prev.scrollIntoView({block:'start'});feed.style.scrollBehavior='';});}
 }
@@ -603,7 +663,7 @@ async function runClose(quiet){
    ====================================================================== */
 const INS={data:null,series:null,busy:false,loaded:false,err:''};
 async function loadInsights(){
-  renderInsights();
+  renderInsights();loadRecv(true);
   try{[INS.data,INS.series]=await Promise.all([api('/sim/insights',{headers:H}),api('/sim/series?months=12',{headers:H})]);INS.loaded=true;INS.err='';}
   catch{INS.err=t('oops');}
   renderInsights();
@@ -620,6 +680,13 @@ function spark(vals){
 const fmtVal=(v,u)=>u==='ratio'?(v*100).toFixed(1)+'%':(u&&u.startsWith('rupees'))?money(v)+(u.includes('item')?' per item':''):(Math.round(v*100)/100).toLocaleString('en-IN');
 const chipFor=f=>f.status==='validated'?`<span class="chip ok"><i data-lucide="badge-check"></i>${esc(t('chV'))}</span>`:f.status==='indicative'?`<span class="chip warn">${esc(t('chI'))}</span>`:`<span class="chip info">${esc(t('chB'))}</span>`;
 function renderInsights(){
+  renderInsightsBase();
+  const root=$('insRoot');if(!root)return;
+  const sec=document.createElement('section');sec.className='card';sec.id='insRecv';sec.setAttribute('aria-labelledby','insRecvH');
+  const hero=root.querySelector('.hero');if(hero)hero.after(sec);else root.prepend(sec);
+  paintRecv(true);
+}
+function renderInsightsBase(){
   const root=$('insRoot');if(!root)return;
   const ins=INS.data&&INS.data.insights&&INS.data.insights[0];
   const facts=ins?ins.facts:[];const own=facts.filter(f=>!f.market),mk=facts.filter(f=>f.market);
@@ -697,7 +764,9 @@ const statusChip=st=>st==='verified'?`<span class="chip ok">${esc(t('chV'))}</sp
 function renderIntel(){
   const root=$('intelRoot');if(!root)return;
   const hero=`<div class="hero"><h1>${esc(t('intelH'))}</h1><p>${esc(t('intelSub'))}</p><div class="row">
-    <button class="btn primary" id="intelRefresh" ${INTEL.busy?'disabled':''}><i data-lucide="${INTEL.busy?'loader-circle':'refresh-cw'}"></i>${esc(t('refresh'))}</button></div></div>`;
+    <button class="btn primary" id="intelRefresh" ${INTEL.busy?'disabled':''}><i data-lucide="${INTEL.busy?'loader-circle':'refresh-cw'}"></i>${esc(t('refresh'))}</button>
+    <button class="btn gold" id="dlIntelReport"><i data-lucide="file-text"></i>${esc(t('dlIntelReport'))}</button>
+    <button class="btn" id="dlBankDossier"><i data-lucide="file-badge"></i>${esc(t('dlBankDossier'))}</button></div></div>`;
   if(!INTEL.loaded&&!INTEL.err){root.innerHTML=hero+`<div class="grid4">${'<div class="skeleton" style="height:130px"></div>'.repeat(4)}</div><div class="skeleton" style="height:220px"></div>`;icons();bindIntel();return;}
   if(INTEL.err){root.innerHTML=hero+`<div class="banner warn"><i data-lucide="circle-alert"></i><span>${esc(INTEL.err)}</span></div>`;icons();bindIntel();return;}
   const p=(INTEL.data||{}).profile||{};const recs=(INTEL.data||{}).recommendations||[];
@@ -771,11 +840,316 @@ function renderIntel(){
     +`<p class="muted" style="text-align:center">${esc(p.limitation||'')}</p>`;
   icons();bindIntel();
 }
+// window.open after a wait is blocked as a pop-up; a link click is not.
+function download(d){const a=document.createElement('a');a.href=d.url;a.download=d.name||'';document.body.appendChild(a);a.click();a.remove();toast('Downloaded '+(d.name||'your file'));}
 function bindIntel(){
   const r=$('intelRefresh');if(r)r.onclick=()=>loadIntel();
+  const dlI=$('dlIntelReport');if(dlI)dlI.onclick=async()=>{
+    dlI.disabled=true;dlI.textContent=t('generating');
+    try{const d=await api('/sim/report/intelligence',{headers:H});if(d.url)download(d);}
+    catch{toast(t('oops'),'warn');}
+    dlI.disabled=false;dlI.innerHTML=`<i data-lucide="file-text"></i>${esc(t('dlIntelReport'))}`;icons();
+  };
+  const dlD=$('dlBankDossier');if(dlD)dlD.onclick=async()=>{
+    dlD.disabled=true;dlD.textContent=t('generating');
+    try{const d=await api('/sim/report/dossier',{headers:H});if(d.url)download(d);}
+    catch{toast(t('oops'),'warn');}
+    dlD.disabled=false;dlD.innerHTML=`<i data-lucide="file-badge"></i>${esc(t('dlBankDossier'))}`;icons();
+  };
 }
+
+/* ======================================================================
+   MONEY OWED TO YOU, REGISTRATIONS TO CHECK, PROJECT REPORT, DOCUMENT MAKER
+   ====================================================================== */
+const tf=(k,o)=>Object.entries(o||{}).reduce((s,[a,b])=>s.split('{'+a+'}').join(b),t(k));
+const isoDay=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayShort=iso=>{try{return new Date(iso.length>10?iso:iso+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}catch{return iso;}};
+const salesN=n=>n===1?t('owSale1'):tf('owSaleN',{n});
+const numOnly=v=>String(v==null?'':v).replace(/[,\s₹]|rs\.?/gi,'');
+const humanize=k=>String(k||'').replace(/[_-]+/g,' ').replace(/^./,c=>c.toUpperCase());
+const camel=k=>String(k||'').replace(/(?:^|_)(\w)/g,(m,c)=>c.toUpperCase());
+
+/* ---------- money owed to you ---------- */
+const RECV={data:null,err:'',loaded:false,all:false};
+async function loadRecv(force){
+  try{RECV.data=await api('/sim/receivables',{headers:H});RECV.err='';}catch{RECV.err=t('oops');}
+  RECV.loaded=true;paintRecv(force);
+}
+const recvChip=s=>s==='verified'?`<span class="chip ok"><i data-lucide="badge-check"></i>${esc(t('owVerified'))}</span>`
+  :s==='indicative'?`<span class="chip warn">${esc(t('owIndic'))}</span>`:`<span class="chip info">${esc(t('owInsuff'))}</span>`;
+function saleHTML(s,sc){
+  const st=s.status,id=sc+'-'+s.id;
+  const chip=st==='paid'?`<span class="chip ok">${esc(t('owPaid'))}</span>`:st==='pending'?`<span class="chip warn">${esc(t('owUnpaid'))}</span>`:`<span class="chip">${esc(t('owUnmarked'))}</span>`;
+  const due=st==='pending'&&s.due_date?' · '+esc(dayShort(s.due_date)):st==='paid'&&s.settled_on?' · '+esc(dayShort(s.settled_on)):'';
+  const dateLbl=st==='paid'?t('owRecv'):t('owDue');
+  const dateVal=st==='paid'?(s.settled_on||isoDay()):(s.due_date||'');
+  return `<details class="sale" data-sale="${s.id}"><summary><span class="who">${esc(s.customer)}<small>${esc(dayShort(s.date))} · <b class="num">${rupees(s.paise)}</b>${due}</small></span>`
+    +`<span class="st">${chip}<span class="go">${esc(t('owEdit'))}</span></span></summary>`
+    +`<div class="sf"><fieldset><legend>${esc(t('owStatus'))}</legend><div class="opts">`
+    +`<label class="opt"><input type="radio" name="st-${id}" value="pending"${st==='pending'?' checked':''}>${esc(t('owUnpaid'))}</label>`
+    +`<label class="opt"><input type="radio" name="st-${id}" value="paid"${st==='paid'?' checked':''}>${esc(t('owPaid'))}</label></div></fieldset>`
+    +`<label class="lb" for="dt-${id}" data-dl>${esc(dateLbl)}</label><input type="date" class="field" id="dt-${id}" value="${esc(dateVal)}"${st==='paid'?' max="'+isoDay()+'"':''}>`
+    +`<div><button type="button" class="primary sm" data-save${st?'':' disabled'}>${esc(t('owSave'))}</button></div></div></details>`;
+}
+function recvHTML(sc){
+  const d=RECV.data,hid=sc==='pane'?'recvPaneH':'insRecvH';
+  const head=chip=>`<div class="rh"><h3 id="${hid}">${esc(t('owH'))}</h3>${chip||''}</div>`;
+  if(!RECV.loaded)return head()+'<div class="skeleton" style="height:90px"></div>';
+  if(!d)return head()+`<p class="err" role="alert">${esc(RECV.err||t('oops'))}</p>`;
+  const pend=d.total_pending_paise||0,thin=d.status==='insufficient'&&!pend;
+  let h=head(recvChip(d.status));
+  if(thin){
+    h+=`<div class="teach"><b>${esc(t('owEmptyH'))}</b><p>${esc(t('owEmptyP'))}</p></div>`;
+  }else{
+    h+=`<div class="stats"><div class="stat"><span>${esc(t('owPending'))}</span><b class="num">${rupees(pend)}</b></div>`
+      +`<div class="stat${d.overdue_paise>0?' bad':''}"><span>${esc(t('owOverdue'))}</span><b class="num">${rupees(d.overdue_paise||0)}</b></div></div>`;
+    if(d.as_of)h+=`<p class="note" style="margin:0 0 4px">${esc(tf('owAsOf',{d:dayShort(d.as_of)}))}</p>`;
+    h+=`<h4 class="sub3">${esc(t('owAging'))}</h4>`;
+    h+=['0-30','31-60','61-90','90+'].map((k,i)=>{const b=(d.aging_buckets||{})[k]||{paise:0,count:0};const w=pend?Math.max(b.paise?3:0,Math.round(100*b.paise/pend)):0;
+      return `<div class="ag b${i}"><div class="t"><span>${esc(tf('owBucket',{b:k}))}</span><span><b class="num">${rupees(b.paise)}</b><small>${esc(salesN(b.count))}</small></span></div><div class="meter" aria-hidden="true"><i style="width:${w}%"></i></div></div>`;}).join('');
+    if((d.top_overdue||[]).length)h+=`<h4 class="sub3">${esc(t('owTop'))}</h4><ul class="lines">`+d.top_overdue.map(o=>`<li><span>${esc(o.counterparty)}<small> · ${esc(tf('owOldest',{n:o.oldest_days}))}</small></span><b class="num">${rupees(o.paise)}</b></li>`).join('')+'</ul>';
+  }
+  const ds=d.dso||{};
+  if(ds.value!=null){const u=ds.uncertainty;
+    h+=`<p class="note"><b>${esc(tf('owDso',{v:(Math.round(ds.value*10)/10).toLocaleString('en-IN')}))}</b>`+(u&&u.lo!=null?' ('+esc(tf('owDsoRange',{lo:Math.round(u.lo),hi:Math.round(u.hi)}))+')':'')
+      +`, ${esc(tf('owDsoBasis',{n:ds.n}))} ${recvChip(ds.status)}</p>`;
+  }else if(!thin)h+=`<p class="note">${esc(tf('owDsoNone',{n:ds.n||0}))}</p>`;
+  if((d.assumptions||[]).length)h+=`<p class="note"><b>${esc(t('owAssume'))}:</b> ${esc(d.assumptions.join('; '))}</p>`;
+  const sales=d.recent_sales||[],lim=RECV.all?sales.length:6;
+  h+=`<h4 class="sub3">${esc(t('owSalesH'))}</h4>`;
+  h+=sales.length?sales.slice(0,lim).map(s=>saleHTML(s,sc)).join('')
+      +(sales.length>6?`<button type="button" class="ghost sm more" data-more>${esc(RECV.all?t('owLess'):tf('owMoreN',{n:sales.length}))}</button>`:'')
+    :`<p class="empty">${esc(t('owNone'))}</p>`;
+  return h;
+}
+function bindRecv(root){
+  const more=root.querySelector('[data-more]');if(more)more.onclick=()=>{RECV.all=!RECV.all;paintRecv(true);const m=document.querySelector('#'+root.id+' [data-more]');m&&m.focus();};
+  root.querySelectorAll('.sale').forEach(el=>{
+    const id=el.dataset.sale,sv=el.querySelector('[data-save]'),dt=el.querySelector('input[type=date]'),lb=el.querySelector('[data-dl]');
+    const cur=RECV.data.recent_sales.find(x=>String(x.id)===id)||{};
+    el.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{
+      sv.disabled=false;
+      if(r.value==='paid'){lb.textContent=t('owRecv');dt.max=isoDay();dt.value=cur.settled_on||isoDay();}
+      else{lb.textContent=t('owDue');dt.removeAttribute('max');dt.value=cur.due_date||'';}
+    });
+    sv.onclick=async()=>{
+      const v=(el.querySelector('input[type=radio]:checked')||{}).value;if(!v)return;
+      const body={status:v};if(v==='pending'&&dt.value)body.due_date=dt.value;if(v==='paid')body.settled_on=dt.value||isoDay();
+      sv.disabled=true;
+      try{const r=await post('/sim/receivables/'+id+'/payment',body);
+        if(r.error||!r.ok){toast(r.error||t('oops'),'err');sv.disabled=false;return;}
+        toast(t('owSaved'));await loadRecv(true);
+        const s2=document.querySelector('#'+root.id+' [data-sale="'+id+'"] summary');s2&&s2.focus();
+      }catch{toast(t('oops'),'err');sv.disabled=false;}
+    };
+  });
+}
+function paintRecv(force){
+  for(const [id,sc] of [['recvPane','pane'],['insRecv','ins']]){
+    const el=$(id);if(!el)continue;
+    if(!force&&el.contains(document.activeElement)&&document.activeElement.closest('.sale[open]'))continue;
+    el.innerHTML=recvHTML(sc);if(RECV.data)bindRecv(el);
+  }
+  icons();
+}
+
+/* ---------- registrations to check ---------- */
+const COMP={data:null,err:'',loaded:false};
+async function loadComp(){
+  try{COMP.data=await api('/sim/compliance-check',{headers:H});COMP.err='';}catch{COMP.err=t('oops');}
+  COMP.loaded=true;paintComp();
+}
+function regHTML(i){
+  const gen=/^general requirement/i.test(i.source||'');
+  const held=i.held==='yes'?`<span class="chip ok"><i data-lucide="badge-check"></i>${esc(t('rgHeld'))}</span>`:'';
+  const src=gen?esc(t('rgGeneral')):(i.source?esc(t('rgScheme'))+': <code>'+esc(i.source)+'</code>':'');
+  const ask=i.question&&(i.status==='needs_info'||i.status==='maybe');
+  return `<div class="reg"><details><summary><span class="tt">${esc(i.title)}</span>${held}</summary><div class="bd"><p><b>${esc(t('rgWhy'))}:</b> ${esc(i.why)}</p>`
+    +(i.where?`<p><b>${esc(t('rgWhere'))}:</b> ${esc(i.where)}</p>`:'')+(src?`<small><b>${esc(t('rgSource'))}:</b> ${src}</small>`:'')+`</div></details>`
+    +(ask?`<p class="ask"><span>${esc(i.question)}</span><button type="button" class="ghost sm" data-ask="${esc(i.question)}">${esc(t('rgAnswer'))}</button></p>`:'')+`</div>`;
+}
+function paintComp(){
+  const el=$('comp');if(!el)return;
+  if(!COMP.loaded){el.innerHTML='';return;}
+  const d=COMP.data;
+  if(!d){el.innerHTML=`<div class="rh"><h3 id="compH">${esc(t('rgH'))}</h3></div><p class="err" role="alert">${esc(COMP.err||t('oops'))}</p>`;return;}
+  const items=d.items||[],by=s=>items.filter(i=>s.includes(i.status));
+  const grp=[['rgApplies',by(['applies'])],['rgNeeds',by(['needs_info','maybe'])],['rgNot',by(['not_applicable'])]];
+  let h=`<div class="rh"><h3 id="compH">${esc(t('rgH'))}</h3>${d.status==='insufficient'?`<span class="chip info">${esc(t('intelThin'))}</span>`:`<span class="chip warn">${esc(t('rgIndic'))}</span>`}</div>`
+    +`<p class="note" style="margin:0">${esc(t('rgIntro'))}</p>`
+    +`<p class="note"><b>${esc(tf('rgCount',{a:grp[0][1].length,n:by(['needs_info']).length}))}</b></p>`;
+  if(d.status==='insufficient')h+=`<div class="banner" style="margin-top:8px"><i data-lucide="info"></i><span>${esc(t('rgThin'))}</span></div>`;
+  h+=grp.filter(g=>g[1].length).map(g=>`<div class="grp"><h4 class="sub3" style="margin-top:0">${esc(t(g[0]))} (${g[1].length})</h4>${g[1].map(regHTML).join('')}</div>`).join('');
+  h+=`<p class="note" id="compDisc"><b>${esc(lang==='en'&&d.disclaimer?d.disclaimer:t('rgDisc'))}</b></p>`;
+  el.innerHTML=h;icons();
+  el.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askInChat(b.dataset.ask));
+}
+function askInChat(q){
+  setRoute('chat');msg.placeholder=q;msg.focus();toast(t('rgAnswerToast'));
+  const rst=()=>{msg.placeholder=t('ph');msg.removeEventListener('blur',rst);};msg.addEventListener('blur',rst);
+}
+
+/* ---------- project report (DPR) ---------- */
+const ACTS=[['manufacturing','dprActM'],['service','dprActS'],['trading','dprActT'],['unsure','dprActU']];
+function openDpr(){
+  $('dErr').textContent='';$('dprOut').innerHTML='';
+  const sc=$('dScheme');if(!sc.options.length)sc.innerHTML='<option>PMEGP</option>';else if([...sc.options].some(o=>o.value==='PMEGP')&&!sc.dataset.set){sc.value='PMEGP';sc.dataset.set='1';}
+  const a=$('dAct'),prev=a.value;
+  a.innerHTML='<option value="">'+esc(t('dprActPick'))+'</option>'+ACTS.map(x=>'<option value="'+x[0]+'">'+esc(t(x[1]))+'</option>').join('');a.value=prev||'';
+  dprLoan();openDlg($('dprDlg'),$('dScheme'));
+}
+function dprLoan(){const c=+numOnly($('dCost').value),o=+numOnly($('dOwn').value)||0;$('dLoan').textContent=c>0&&c>o?tf('dprLoan',{a:money(c-o)}):'';}
+$('dprBtn').onclick=openDpr;$('dCancel').onclick=()=>closeDlg($('dprDlg'));
+['dCost','dOwn'].forEach(id=>$(id).addEventListener('input',dprLoan));
+$('dprForm').onsubmit=async e=>{
+  e.preventDefault();const go=$('dGo');go.disabled=true;go.textContent=t('dprBusy');$('dErr').textContent='';$('dprOut').innerHTML='';
+  const act=$('dAct').value;
+  try{const r=await post('/sim/dpr',{scheme:$('dScheme').value,activity:act==='unsure'?'':act,product:$('dProd').value,project_cost:numOnly($('dCost').value),own_contribution:numOnly($('dOwn').value),
+      employees:numOnly($('dEmp').value),tenure:numOnly($('dTen').value),interest_rate:numOnly($('dRate').value),growth_pct:numOnly($('dGrow').value),language:lang});
+    if(r.error){$('dErr').textContent=r.error;}
+    else{
+      const need=r.still_needed||[];
+      $('dprOut').innerHTML=`<div class="res-box"><div class="rh"><h3 id="dprRes" tabindex="-1">${esc(t('dprReady'))}</h3><span class="chip warn">${esc(t('dprDraft'))}</span></div>`
+        +`<p class="note" style="margin:0 0 8px">${esc(t('dprDraftNote'))}</p><a class="chip" href="${esc(r.url)}" download="${esc(r.name)}"><i data-lucide="download"></i>${esc(r.name)}</a>`
+        +`<h4 class="sub3">${esc(t('dprNeed'))}</h4>`+(need.length?`<ul class="chk">${need.map(x=>`<li><i data-lucide="square"></i><span>${esc(x)}</span></li>`).join('')}</ul>`:`<p class="note">${esc(t('dprNeedNone'))}</p>`)+'</div>';
+      icons();$('dprRes').focus();
+      add('them',esc(t('dprChat')));addFile(r);
+    }
+  }catch{$('dErr').textContent=t('oops');}
+  go.disabled=false;go.textContent=t('dprGo');
+};
+
+/* ---------- document maker (DocAgent) ---------- */
+const GEN={kinds:null};let MYDOCS=[];
+async function loadKinds(){
+  if(GEN.kinds)return GEN.kinds;
+  try{const d=await api('/sim/docgen/kinds',{headers:H});GEN.kinds=d.kinds||[];}catch{GEN.kinds=null;}
+  return GEN.kinds;
+}
+const kindOf=k=>(GEN.kinds||[]).find(x=>x.kind===k);
+const kindTitle=k=>(kindOf(k)||{}).title||humanize(k);
+const FMTK={docx:'fmtDocx',xlsx:'fmtXlsx',pdf:'fmtPdf',json:'fmtJson'};
+const fmtLabel=f=>FMTK[f]?t(FMTK[f]):String(f||'').toUpperCase();
+async function initGen(){const k=await loadKinds();$('genSec').hidden=!k;if(k)loadMyDocs();}
+async function loadMyDocs(){
+  try{MYDOCS=(await api('/sim/docgen/list',{headers:H})).documents||[];}catch{MYDOCS=[];}
+  paintMyDocs();
+}
+function paintMyDocs(){
+  const el=$('myDocs');if(!el)return;
+  el.innerHTML=MYDOCS.length?MYDOCS.map(x=>`<div class="dl"><div class="m"><b>${esc(kindTitle(x.kind))}</b><small>${esc(fmtLabel(x.fmt))} · ${esc(dayShort(x.created_at||''))}${x.rating?' · '+esc(tf('gnRated',{n:x.rating})):''}</small>`
+      +`<div class="chips" style="margin-top:4px"><span class="chip ${x.status==='reviewed'?'ok':'warn'}">${esc(x.status==='reviewed'?t('gnReviewed'):t('gnDraft'))}</span>${x.flags_count?`<span class="chip warn">${esc(tf('gnItems',{n:x.flags_count}))}</span>`:''}</div></div>`
+      +`<button type="button" class="ghost sm" data-dl="${esc(x.id)}" data-f="${esc(x.fmt)}"><i data-lucide="download"></i>${esc(t('gnDlAs'))} ${esc(fmtLabel(x.fmt))}</button></div>`).join('')
+    :`<p class="empty">${esc(t('myDocsNone'))}</p>`;
+  el.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>renderDoc(b.dataset.dl,b.dataset.f,b));
+  icons();
+}
+async function renderDoc(id,fmt,btn){
+  if(btn)btn.disabled=true;
+  try{const r=await post('/sim/docgen/'+id+'/render',{fmt});if(r.error||!r.url)toast(r.error||t('oops'),'err');else download(r);}
+  catch{toast(t('oops'),'err');}
+  if(btn)btn.disabled=false;
+}
+const flagText=f=>{const k='fl'+camel(f.code);return T.en[k]?t(k):t('flUnknown');};
+function docCardHTML(r,compact){
+  const flags=r.flags||[],kd=kindOf(r.kind),fmts=(kd&&kd.formats&&kd.formats.length)?kd.formats:['docx','xlsx','pdf','json'];
+  const uid=Math.random().toString(36).slice(2,8);
+  const rev=r.status==='reviewed';
+  let h=`<div class="rh"><h3 tabindex="-1">${esc(kindTitle(r.kind))}</h3><span class="chip ${rev?'ok':'warn'}">${esc(rev?t('gnReviewed'):t('gnDraft'))}</span></div>`;
+  if(r.url)h+=`<div><a class="chip" href="${esc(r.url)}" download="${esc(r.name||'')}"><i data-lucide="download"></i>${esc(r.name||t('gnDone'))}</a></div>`;
+  if(flags.length||(r.review_required&&!rev)){
+    h+=`<h4 class="sub3" style="margin:4px 0">${esc(t('gnNeedsReview'))}</h4>`;
+    h+=flags.length?`<ul class="flags">${flags.map(f=>`<li><i data-lucide="triangle-alert"></i><span>${esc(flagText(f))}${f.section?`<small>${esc(t('gnSection'))}: ${esc(/^[a-z0-9_]+$/.test(f.section)?humanize(f.section):f.section)}</small>`:''}${f.message?`<small>${esc(f.message)}</small>`:''}</span></li>`).join('')}</ul>`:`<p class="note">${esc(t('gnReviewReq'))}</p>`;
+  }
+  const others=fmts.filter(f=>!(r.url&&f===r.fmt));
+  h+=`<div class="acts">${others.map(f=>`<button type="button" class="ghost sm" data-fmt="${esc(f)}"><i data-lucide="download"></i>${esc(t('gnDlAs'))} ${esc(fmtLabel(f))}</button>`).join('')}`
+    +(!rev?`<button type="button" class="primary sm" data-review><i data-lucide="check"></i>${esc(t('gnMark'))}</button>`:'')+`</div>`;
+  if(!compact&&!r.rated){
+    h+=`<fieldset class="stars"><legend>${esc(t('gnRate'))}</legend><div class="ro">`+[1,2,3,4,5].map(n=>`<label data-n="${n}"><input type="radio" name="rt-${uid}" value="${n}" aria-label="${esc(tf('gnStar',{n}))}"><span aria-hidden="true">☆</span></label>`).join('')+`</div></fieldset>`
+      +`<label for="nt-${uid}" style="font-size:13.5px;font-weight:500">${esc(t('gnNote'))}</label><textarea id="nt-${uid}" rows="2" maxlength="500"></textarea>`
+      +`<div><button type="button" class="ghost sm" data-send disabled>${esc(t('gnSend'))}</button></div>`;
+  }else if(r.rated)h+=`<p class="note" role="status">${esc(t('gnThanks'))}</p>`;
+  return h;
+}
+function paintDocCard(host,r,compact,focusHead){
+  host.innerHTML=docCardHTML(r,compact);icons();
+  host.querySelectorAll('[data-fmt]').forEach(b=>b.onclick=()=>renderDoc(r.doc_id,b.dataset.fmt,b));
+  const rv=host.querySelector('[data-review]');
+  if(rv)rv.onclick=async()=>{
+    if(!await confirmBox(t('gnMarkT'),t('gnMarkD'),t('gnMark')))return;
+    rv.disabled=true;
+    try{const x=await post('/sim/docgen/'+r.doc_id+'/review',{});
+      if(x.error||x.ok===false){toast(x.error||t('oops'),'err');rv.disabled=false;return;}
+      r.status=x.status||'reviewed';toast(t('gnMarked'));paintDocCard(host,r,compact,true);loadMyDocs();
+    }catch{toast(t('oops'),'err');rv.disabled=false;}
+  };
+  const sd=host.querySelector('[data-send]');
+  if(sd){
+    host.querySelectorAll('.stars label').forEach(l=>l.querySelector('input').onchange=e=>{const n=+e.target.value;
+      host.querySelectorAll('.stars label').forEach(x=>{const on=+x.dataset.n<=n;x.classList.toggle('on',on);x.querySelector('span').textContent=on?'★':'☆';});sd.disabled=false;});
+    sd.onclick=async()=>{
+      const n=+((host.querySelector('.stars input:checked')||{}).value||0);if(!n)return;sd.disabled=true;
+      try{const x=await post('/sim/docgen/'+r.doc_id+'/feedback',{rating:n,note:(host.querySelector('textarea')||{}).value||''});
+        if(x.error||x.ok===false){toast(x.error||t('oops'),'err');sd.disabled=false;return;}
+        r.rated=n;toast(t('gnThanks'));paintDocCard(host,r,compact,true);loadMyDocs();
+      }catch{toast(t('oops'),'err');sd.disabled=false;}
+    };
+  }
+  if(focusHead){const hd=host.querySelector('h3');hd&&hd.focus();}
+}
+/* One request to the maker. Returns an error string, or '' when a card or a question was shown. */
+async function genRun(body){
+  const out=$('genOut');out.innerHTML=`<p class="note" role="status">${esc(t('gnWorking'))}</p>`;
+  try{const r=await post('/sim/docgen',body);
+    if(r.error){out.innerHTML='';return r.error;}
+    if(r.clarify){
+      const c=r.clarify;
+      out.innerHTML=`<div class="dcard"><p style="margin:0">${esc(c.message||t('gnClarify'))}</p><p class="note" style="margin:0">${esc(t('gnClarify'))}</p><div class="chips">`
+        +(c.options||[]).map(o=>`<button type="button" class="chip" data-kind="${esc(o.kind)}">${esc(o.title||humanize(o.kind))}</button>`).join('')+'</div></div>';
+      out.querySelectorAll('[data-kind]').forEach(b=>b.onclick=async()=>{const err=await genRun({kind:b.dataset.kind});if(err)out.innerHTML=`<p class="err" role="alert">${esc(err)}</p>`;});
+      const f=out.querySelector('[data-kind]');f&&f.focus();return '';
+    }
+    await loadKinds();
+    const host=document.createElement('div');host.className='dcard';out.replaceChildren(host);paintDocCard(host,r,false,true);loadMyDocs();return '';
+  }catch{out.innerHTML='';return t('oops');}
+}
+$('genGo').onclick=async()=>{
+  const txt=$('genText').value.trim();if(!txt){$('genText').focus();return;}
+  const b=$('genGo');b.disabled=true;const err=await genRun({text:txt});b.disabled=false;
+  if(err)$('genOut').innerHTML=`<p class="err" role="alert">${esc(err)}</p>`;
+};
+/* picker */
+function gdFill(){
+  const k=kindOf($('gdKind').value);if(!k){$('gdCtx').innerHTML='';$('gdDesc').textContent='';$('gdFmt').innerHTML='';return;}
+  $('gdDesc').textContent=(k.description||'')+(k.audience?' ('+t('gnFor')+': '+k.audience+')':'');
+  const inp=key=>{const id='gx_'+key,L=T.en['ck'+camel(key)]?t('ck'+camel(key)):humanize(key);let c;
+    const opts=sel=>[...$(sel).options].map(o=>'<option>'+esc(o.value)+'</option>').join('');
+    if(key==='bank')c=`<select id="${id}" data-k="${key}">${opts('aBank')}</select>`;
+    else if(key==='scheme')c=`<select id="${id}" data-k="${key}">${opts('aScheme')}</select>`;
+    else if(key==='language')c=`<select id="${id}" data-k="${key}">${[['en','English'],['hi','हिन्दी'],['kn','ಕನ್ನಡ']].map(x=>`<option value="${x[0]}"${x[0]===lang?' selected':''}>${x[1]}</option>`).join('')}</select>`;
+    else if(key==='month')c=`<input type="month" id="${id}" data-k="${key}" value="${esc(prevMonth())}">`;
+    else c=`<input id="${id}" data-k="${key}" maxlength="300">`;
+    return `<div><label for="${id}">${esc(L)}</label>${c}</div>`;};
+  $('gdCtx').innerHTML=(k.context_keys||[]).map(inp).join('');
+  $('gdFmt').innerHTML=((k.formats&&k.formats.length)?k.formats:['pdf']).map(f=>`<option value="${esc(f)}">${esc(fmtLabel(f))}</option>`).join('');
+}
+async function openGenPick(){
+  const ks=await loadKinds();$('gdErr').textContent='';
+  $('gdKind').innerHTML=(ks||[]).map(k=>`<option value="${esc(k.kind)}">${esc(k.title)}</option>`).join('');
+  if(!ks||!ks.length)$('gdErr').textContent=t('gnNoKinds');
+  gdFill();openDlg($('genDlg'),$('gdKind'));
+}
+$('genPick').onclick=openGenPick;$('gdKind').onchange=gdFill;$('gdCancel').onclick=()=>closeDlg($('genDlg'));
+$('genForm').onsubmit=async e=>{
+  e.preventDefault();const kind=$('gdKind').value;if(!kind)return;
+  const ctx={};$('gdCtx').querySelectorAll('[data-k]').forEach(el=>{if(el.value!=='')ctx[el.dataset.k]=el.value;});
+  const go=$('gdGo');go.disabled=true;$('gdErr').textContent='';
+  const err=await genRun({kind,context:ctx,fmt:$('gdFmt').value});go.disabled=false;
+  if(err){$('gdErr').textContent=err;return;}
+  closeDlg($('genDlg'));const hd=document.querySelector('#genOut h3,#genOut [data-kind]');hd&&hd.focus();
+};
 
 /* ---------- start ---------- */
 applyTheme(localStorage.getItem('munim_theme')||null);
-setLang(lang);setState('idle');icons();loadStatus();loadBooks();loadDocs();loadReady();loadProfile();setInterval(loadStatus,20000);
+setLang(lang);setState('idle');icons();loadStatus();loadBooks();loadDocs();loadReady();loadProfile();loadLinks();loadComp();initGen();setInterval(loadStatus,20000);
 setRoute(location.hash.slice(1)||'chat',false);

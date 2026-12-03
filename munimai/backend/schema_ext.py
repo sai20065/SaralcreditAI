@@ -34,9 +34,14 @@ def ensure(conn: psycopg.Connection) -> None:
     conn.execute("ALTER TABLE consents ADD CONSTRAINT consents_granted_via_check "
                  "CHECK (granted_via IN ('whatsapp_reply','aa_flow','simulated','web_click'))")
     _autonomy(conn)
-    from .agents import journey as _journey, memory as _memory
+    from .agents import journey as _journey, memory as _memory, receivables as _receivables
     _memory.ensure(conn)
     _journey.ensure(conn)
+    _receivables.ensure(conn)
+    from . import bank_view as _bank_view
+    _bank_view.ensure(conn)
+    from .docgen import store as _docgen_store
+    _docgen_store.ensure(conn)
     conn.commit()
 
 

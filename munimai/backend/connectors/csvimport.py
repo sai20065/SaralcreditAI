@@ -65,5 +65,6 @@ def parse_gstr2b(csv_text: str) -> list[dict]:
         r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
         out.append({"supplier_gstin": r.get("supplier_gstin", ""), "supplier_name": r.get("supplier_name", ""),
                     "invoice_no": r["invoice_no"], "invoice_date": _date(r["invoice_date"]) if r.get("invoice_date") else None,
-                    "taxable_paise": _paise(r["taxable"]), "tax_paise": _paise(r["tax"])})
+                    "taxable_paise": _paise(r.get("taxable") or r["taxable_value"]),
+                    "tax_paise": _paise(r.get("tax") or r["tax_amount"])})
     return out

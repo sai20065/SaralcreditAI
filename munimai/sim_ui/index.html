@@ -61,6 +61,7 @@
   </div>
 
   <aside class="side" id="side" aria-label="Books, readiness, files and trace">
+    <button class="iconbtn only-m" id="sideClose" aria-label="Close this panel" style="align-self:flex-end;flex:none;margin:8px 8px 0"><i data-lucide="x"></i></button>
     <div class="ptabs" role="tablist" id="ptabs">
       <button role="tab" data-p="books" aria-selected="true" data-i="pBooks">Books</button>
       <button role="tab" data-p="plan" aria-selected="false" data-i="pPlan">Plan</button>
@@ -69,16 +70,27 @@
       <button role="tab" data-p="trace" aria-selected="false" data-i="pTrace">Trace</button>
     </div>
     <div class="pbody" tabindex="0" role="region" aria-label="Side panel">
-      <div class="pane on" id="p-books"><div id="books"><p class="empty">Nothing here yet. Send a bill to add it.</p></div></div>
+      <div class="pane on" id="p-books"><section class="recv mini" id="recvPane" aria-labelledby="recvPaneH"></section><div id="books"><p class="empty">Nothing here yet. Send a bill to add it.</p></div></div>
       <div class="pane" id="p-plan"><div id="plan"><p class="empty">Loading…</p></div></div>
       <div class="pane" id="p-ready">
         <div id="ready"><p class="empty">Turn on the switch below to see how ready your books look to a lender.</p></div>
         <label class="sw" id="consentRow"><input type="checkbox" id="consent"><span>Let SaralcreditAI read my books for loan checks. You can switch this off any time.</span></label>
         <div class="acts"><button class="primary sm" id="fitBtn">Scheme fit</button><button class="ghost sm" id="readyBtn">Refresh</button></div>
+        <section class="regs mini" id="comp" aria-labelledby="compH"></section>
       </div>
       <div class="pane" id="p-files">
         <div id="docs"><p class="empty">Upload a certificate, ID or bank statement and it appears here.</p></div>
-        <div class="acts"><button class="primary sm" id="bankBtn">Download bank file (PDF)</button><button class="ghost sm" id="appBtn">Loan application</button></div>
+        <div class="acts"><button class="primary sm" id="bankBtn">Download bank file (PDF)</button><button class="ghost sm" id="appBtn">Loan application</button><button class="ghost sm" id="dprBtn" data-i="dprBtn">Project report</button><button class="ghost sm" id="shareBtn">Share with bank</button></div>
+        <div id="links"></div>
+        <section class="gen" id="genSec" aria-labelledby="genH" hidden>
+          <h3 id="genH" data-i="genH">Generate a document</h3>
+          <label for="genText" data-i="genL">Describe the document you want</label>
+          <textarea id="genText" class="field" rows="3" maxlength="600" data-iph="genPh"></textarea>
+          <div class="acts"><button class="primary sm" id="genGo" data-i="genGo">Generate</button><button class="ghost sm" id="genPick" data-i="genPick">Choose the kind myself</button></div>
+          <div id="genOut" aria-live="polite"></div>
+          <h3 data-i="myDocsH">My documents</h3>
+          <div id="myDocs"></div>
+        </section>
       </div>
       <div class="pane" id="p-trace">
         <div><h3>This turn</h3><ol class="steps" id="steps"><li><span class="tick"></span>Waiting for your question</li></ol></div>
@@ -120,6 +132,40 @@
   <label for="aAddr">Business address (optional)</label><input id="aAddr" maxlength="200">
   <div class="hint" id="aErr" style="color:var(--alert)"></div>
   <div class="row"><button type="button" class="ghost" id="aCancel">Cancel</button><button class="primary" id="aGo">Draft it</button></div>
+</form></div>
+
+<div class="scrim" id="dprDlg" role="dialog" aria-modal="true" aria-labelledby="dprH"><form class="dlg wide" id="dprForm">
+  <h2 id="dprH" data-i="dprH">Project report</h2><p data-i="dprP">I will draft a project report (DPR) from your books and the facts below. It is a draft for you to review. Nothing is submitted.</p>
+  <div class="grid">
+    <div><label for="dScheme" data-i="dprScheme">Scheme</label><select id="dScheme"></select></div>
+    <div><label for="dAct" data-i="dprAct">Type of activity</label><select id="dAct" required aria-describedby="dActH"></select></div>
+  </div>
+  <div class="hint" id="dActH" data-i="dprActH">Choosing trading or manufacturing wrongly is a common reason for rejection. Please confirm this one.</div>
+  <label for="dProd" data-i="dprProd">What will you make, sell or offer?</label><input id="dProd" maxlength="200" data-iph="dprProdPh">
+  <div class="grid">
+    <div><label for="dCost" data-i="dprCost">Project cost (Rs)</label><input id="dCost" inputmode="numeric" placeholder="500000"></div>
+    <div><label for="dOwn" data-i="dprOwn">Your own money in it (Rs)</label><input id="dOwn" inputmode="numeric" placeholder="50000"></div>
+    <div><label for="dEmp" data-i="dprEmp">People you will employ</label><input id="dEmp" inputmode="numeric" placeholder="3"></div>
+    <div><label for="dTen" data-i="dprTen">Months to repay</label><input id="dTen" inputmode="numeric" value="60"></div>
+    <div><label for="dRate" data-i="dprRate">Interest rate (% a year, optional)</label><input id="dRate" inputmode="decimal" aria-describedby="dRateH"></div>
+    <div><label for="dGrow" data-i="dprGrow">Yearly sales growth you expect (%, optional)</label><input id="dGrow" inputmode="decimal" placeholder="0" aria-describedby="dGrowH"></div>
+  </div>
+  <div class="hint" id="dRateH" data-i="dprRateH">Leave blank until your bank tells you the rate.</div>
+  <div class="hint" id="dGrowH" data-i="dprGrowH">Leave blank to keep sales flat. This is your own assumption, not a forecast.</div>
+  <div class="hint" id="dLoan" aria-live="polite"></div>
+  <div class="hint err" id="dErr" role="alert"></div>
+  <div id="dprOut" aria-live="polite"></div>
+  <div class="row"><button type="button" class="ghost" id="dCancel" data-i="close">Close</button><button class="primary" id="dGo" data-i="dprGo">Draft it</button></div>
+</form></div>
+
+<div class="scrim" id="genDlg" role="dialog" aria-modal="true" aria-labelledby="gdH"><form class="dlg wide" id="genForm">
+  <h2 id="gdH" data-i="gdH">Choose a document</h2><p data-i="gdP">Pick the kind of document and fill in only what it asks for.</p>
+  <label for="gdKind" data-i="gdKind">Kind of document</label><select id="gdKind"></select>
+  <div class="hint" id="gdDesc" aria-live="polite"></div>
+  <div class="grid" id="gdCtx"></div>
+  <label for="gdFmt" data-i="gdFmt">File type</label><select id="gdFmt"></select>
+  <div class="hint err" id="gdErr" role="alert"></div>
+  <div class="row"><button type="button" class="ghost" id="gdCancel" data-i="cancel">Cancel</button><button class="primary" id="gdGo" data-i="genGo">Generate</button></div>
 </form></div>
 
 <div class="scrim" id="fitDlg" role="dialog" aria-modal="true" aria-labelledby="fitH"><div class="dlg wide">

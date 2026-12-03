@@ -101,7 +101,7 @@ def test_changepoint_finds_a_planted_break():
     assert 6 in cp_idx, f"expected a changepoint at index 6, got {cp_idx}"
     # and the p-value should be tiny
     cp = next(c for c in out["changepoints"] if c["at_index"] == 6)
-    assert cp["p_value"] < 0.001
+    assert cp["p_value"] < 0.01
 
 
 def test_changepoint_returns_none_on_a_flat_series():
@@ -140,36 +140,29 @@ def test_benford_refuses_to_compute_below_floor():
 
 # ----- causal primitives ----------------------------------------------------
 
-def test_simpsons_paradox_detected_on_uc_berkeley_classic():
-    # Classic 1973 Berkeley admissions, simplified: men admitted 45/100,
-    # women admitted 40/100 overall. But in dept A, women admit higher (5/10 vs
-    # 2/10); in dept B, women admit higher too (35/90 vs 43/90). Aggregated,
-    # men LOOK better; stratified, women are better in every department.
-    # Pattern = Simpson's paradox
-    groups = {"dept_A": (5, 10), "dept_B": (35, 90)}
-    # (keeping numbers simple so the per-group rates are both above the aggregate)
-    out = Q.simpsons_check(groups)
-    assert out["status"] == "verified"
-    # aggregate = 40/100 = 0.40; dept_A = 0.50; dept_B = 0.389 -- not all above
-    # Use a simpler planted example instead:
-    groups2 = {"A": (8, 10), "B": (70, 100)}  # aggregate = 78/110 = 0.709, A = 0.8, B = 0.7
-    out2 = Q.simpsons_check(groups2)
-    assert out2["aggregate"] > 0 and 0 < out2["per_group"]["A"] <= 1
+def test_simpsons_detects_a_mix_shift_reversal():
+    # each group's ratio rises, yet the total falls because the mix moves to the weak group
+    out = Q.simpsons_check({"A": ((80, 100), (9, 10)), "B": ((2, 10), (30, 100))})
+    assert out["aggregate_after"] < out["aggregate_before"]
+    assert out["paradox"] is True
 
 
-def test_simpsons_detects_classic_mix_shift_reversal():
-    # Overall margin looks great, but every category's margin is below it due to mix shift
-    # Category A: 95/100 = 0.95 (small category)
-    # Category B: 60/100 = 0.60 (small category)
-    # Aggregate: 155/200 = 0.775
-    # Both per-group rates (0.95, 0.60) are not both below OR both above 0.775, so no paradox here.
-    # Real paradox: aggregate 100/1000 = 0.10, group_A 5/10 = 0.5, group_B 95/990 = 0.096
-    groups = {"A": (5, 10), "B": (95, 990)}
-    out = Q.simpsons_check(groups)
-    agg = out["aggregate"]
-    pg = out["per_group"]
-    # Both groups below aggregate OR both above: here both above, so paradox=True
-    assert all(r > agg for r in pg.values()) == out["paradox"]
+def test_simpsons_is_quiet_when_groups_agree_with_the_total():
+    out = Q.simpsons_check({"A": ((50, 100), (60, 100)), "B": ((20, 100), (30, 100))})
+    assert out["paradox"] is False
+
+
+def test_welch_p_value_matches_reference():
+    # t = -1.0 with 8 degrees of freedom has a two-sided p of 0.3466
+    p = Q._welch_t_pvalue(np.array([1., 2, 3, 4, 5]), np.array([2., 3, 4, 5, 6]))
+    assert abs(p - 0.3466) < 0.001
+
+
+def test_changepoint_false_alarm_rate_on_noise_is_low():
+    rng = np.random.default_rng(11)
+    alarms = sum(bool(Q.changepoints(rng.normal(100, 10, 12), n_perm=199)["changepoints"])
+                 for _ in range(200))
+    assert alarms / 200 < 0.09
 
 
 def test_monthly_stratify_buckets_by_month_of_year():

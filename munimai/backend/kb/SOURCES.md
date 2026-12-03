@@ -97,3 +97,21 @@ Karnataka, not loaded: Startup Policy 2022-27 and Elevate (startup.karnataka.gov
 ## Allowlist additions (backend/config.py)
 pmegp.msme.gov.in, pmsvanidhi.mohua.gov.in, pmvishwakarma.gov.in, www.standupmitra.in (SIDBI-run for Dept of Financial Services),
 www.nsic.co.in / nsic.co.in (Govt of India PSU), www.sidbi.in / sidbi.in, www.startupindia.gov.in / startupindia.gov.in.
+
+---
+# TReDS added (2026-12-03)
+
+| scheme_code | clauses | source |
+|---|---|---|
+| TREDS | 20 | https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13526 : Reserve Bank of India (Trade Receivables Discounting System) Directions, 2026 (RBI/DPSS/2026-27/406, 23 June 2026) |
+
+- Fetched with `python -m backend.kb.fetch --only TREDS`, loaded with `python -m backend.kb.loader` (domain `www.rbi.org.in` is on the allowlist). Clause text is verbatim.
+- These Directions **repeal** the 2014 TReDS guidelines (updated to 2 July 2018) and the 7 June 2023 circular, so the older documents were deliberately not used. Section J of the Directions says so.
+- Kept: the circular's summary, preamble, sections A to J. Dropped: the table of contents, and the Annexure (reporting forms for platform operators, not relevant to an MSME seller).
+- The RBI page has an unbalanced tag that makes the shared HTML parser skip the body, so `fetch.py` has a per-URL `HTML_BODY` cut (start text, end marker). It raises an error if the page layout changes, rather than loading a wrong slice.
+- The Fit agent has four TReDS rules bound to clauses `c_definitions.6`, `g_scope_of_activities...11`, `...12` and `b_applicability.4`. If the page is re-fetched and the clause numbering shifts, `eval/test_treds_fit.py::test_every_rule_resolves_to_a_current_rbi_clause` fails, which is the signal to re-point them.
+
+## Gaps recorded (not guessed)
+- **Which banks take which scheme.** The plan asked for a bank-to-scheme map. The loaded official text only names *categories* of lender for PMEGP (regional rural banks, co-operative banks, private-sector scheduled commercial banks, SIDBI; clause `revised_scheme_guide...21`) and says nothing on MUDRA. A list of named banks per scheme would not be backed by any clause, so none was written. To close this gap, fetch the lender list from the scheme portals (mudra.org.in, pmegp.msme.gov.in) if they publish one, or have the loan officer's bank confirm.
+- **TReDS buyer eligibility.** Which buyers (large companies, government departments) are on a platform is set by each platform, not by the Directions. The Fit agent does not say a buyer is or is not on TReDS.
+- **TReDS platform names, fees and rates.** Not in the Directions; not stated anywhere in the product.

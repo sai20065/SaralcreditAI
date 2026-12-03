@@ -91,6 +91,27 @@ FILTERS: dict[str, str] = {
         r"(?i)revised classification|limits for classification|where the investment in plant",
 }
 
+TREDS_URL = "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13526"
+SOURCES.append(("TREDS", TREDS_URL))             # RBI (Trade Receivables Discounting System) Directions, 2026-06-23; replaces the 2014 guidelines
+EXCLUDES[TREDS_URL] = r"Chapter I - Preliminary|Table of Contents|Short Title and Commencement\s+Chapter II"        # the contents list is navigation, not a rule
+
+# HTML pages whose useful text is one stretch and whose markup outside it confuses the parser (the RBI page has an unbalanced tag that
+# makes the shared parser skip everything after it). url -> (start text, end marker): keep the page from the start text up to the tag
+# that holds the end marker. On these pages <p class="head"> paragraphs are the section headings. The text itself is untouched.
+HTML_BODY: dict[str, tuple[str, str]] = {
+    TREDS_URL: ("The directions, inter-alia:", '<a id="ANN">'),      # stop before the Annexure (reporting forms for platform operators)
+}
+
+
+def cut_html_body(html: str, start: str, end: str) -> str:
+    a = html.find(start)
+    b = html.find(end, a if a >= 0 else 0)
+    if a < 0 or b < 0:
+        raise RuntimeError(f"page layout changed: markers not found ({start!r} / {end!r})")   # fail loudly rather than load a wrong slice
+    body = html[a:html.rfind("<", 0, b)]
+    return re.sub(r'<p[^>]*class="head"[^>]*>(.*?)</p>', r"<h4>\1</h4>", body, flags=re.S)
+
+
 _SKIP_TAGS = {"script", "style", "noscript", "svg", "nav", "header", "footer",
               "aside", "form", "button", "select", "option", "iframe"}
 _BLOCK_TAGS = {"p", "li", "td", "th", "dt", "dd", "div", "section", "article",
@@ -254,7 +275,7 @@ def build_scheme_file(scheme_code: str, urls: list[str]) -> list[dict]:
             first, last, cap = PDF_WINDOWS.get(url, (1, 30, 120))
             pieces = pdf_to_clauses(data, max_pages=last, max_clauses=cap, first_page=first)
         else:
-            pieces = html_to_clauses(data)
+            pieces = html_to_clauses(cut_html_body(data, *HTML_BODY[url]) if url in HTML_BODY else data)
         if url in FILTERS:
             pieces = [p for p in pieces if re.search(FILTERS[url], p[1])]
         if url in EXCLUDES:

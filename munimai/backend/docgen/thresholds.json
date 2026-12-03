@@ -1,0 +1,9 @@
+{
+  "_comment": "Frozen config, not a prompt. These values are conservative defaults chosen before looking at any results; they are NOT tuned on data. Change them only by a deliberate, reviewed edit.",
+  "max_ungrounded_model_paras": 0,
+  "min_figures_with_provenance_rate": 1.0,
+  "max_insufficient_share": 0.5,
+  "max_arithmetic_mismatches": 0,
+  "min_completeness": 1.0,
+  "max_model_para_chars_without_cite": 400
+}

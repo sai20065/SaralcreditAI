@@ -82,3 +82,85 @@ def load_jsonl(path: Path) -> list[dict]:
         return []
     with path.open(encoding="utf-8") as f:
         return [json.loads(l) for l in f if l.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Concept deduplication: prevent the selfloop from grinding on the same ideas
+# ---------------------------------------------------------------------------
+
+def _concept_key(sc: dict) -> str:
+    """Extract a normalised concept fingerprint from a scenario.
+
+    For ledger scenarios: (business_type, direction, gst_rate) tuple.
+    For router scenarios: (intent, first 5 words of question).
+    For scheme scenarios: (scheme_code, clause_ref).
+    """
+    task = sc.get("task", "ledger")
+    if task == "router":
+        words = re.findall(r"\w+", sc.get("question", "").lower())[:5]
+        return f"router|{sc.get('expected_intent', '')}|{' '.join(words)}"
+    if task == "scheme":
+        return f"scheme|{sc.get('scheme_code', '')}|{sc.get('clause_ref', '')}"
+    tag = sc.get("tag", "general").lower().strip()
+    direction = sc.get("expected_direction", "?")
+    gst = sc.get("expected_gst_rate_bp")
+    return f"ledger|{tag}|{direction}|{gst}"
+
+
+def _text_shingle(text: str, k: int = 3) -> set[str]:
+    """k-character-gram shingles of lowercased text for Jaccard similarity."""
+    t = re.sub(r"\s+", " ", text.lower().strip())
+    return {t[i:i + k] for i in range(max(1, len(t) - k + 1))}
+
+
+def jaccard(a: set, b: set) -> float:
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+class NoveltyFilter:
+    """Tracks seen concepts and rejects duplicates above a similarity threshold.
+
+    concept_cap: max scenarios per concept key (business_type+direction+gst combo etc.)
+    text_sim_threshold: Jaccard similarity above which a bill_text/question is "too similar"
+    """
+
+    def __init__(self, existing: list[dict], concept_cap: int = 15,
+                 text_sim_threshold: float = 0.70):
+        self._concept_cap = concept_cap
+        self._text_sim = text_sim_threshold
+        self._concept_counts: dict[str, int] = {}
+        self._shingles: list[set[str]] = []
+        for sc in existing:
+            key = _concept_key(sc)
+            self._concept_counts[key] = self._concept_counts.get(key, 0) + 1
+            text = sc.get("bill_text") or sc.get("question") or ""
+            if text:
+                self._shingles.append(_text_shingle(text))
+
+    def is_novel(self, sc: dict) -> bool:
+        key = _concept_key(sc)
+        if self._concept_counts.get(key, 0) >= self._concept_cap:
+            return False
+        text = sc.get("bill_text") or sc.get("question") or ""
+        if text:
+            sh = _text_shingle(text)
+            for existing_sh in self._shingles[-200:]:
+                if jaccard(sh, existing_sh) > self._text_sim:
+                    return False
+        return True
+
+    def accept(self, sc: dict) -> None:
+        key = _concept_key(sc)
+        self._concept_counts[key] = self._concept_counts.get(key, 0) + 1
+        text = sc.get("bill_text") or sc.get("question") or ""
+        if text:
+            self._shingles.append(_text_shingle(text))
+
+    def stats(self) -> dict:
+        total = sum(self._concept_counts.values())
+        unique_concepts = len(self._concept_counts)
+        saturated = sum(1 for c in self._concept_counts.values() if c >= self._concept_cap)
+        return {"total_scenarios": total, "unique_concepts": unique_concepts,
+                "saturated_concepts": saturated, "text_shingles_tracked": len(self._shingles)}

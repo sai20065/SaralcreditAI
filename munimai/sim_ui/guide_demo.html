@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice loan form (not a government site)</title>
+<style>
+  body { font: 15px/1.5 "Segoe UI", system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; color: #0E2A33; background: #fff }
+  .warn { background: #FFF1D6; color: #6B4600; border-radius: 10px; padding: 10px 14px }
+  label { display: block; margin: 12px 0 }
+  input, select { display: block; width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; font: inherit }
+  button { margin-top: 12px; padding: 10px 18px; font: inherit }
+</style>
+</head>
+<body>
+<p class="warn"><b>Practice form.</b> This is not a government or bank site. Nothing you type is sent anywhere.</p>
+<h1>Business loan application (practice)</h1>
+<h2>Enterprise details</h2>
+<form onsubmit="event.preventDefault(); document.getElementById('said').textContent = 'Practice only. Nothing was sent.'">
+  <label>Name of Enterprise <input autocomplete="off"></label>
+  <label>Type of Organisation <select><option>Select</option><option>Proprietorship</option><option>Partnership</option></select></label>
+  <label>GSTIN <input autocomplete="off"></label>
+  <label>Udyam Registration Number <input autocomplete="off"></label>
+  <label>Major Activity <input autocomplete="off"></label>
+  <label>Loan Amount Required (Rs) <input inputmode="numeric" autocomplete="off"></label>
+  <label>Annual Turnover (Rs) <input inputmode="numeric" autocomplete="off"></label>
+  <label>Gender <select><option>Select</option><option>Female</option><option>Male</option><option>Other</option></select></label>
+  <label>Social Category <input autocomplete="off"></label>
+  <label>Aadhaar Number <input autocomplete="off"></label>
+  <label>OTP <input autocomplete="off"></label>
+  <button type="submit">Save and Next</button>
+  <p id="said" role="status"></p>
+</form>
+</body>
+</html>
