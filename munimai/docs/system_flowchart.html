@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaralcreditAI System Map</title>
+<style>
+:root{
+  --bg:#f7f5f0; --panel:#ffffff; --ink:#1b1f23; --sub:#5b6168; --line:#e4e0d6;
+  --teal:#0f6b66; --teal-ink:#0a4542; --gold:#c08a2e; --gold-bg:#fbf1dc;
+  --built-bg:#eaf6ee; --built-ink:#1f6b3a; --built-line:#bfe4cc;
+  --plan-bg:#fff2e3; --plan-ink:#8a5a12; --plan-line:#f0d6a8;
+  --risk-bg:#fdeceb; --risk-ink:#a13a30; --risk-line:#f3c8c3;
+  --chip-bg:#f1efe8;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181b; --panel:#1d2124; --ink:#eceae4; --sub:#a3a9ad; --line:#30353a;
+    --teal:#3fb6ac; --teal-ink:#bdeee8; --gold:#e3b35b; --gold-bg:#3a2f16;
+    --built-bg:#17301f; --built-ink:#8fd6a6; --built-line:#275a38;
+    --plan-bg:#352a14; --plan-ink:#e3b35b; --plan-line:#5c4518;
+    --risk-bg:#3a1e1c; --risk-ink:#e8958c; --risk-line:#5c2f2a;
+    --chip-bg:#26292d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181b; --panel:#1d2124; --ink:#eceae4; --sub:#a3a9ad; --line:#30353a;
+  --teal:#3fb6ac; --teal-ink:#bdeee8; --gold:#e3b35b; --gold-bg:#3a2f16;
+  --built-bg:#17301f; --built-ink:#8fd6a6; --built-line:#275a38;
+  --plan-bg:#352a14; --plan-ink:#e3b35b; --plan-line:#5c4518;
+  --risk-bg:#3a1e1c; --risk-ink:#e8958c; --risk-line:#5c2f2a;
+  --chip-bg:#26292d;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;letter-spacing:-0.01em;}
+.wrap{max-width:1080px;margin:0 auto}
+header{margin-bottom:28px}
+header .eyebrow{color:var(--teal);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(26px,4vw,38px);margin:6px 0 10px;color:var(--ink)}
+header p{color:var(--sub);max-width:680px;font-size:15px;line-height:1.55;margin:0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.legend span{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid}
+.l-built{background:var(--built-bg);color:var(--built-ink);border-color:var(--built-line)}
+.l-plan{background:var(--plan-bg);color:var(--plan-ink);border-color:var(--plan-line)}
+.l-risk{background:var(--risk-bg);color:var(--risk-ink);border-color:var(--risk-line)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 36px}
+nav.toc a{font-size:13px;font-weight:600;color:var(--teal-ink);background:var(--chip-bg);border:1px solid var(--line);padding:7px 12px;border-radius:9px;text-decoration:none}
+section{margin-bottom:46px}
+section h2{font-size:21px;margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+section h2 .num{color:var(--gold);font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700}
+section .desc{color:var(--sub);font-size:14px;line-height:1.55;margin:4px 0 16px;max-width:760px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 10px;overflow-x:auto}
+.pre pre.mermaid{min-width:560px}
+.note{font-size:12.5px;color:var(--sub);margin-top:10px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.grid2{grid-template-columns:1fr}}
+.mini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.mini h3{font-size:14px;margin:0 0 6px;color:var(--ink)}
+.mini ul{margin:0;padding-left:18px;font-size:13px;color:var(--sub);line-height:1.6}
+.mini ul li b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+table th,table td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+table th{color:var(--sub);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:4px}
+tag.b{background:var(--built-bg);color:var(--built-ink)}
+tag.p{background:var(--plan-bg);color:var(--plan-ink)}
+footer{color:var(--sub);font-size:12px;text-align:center;margin-top:50px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">SaralcreditAI &middot; Tech4Bharat PS 3.2</div>
+  <h1>System map, end to end</h1>
+  <p>Every channel, agent, model and gate in the product today, drawn from the actual code in <code>munimai/backend</code> on 2026-12-03 &mdash; not the aspirational addenda. Green = running now. Amber = planned/staged, not yet wired. This is the builder's map; judges see the pitch deck.</p>
+  <div class="legend">
+    <span class="l-built">&#9679; Built &amp; running</span>
+    <span class="l-plan">&#9679; Planned / staged</span>
+    <span class="l-risk">&#9679; Gate / safety check</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#overview">1. Overview</a>
+  <a href="#input">2. Input &amp; voice</a>
+  <a href="#brain">3. Router &amp; agents</a>
+  <a href="#trust">4. Trust layer</a>
+  <a href="#kb">5. Knowledge &amp; retrieval</a>
+  <a href="#models">6. Models &amp; compute</a>
+  <a href="#data">7. Data layer</a>
+  <a href="#ui">8. Browser app</a>
+  <a href="#lyzr">9. Lyzr track</a>
+  <a href="#external">10. Beyond the laptop</a>
+</nav>
+
+<section id="overview">
+  <h2><span class="num">01</span> Big picture</h2>
+  <p class="desc">One message, any language, any input type, in. A cited, gated answer (text, voice clip, PDF or sealed link) out. Nothing after the Verifier is unchecked.</p>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart LR
+  subgraph IN["Owner's message"]
+    A1["Text"]
+    A2["Voice note<br/>EN / HI / KN"]
+    A3["Bill photo / PDF"]
+  end
+  GW["Gateway<br/>FastAPI + SSE<br/>backend/gateway.py"]
+  RT["Router<br/>keyword intent<br/>backend/router.py"]
+  AG["Agents<br/>(section 3)"]
+  VF["Verifier gate<br/>(section 4)"]
+  OUT["Reply: text + voice clip<br/>+ optional PDF/PNG/link"]
+
+  A1 --> GW
+  A2 --> GW
+  A3 --> GW
+  GW --> RT --> AG --> VF --> OUT
+  VF -. "blocked claim<br/>never reaches owner" .-> AG
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  classDef gate fill:#fdeceb,stroke:#a13a30,color:#a13a30;
+  class GW,RT,AG built
+  class VF gate
+</pre>
+  </div>
+</section>
+
+<section id="input">
+  <h2><span class="num">02</span> Input &amp; voice pipeline</h2>
+  <p class="desc">English speech is transcribed free and locally by Whisper. Hindi and Kannada ASR/TTS run on Bhashini (government API). TTS clips for multi-sentence replies are synthesised in parallel, not one after another &mdash; this was this session's fix for the reported voice lag.</p>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart TD
+  MIC["Browser mic<br/>MediaRecorder, 1.2s silence cutoff"]
+  LANGQ{"Language?"}
+  WH["faster-whisper (small.en)<br/>local CPU service :8094<br/>stt/stt_service.py"]
+  BHA["Bhashini ASR<br/>backend/bhashini_client.py"]
+  FALL["Fallback: browser webkitSpeechRecognition"]
+  TXT["English text"]
+  TRANS1["bh.translate hi/kn -&gt; en<br/>voice.to_english()"]
+  CORE["Router + Agents"]
+  REPLYEN["Reply drafted in English"]
+  TRANS2["bh.translate en -&gt; hi/kn<br/>voice.localize_reply()"]
+  CHUNK["Split into &le;120-char clips<br/>voice._chunks()"]
+  POOL["ThreadPoolExecutor<br/>all clips sent to Bhashini TTS<br/>at once, not sequentially"]
+  PLAY["Clips streamed back in order<br/>via SSE, play as they arrive"]
+
+  MIC --> LANGQ
+  LANGQ -- "English" --> WH
+  WH -- "service down" --> BHA
+  WH -- "still down" --> FALL
+  LANGQ -- "Hindi / Kannada" --> BHA
+  WH --> TXT --> CORE
+  BHA --> TRANS1 --> CORE
+  CORE --> REPLYEN
+  REPLYEN -- "English" --> PLAY
+  REPLYEN -- "Hindi / Kannada" --> TRANS2 --> CHUNK --> POOL --> PLAY
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  class MIC,WH,BHA,FALL,TXT,TRANS1,REPLYEN,TRANS2,CHUNK,POOL,PLAY built
+</pre>
+  </div>
+  <p class="note">Also handles PDF/image bills via OCR (EasyOCR, remote) before the Ledger agent reads them. Non-PCM WAV and WebM/Opus browser recordings are decoded uniformly by a PyAV-based decoder (<code>decode_any_audio</code>), fixed this session.</p>
+</section>
+
+<section id="brain">
+  <h2><span class="num">03</span> Router &amp; agents</h2>
+  <p class="desc">Intent is a deterministic keyword matcher &mdash; cheaper and more reliable than asking the 7B model to classify. Qwen only does the hard reasoning once the destination is known.</p>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart TD
+  MSG["Message (English, post-translation)"]
+  ROUTE{"router.classify()"}
+  GREET["greeting / thanks / capability /<br/>documents &mdash; canned reply, no model call"]
+  ELIG["eligibility<br/>SchemeAgent + Verifier"]
+  JRN["journey<br/>'what should I do next'"]
+  GEN["General answer chain<br/>(anything else)"]
+  LED["Bill photo/PDF upload<br/>&rarr; LedgerAgent"]
+  APP["'draft my application' &rarr; application.py"]
+  DOS["'bank file / dossier' &rarr; dossier.py"]
+  CLOSE["'close the month' &rarr; coordinator.py"]
+
+  MSG --> ROUTE
+  ROUTE --> GREET
+  ROUTE --> ELIG
+  ROUTE --> JRN
+  ROUTE --> GEN
+  ROUTE --> APP
+  ROUTE --> DOS
+  ROUTE --> CLOSE
+  MSG -. "image/pdf attachment" .-> LED
+
+  subgraph GENCHAIN["General answer: first source wins"]
+    direction LR
+    G1["1. DocQA over<br/>owner's own documents"] --> G2["2. Web search<br/>(allowlisted + fenced)"] --> G3["3. Model's own knowledge<br/>labelled 'please verify'"]
+  end
+  GEN --> GENCHAIN
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  class MSG,ROUTE,GREET,ELIG,JRN,GEN,LED,APP,DOS,CLOSE,G1,G2,G3 built
+</pre>
+  </div>
+
+  <div class="grid2">
+    <div class="mini">
+      <h3>Agents in <code>backend/agents/</code> (built)</h3>
+      <ul>
+        <li><b>ledger.py</b> &mdash; bill/PDF field extraction (Gemma worker + rules)</li>
+        <li><b>scheme.py</b> &mdash; BM25 clause retrieval, family-cap + alias boost</li>
+        <li><b>verifier.py</b> &mdash; the gate (section 4)</li>
+        <li><b>faithfulness.py</b> &mdash; checks the reply only says what the cited clause says</li>
+        <li><b>docqa.py</b> &mdash; answers from the owner's own uploaded documents</li>
+        <li><b>document.py / dossier.py</b> &mdash; evidence pack / bank-ready PDF</li>
+        <li><b>application.py</b> &mdash; loan application + covering letter draft</li>
+        <li><b>compliance.py</b> &mdash; GSTR-3B draft</li>
+        <li><b>auditor.py</b> &mdash; rule-based findings (missing invoices, ITC mismatch...)</li>
+        <li><b>credit.py</b> &mdash; credit band, consent-gated, <code>calibrated=False</code> honesty</li>
+        <li><b>readiness.py</b> &mdash; books-readiness score + top actions</li>
+        <li><b>math_agent.py</b> &mdash; formula proposals, Qwen primary + optional Gemma second opinion</li>
+        <li><b>coordinator.py</b> &mdash; month-close task state machine</li>
+        <li><b>journey.py</b> &mdash; tracked plan: profile&rarr;documents&rarr;books&rarr;audit&rarr;schemes&rarr;consent</li>
+        <li><b>memory.py / profile.py / recommendations.py / behaviour.py</b> &mdash; Business Personal Intelligence (section 7)</li>
+        <li><b>fit.py</b> &mdash; scheme-fit scoring</li>
+        <li><b>consensus.py</b> &mdash; multi-sample extraction + statistical arbitration (opt-in)</li>
+      </ul>
+    </div>
+    <div class="mini">
+      <h3>Governance idea applied everywhere</h3>
+      <ul>
+        <li>Every number an agent states is <b>computed by code</b>, never phrased by the model.</li>
+        <li>The model only: classifies, extracts fields, retrieves, and writes the sentence wrapping a number.</li>
+        <li>Any claim that needs a citation, consent, or "not filed" guarantee goes through the <b>Verifier</b> before the owner sees it &mdash; no exceptions, no agent bypasses it.</li>
+        <li>Self-reflection: a Verifier rejection is fed back to the model once for a retry, visible in the trace as "checked and revised".</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <h2><span class="num">04</span> Trust &amp; governance layer</h2>
+  <p class="desc">The part that answers a judge's "what stops it from doing something wrong" question with specifics, not a diagram label.</p>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart TD
+  CLAIM["Agent output (claim)"]
+  R1{"1. Citation<br/>needs a source?"}
+  R2{"2. Rule version<br/>clause still current?"}
+  R3{"3. Consent<br/>used financial data?"}
+  R4{"4. No-filing<br/>claims something was filed?"}
+  R5{"5. Numbers<br/>only code-computed figures?"}
+  R6{"6. Faithfulness<br/>matches what the clause says?"}
+  PASS["Recorded as passed, with citations<br/>&rarr; reaches the owner"]
+  FAIL["Recorded as failed, with reason<br/>&rarr; blocked, never shown"]
+  RETRY["Fed back to the model once<br/>('checked and revised')"]
+  TRACE["trace.jsonl + trace_events table<br/>every step: agent, tool, verdict, citations"]
+
+  CLAIM --> R1 --> R2 --> R3 --> R4 --> R5 --> R6 --> PASS
+  R1 -- no --> FAIL
+  R2 -- stale --> FAIL
+  R3 -- missing --> FAIL
+  R4 -- asserts filed --> FAIL
+  R5 -- invented number --> FAIL
+  R6 -- unsupported --> FAIL
+  FAIL --> RETRY --> CLAIM
+  PASS --> TRACE
+  FAIL --> TRACE
+
+  subgraph APPROVAL["Approval + filing gate (month-close / sandbox filing)"]
+    SNAP["Immutable snapshot<br/>SHA-256 hash, proof.py"]
+    OTP["Owner enters one-time code<br/>(simulated in sandbox)"]
+    DBLOCK["DB constraint: filing_attempts<br/>cannot exist without matching approvals row"]
+    SIM["SIMULATED receipt<br/>real filing = roadmap"]
+    SNAP --> OTP --> DBLOCK --> SIM
+  end
+
+  classDef gate fill:#fdeceb,stroke:#a13a30,color:#a13a30;
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  class R1,R2,R3,R4,R5,R6 gate
+  class CLAIM,PASS,FAIL,RETRY,TRACE,SNAP,OTP,DBLOCK,SIM built
+</pre>
+  </div>
+  <p class="note">Credit/Readiness/BPI carry a standing <code>FAIRNESS_NOTE</code>: two businesses with identical ledgers but different name/language must produce byte-identical scores &mdash; tested directly (<code>test_credit_fairness.py</code>, <code>test_bpi_fairness.py</code>).</p>
+</section>
+
+<section id="kb">
+  <h2><span class="num">05</span> Knowledge &amp; retrieval</h2>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart LR
+  SRC["Official sources only<br/>(.gov.in / .nic.in / sidbi.in / state portals)<br/>CITATION_ALLOWLIST"]
+  FETCH["kb/fetch.py<br/>polite, robots-respected fetch"]
+  LOAD["kb/loader.py<br/>verbatim text, allowlist-enforced"]
+  CLAUSES["scheme_clauses table<br/>16 scheme files loaded:<br/>MUDRA, PMEGP, CGTMSE, SVANidhi,<br/>Stand-Up India, Vishwakarma, NSIC, SIDBI,<br/>Startup India, SISFS, Jan Samarth, Udyam,<br/>+ 6 states: Karnataka, Gujarat, Tamil Nadu,<br/>Andhra Pradesh, Telangana, Uttar Pradesh"]
+  BM25["SchemeAgent.rank_clauses<br/>BM25 + family cap + alias boost"]
+  EMB["kb/embed.py<br/>dense embeddings &rarr; pgvector<br/>(hybrid retrieval, fusion)"]
+  DOCS["Owner's own documents<br/>docstore.py, keyword chunks"]
+
+  SRC --> FETCH --> LOAD --> CLAUSES
+  CLAUSES --> BM25 --> ANSWER["cited answer"]
+  CLAUSES --> EMB -- "dense pass +<br/>reciprocal rank fusion" --> ANSWER
+  DOCS --> ANSWER
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  classDef plan fill:#fff2e3,stroke:#8a5a12,color:#8a5a12,stroke-dasharray: 4 3;
+  class SRC,FETCH,LOAD,CLAUSES,BM25,EMB,DOCS,ANSWER built
+</pre>
+  </div>
+  <p class="note">Retrieval is hybrid: BM25 plus a dense embedding pass, merged by reciprocal rank fusion in <code>SchemeAgent.rank_clauses</code> (<code>backend/agents/scheme.py</code>). When the embedding service does not answer, BM25 alone is used. It generalises to any new scheme family with no code change.</p>
+</section>
+
+<section id="models">
+  <h2><span class="num">06</span> Models &amp; compute budget</h2>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart TD
+  subgraph GPU["GPU0 &mdash; 17 GB VRAM ceiling"]
+    QWEN["Qwen2.5-7B-Instruct (AWQ)<br/>'the boss'<br/>reasoning, scheme answers, math proposer,<br/>served via vLLM"]
+  end
+  subgraph CPU["CPU / system RAM &mdash; &le;30 GB worker ceiling"]
+    GEMMA_L["Gemma 3 4B-it<br/>ledger-extraction worker<br/>(from_env_worker)"]
+    GEMMA_M["Gemma 3n E4B<br/>math 'second opinion'<br/>(optional, MATH_SECOND_OPINION=1)"]
+    EMBED["Embedding service<br/>multilingual, for hybrid retrieval"]
+    OLMOE["OLMoE-1B-7B-0125-Instruct<br/>Apache-2.0 MoE, ~4.2GB Q4<br/>candidate ledger-worker swap"]
+  end
+  WHISPER["faster-whisper small.en<br/>laptop CPU, English STT"]
+
+  QWEN -->|"boss reasoning"| ANSWERS["Replies, citations, formulas"]
+  GEMMA_L -->|"one json_call per bill"| LEDGER_OUT["Ledger rows"]
+  GEMMA_M -.->|"only if health-check passes"| MATH_CHECK["Second-opinion formula check"]
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  classDef plan fill:#fff2e3,stroke:#8a5a12,color:#8a5a12,stroke-dasharray: 4 3;
+  class QWEN,GEMMA_L,GEMMA_M,WHISPER,ANSWERS,LEDGER_OUT,MATH_CHECK built
+  class EMBED,OLMOE plan
+</pre>
+  </div>
+  <p class="note">Config for a 4th server (<code>from_env_olmoe</code>) already exists in <code>config.py</code> but is not promoted as default &mdash; gated behind a head-to-head benchmark against Gemma-3-4B on the project's own ledger-extraction task (accuracy + tokens/sec), per the promotion-gate rule used everywhere else in this project.</p>
+</section>
+
+<section id="data">
+  <h2><span class="num">07</span> Data layer (Postgres)</h2>
+  <div class="grid2">
+    <div class="mini">
+      <h3>Core (<code>schema.sql</code>)</h3>
+      <ul>
+        <li><b>businesses</b> &mdash; owner profile, sector, state, language</li>
+        <li><b>ledger_entries</b> &mdash; every bill/transaction row</li>
+        <li><b>consents</b> &mdash; per-purpose, revocable</li>
+        <li><b>scheme_clauses</b> &mdash; verbatim scheme text + source + <code>embedding vector(1024)</code></li>
+        <li><b>claims / claim_citations</b> &mdash; every gated claim, auditable</li>
+        <li><b>trace_events</b> &mdash; full step-by-step run trace</li>
+        <li><b>messages</b>, <b>agent_specs</b></li>
+      </ul>
+    </div>
+    <div class="mini">
+      <h3>Extensions (<code>schema_ext.py</code> + feature modules)</h3>
+      <ul>
+        <li><b>tasks / findings / snapshots / approvals / filing_attempts</b> &mdash; month-close + approval gate</li>
+        <li><b>approval_codes</b> &mdash; OTP-style second factor</li>
+        <li><b>formulas / insights / market_facts</b> &mdash; Math agent outputs</li>
+        <li><b>business_intelligence</b> &mdash; BPI snapshot, SHA-256 signed</li>
+        <li><b>business_memory</b> &mdash; rolling owner profile (<code>memory.py</code>)</li>
+        <li><b>documents</b> &mdash; uploaded files, OCR text, facts (<code>docstore.py</code>)</li>
+        <li><b>bank_links / bank_link_visits</b> &mdash; revocable sealed share links (<code>bank_view.py</code>)</li>
+        <li><b>seals</b> &mdash; hash-chain proof (<code>proof.py</code>)</li>
+        <li><b>gstr2b_lines</b>, <b>library_chunks</b> &mdash; GST reconciliation, retrieval support</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="ui">
+  <h2><span class="num">08</span> Browser app (<code>sim_ui/</code>)</h2>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart LR
+  TABS["Top tabs"] --> CHAT["Chat<br/>voice orb, text, upload"]
+  TABS --> CLOSEM["Close the month<br/>import &rarr; findings &rarr; approve &rarr; file"]
+  TABS --> INS["Insights<br/>sparklines, market context"]
+  TABS --> INTEL["Intelligence<br/>BPI profile + recommendations"]
+  SIDE["Side panel"] --> BOOKS["Books"]
+  SIDE --> PLAN["Plan (journey tracker)"]
+  SIDE --> READY["Readiness"]
+  SIDE --> FILES["Files (dossier/application PDFs)"]
+  SIDE --> TRACE2["Trace (per-turn, which model/rule/clause)"]
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  class TABS,CHAT,CLOSEM,INS,INTEL,SIDE,BOOKS,PLAN,READY,FILES,TRACE2 built
+</pre>
+  </div>
+</section>
+
+<section id="lyzr">
+  <h2><span class="num">09</span> Lyzr track (competition-mandated, staged)</h2>
+  <p class="desc">A separate, additive track &mdash; the self-hosted Qwen/Gemma stack above is untouched. Built so far: Stage 4's manager-agent routing (<code>lyzr_team.py</code>) plus supporting modules.</p>
+  <div class="card pre">
+<pre class="mermaid">
+flowchart LR
+  S1["Stage 1<br/>Agent + Global Context"]
+  S2["Stage 2<br/>Tools + read-only DB connector"]
+  S3["Stage 3<br/>Knowledge Base (RAG)<br/>benchmarked vs local BM25"]
+  S4["Stage 4<br/>Manager agent routes:<br/>eligibility / documents / readiness<br/>lyzr_team.py, lyzr_books.py"]
+  S5["Stage 5<br/>Skills (shared instructions)<br/>lyzr_skills/"]
+  S6["Stage 6<br/>Knowledge Graph (Neo4j)<br/>cross-scheme relationships"]
+  S7["Stage 7<br/>Semantic Model (text-to-SQL)<br/>read-only view + cross-checked"]
+  GUARD["Custom HTTP guardrail<br/>&rarr; calls the SAME local Verifier"]
+
+  S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7
+  S4 -. "every Lyzr reply" .-> GUARD
+
+  classDef built fill:#eaf6ee,stroke:#1f6b3a,color:#1f6b3a;
+  classDef plan fill:#fff2e3,stroke:#8a5a12,color:#8a5a12,stroke-dasharray: 4 3;
+  class S1,S2,S4,S5,GUARD built
+  class S3,S6,S7 plan
+</pre>
+  </div>
+  <p class="note">Only the demo business's data is ever sent to Lyzr (<code>lyzr_team.is_demo()</code> check) &mdash; every other account stays on local Qwen. Credit-balance check is a standing to-do before further Lyzr spend.</p>
+</section>
+
+<section id="external">
+  <h2><span class="num">10</span> Beyond the laptop</h2>
+  <div class="grid2">
+    <div class="mini">
+      <h3><tag class="b">Built</tag> Bank view</h3>
+      <ul>
+        <li><code>/bank/{token}</code> &mdash; revocable, logged, time-limited link</li>
+        <li>Every figure labelled by source: owner-stated / from document / computed</li>
+        <li>No raw chats, no unmasked IDs, no behaviour signals exposed</li>
+        <li>Credit band shown only with active consent</li>
+      </ul>
+    </div>
+    <div class="mini">
+      <h3><tag class="b">Built</tag> Screen guide extension</h3>
+      <ul>
+        <li><code>browser_extension/</code> + <code>backend/guide.py</code></li>
+        <li>Reads page outline only &mdash; headings/labels/buttons, never field values or OTPs</li>
+        <li>Never clicks, types or submits anything itself</li>
+        <li>Step order not yet verified on real portals &mdash; pre-freeze task</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">WhatsApp channel: paused (Meta account-lock issue), not abandoned &mdash; the browser simulator is the primary surface for the 7 Dec submission.</p>
+</section>
+
+<footer>Generated from a direct read of the repository on 2026-12-03, not from the plan file alone. Re-run this check before the demo if agents have changed.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: dark ? 'dark' : 'default',
+    flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' },
+    securityLevel: 'loose'
+  });
+</script>
+</body>
+</html>

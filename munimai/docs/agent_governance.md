@@ -7,7 +7,7 @@ SaralcreditAI uses language models to read and to write, and plain code to decid
 | Thing | Who does it | Where |
 |---|---|---|
 | GST amounts | Integer arithmetic in paise | `backend/agents/compliance.py` |
-| Books errors (duplicates, ITC mismatch, future dates) | Eight fixed rules | `backend/agents/auditor.py` |
+| Books errors (duplicates, ITC mismatch, future dates) | Twelve fixed rule ids | `backend/agents/auditor.py` |
 | Scheme rules and limits | Verbatim official text, cited by clause id | `backend/agents/scheme.py`, `backend/kb/` |
 | Which scheme a question is about | Keyword router, no model | `backend/router.py` |
 | Progress on the loan-readiness plan | Fixed checks over saved data | `backend/agents/journey.py` |
@@ -48,6 +48,12 @@ A clause id the model invents is dropped before the check, so it cannot become a
 - **Delivery is pull, not push**: the profile is computed when the owner opens the Intelligence screen (or the endpoint is called); there is no background notifier and no unsolicited WhatsApp message. This was a deliberate scope decision, not an oversight — a push channel would need its own consent and rate-limiting discipline that hasn't been built.
 
 If the Verifier rejects an answer, the reasons go back to the model **once** for a revised answer (`backend/gateway.py`, visible in the trace as a second verifier event). A second rejection behaves differently depending on the kind of failure: if the answer is **unfaithful** (the citations are real but the summary overshoots them), the gateway returns the cited clause text verbatim — the official words, not the model's summary. Otherwise it returns "I can't confirm that yet". There is no third try.
+
+### Bill reading can be cross-checked (off by default)
+
+With `LEDGER_CONSENSUS_N` set above 1, `backend/agents/consensus.py` reads the same bill several times. If the amount differs between any two reads, or there are too few numeric reads to compare (fewer than 4), the entry is marked for the owner's review. Differing seller or buyer names are flagged too. The amount kept is always one that was actually read, never an average. This is the only place that asks a model for varied output (temperature 0.4); every other call stays at 0.
+
+What it cannot do: reads that agree can still all be wrong, for example when the text taken from the photo is itself wrong. It costs several model calls per bill. The default is 1 (a single read).
 
 ## 3. Only official text can be cited
 
