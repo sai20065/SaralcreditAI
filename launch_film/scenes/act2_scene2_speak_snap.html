@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speak & Snap</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1920px; height: 1080px;
+    background: #0a0e1a;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .left-panel {
+    width: 960px; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 40px;
+    padding: 60px;
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .voice-orb {
+    width: 180px; height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgba(20,184,166,0.3), rgba(20,184,166,0.05));
+    border: 2px solid rgba(20,184,166,0.4);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    animation: orbPulse 2s ease-in-out infinite;
+  }
+  @keyframes orbPulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(20,184,166,0.1); transform: scale(1); }
+    50% { box-shadow: 0 0 80px rgba(20,184,166,0.3); transform: scale(1.05); }
+  }
+  .orb-icon { font-size: 48px; color: #14b8a6; }
+
+  .voice-waves {
+    display: flex; align-items: center; gap: 4px;
+    height: 60px;
+  }
+  .wave-bar {
+    width: 6px;
+    background: #14b8a6;
+    border-radius: 3px;
+    animation: waveAnim 0.8s ease-in-out infinite alternate;
+  }
+  @keyframes waveAnim { from { height: 8px; } to { height: 50px; } }
+
+  .transcript-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 24px 32px;
+    max-width: 700px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease-out 1.5s forwards;
+  }
+  .transcript-label {
+    font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    margin-bottom: 12px;
+  }
+  .transcript-kn {
+    font-family: 'Noto Sans Kannada', sans-serif;
+    font-size: 22px; color: rgba(255,255,255,0.7);
+    line-height: 1.6; margin-bottom: 12px;
+  }
+  .transcript-en {
+    font-size: 18px; color: rgba(255,255,255,0.4);
+    font-style: italic;
+  }
+
+  .right-panel {
+    width: 960px; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 32px;
+    padding: 60px;
+  }
+
+  .consensus-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px; font-weight: 700;
+    color: #f97316;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 2.5s forwards;
+  }
+
+  .consensus-diagram {
+    display: flex; align-items: center; gap: 24px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease-out 3s forwards;
+  }
+
+  .sample-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 20px;
+    width: 220px;
+    text-align: center;
+  }
+  .sample-label {
+    font-size: 11px; color: rgba(255,255,255,0.3);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .sample-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px; font-weight: 700; color: #14b8a6;
+  }
+  .sample-card:nth-child(2) .sample-value { color: #14b8a6; }
+  .sample-card:nth-child(4) .sample-value { color: #14b8a6; }
+
+  .arrow-merge {
+    font-size: 24px; color: rgba(255,255,255,0.2);
+  }
+
+  .consensus-result {
+    background: rgba(20,184,166,0.08);
+    border: 2px solid rgba(20,184,166,0.3);
+    border-radius: 16px;
+    padding: 24px 40px;
+    text-align: center;
+    opacity: 0;
+    animation: fadeUp 0.6s ease-out 3.8s forwards;
+  }
+  .result-label {
+    font-size: 12px; color: rgba(20,184,166,0.6);
+    text-transform: uppercase; letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .result-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 36px; font-weight: 700; color: #14b8a6;
+  }
+  .result-ci {
+    font-size: 14px; color: rgba(255,255,255,0.35);
+    margin-top: 8px;
+  }
+
+  .badge-row {
+    display: flex; gap: 16px;
+    opacity: 0;
+    animation: fadeUp 0.5s ease-out 4.5s forwards;
+  }
+  .lang-badge {
+    padding: 8px 20px;
+    border-radius: 100px;
+    font-size: 14px; font-weight: 600;
+  }
+  .lang-badge:nth-child(1) { background: rgba(20,184,166,0.15); color: #14b8a6; border: 1px solid rgba(20,184,166,0.3); }
+  .lang-badge:nth-child(2) { background: rgba(249,115,22,0.15); color: #f97316; border: 1px solid rgba(249,115,22,0.3); }
+  .lang-badge:nth-child(3) { background: rgba(129,140,248,0.15); color: #818cf8; border: 1px solid rgba(129,140,248,0.3); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+  <div class="left-panel">
+    <div class="voice-orb">
+      <div class="orb-icon">🎤</div>
+    </div>
+    <div class="voice-waves">
+      <div class="wave-bar" style="animation-delay:0s;height:20px"></div>
+      <div class="wave-bar" style="animation-delay:0.1s;height:35px"></div>
+      <div class="wave-bar" style="animation-delay:0.2s;height:45px"></div>
+      <div class="wave-bar" style="animation-delay:0.15s;height:30px"></div>
+      <div class="wave-bar" style="animation-delay:0.3s;height:50px"></div>
+      <div class="wave-bar" style="animation-delay:0.25s;height:40px"></div>
+      <div class="wave-bar" style="animation-delay:0.35s;height:25px"></div>
+      <div class="wave-bar" style="animation-delay:0.05s;height:35px"></div>
+      <div class="wave-bar" style="animation-delay:0.2s;height:45px"></div>
+      <div class="wave-bar" style="animation-delay:0.1s;height:20px"></div>
+    </div>
+    <div class="transcript-box">
+      <div class="transcript-label">Kannada → English</div>
+      <div class="transcript-kn">"ನನ್ನ ಬಿಲ್ ಮೊತ್ತ ₹12,400 ಆಗಿದೆ"</div>
+      <div class="transcript-en">"My bill amount is ₹12,400"</div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="consensus-title">Self-Consistency Sampling</div>
+    <div class="consensus-diagram">
+      <div class="sample-card">
+        <div class="sample-label">Sample 1</div>
+        <div class="sample-value">₹12,400</div>
+      </div>
+      <div class="arrow-merge">+</div>
+      <div class="sample-card">
+        <div class="sample-label">Sample 2</div>
+        <div class="sample-value">₹12,400</div>
+      </div>
+      <div class="arrow-merge">+</div>
+      <div class="sample-card">
+        <div class="sample-label">Sample 3</div>
+        <div class="sample-value">₹12,400</div>
+      </div>
+    </div>
+    <div class="consensus-result">
+      <div class="result-label">Consensus</div>
+      <div class="result-value">₹12,400</div>
+      <div class="result-ci">CI: tight · entropy: 0.0 bits · auto-accepted</div>
+    </div>
+    <div class="badge-row">
+      <div class="lang-badge">English</div>
+      <div class="lang-badge">हिन्दी</div>
+      <div class="lang-badge">ಕನ್ನಡ</div>
+    </div>
+  </div>
+</body>
+</html>

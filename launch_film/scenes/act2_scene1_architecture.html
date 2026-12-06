@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture Flash</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1920px; height: 1080px;
+    background: #0a0e1a;
+    font-family: 'Space Grotesk', sans-serif;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .diagram {
+    display: grid;
+    grid-template-columns: 180px 60px 180px 60px 280px 60px 180px 60px 220px;
+    align-items: center;
+    gap: 0;
+  }
+
+  .layer {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 20px 16px;
+    border-radius: 16px;
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  .layer:nth-child(1)  { background: rgba(20,184,166,0.08); border: 1px solid rgba(20,184,166,0.2); animation: nodeIn 0.5s ease-out 0.3s forwards; }
+  .layer:nth-child(3)  { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); animation: nodeIn 0.5s ease-out 0.8s forwards; }
+  .layer:nth-child(5)  { background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.2); animation: nodeIn 0.5s ease-out 1.3s forwards; }
+  .layer:nth-child(7)  { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); animation: nodeIn 0.5s ease-out 1.8s forwards; }
+  .layer:nth-child(9)  { background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2); animation: nodeIn 0.5s ease-out 2.3s forwards; }
+
+  @keyframes nodeIn { to { opacity: 1; transform: scale(1); } }
+
+  .layer-title {
+    font-size: 16px; font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .layer:nth-child(1) .layer-title { color: #14b8a6; }
+  .layer:nth-child(3) .layer-title { color: #818cf8; }
+  .layer:nth-child(5) .layer-title { color: #f97316; }
+  .layer:nth-child(7) .layer-title { color: #ef4444; }
+  .layer:nth-child(9) .layer-title { color: #22c55e; }
+
+  .layer-items {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    line-height: 1.6;
+  }
+
+  .arrow {
+    text-align: center;
+    font-size: 24px;
+    color: rgba(255,255,255,0.2);
+    opacity: 0;
+    animation: arrowIn 0.3s ease-out forwards;
+  }
+  .arrow:nth-child(2)  { animation-delay: 0.6s; }
+  .arrow:nth-child(4)  { animation-delay: 1.1s; }
+  .arrow:nth-child(6)  { animation-delay: 1.6s; }
+  .arrow:nth-child(8)  { animation-delay: 2.1s; }
+  @keyframes arrowIn { to { opacity: 1; } }
+
+  .badges {
+    position: absolute;
+    top: 60px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; gap: 32px;
+  }
+  .badge {
+    padding: 12px 28px;
+    border-radius: 100px;
+    font-size: 20px; font-weight: 600;
+    opacity: 0;
+    animation: badgeIn 0.5s ease-out 3s forwards;
+  }
+  .badge:nth-child(2) { animation-delay: 3.3s; }
+  @keyframes badgeIn { to { opacity: 1; } }
+
+  .badge-agents {
+    background: rgba(20,184,166,0.15);
+    color: #14b8a6;
+    border: 1px solid rgba(20,184,166,0.3);
+  }
+  .badge-tests {
+    background: rgba(249,115,22,0.15);
+    color: #f97316;
+    border: 1px solid rgba(249,115,22,0.3);
+  }
+
+  .rule {
+    position: absolute;
+    bottom: 60px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Inter', sans-serif;
+    font-size: 22px;
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    opacity: 0;
+    animation: badgeIn 0.8s ease-out 3.5s forwards;
+  }
+  .rule em { color: #14b8a6; font-style: normal; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="badges">
+    <div class="badge badge-agents">36 agents</div>
+    <div class="badge badge-tests">601 tests</div>
+  </div>
+
+  <div class="diagram">
+    <div class="layer">
+      <div class="layer-title">Channels</div>
+      <div class="layer-items">Browser app<br>Chrome extension<br>WhatsApp</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="layer">
+      <div class="layer-title">Language</div>
+      <div class="layer-items">Whisper STT<br>Bhashini TTS<br>3 languages</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="layer">
+      <div class="layer-title">Agents</div>
+      <div class="layer-items">Scheme · Ledger<br>Credit · Readiness<br>Auditor · Math<br>DocQA · Dossier<br>Coordinator · DPR<br>+ 26 more</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="layer">
+      <div class="layer-title">Verifier</div>
+      <div class="layer-items">Citation gate<br>Consent check<br>Faithfulness<br>Number ground</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="layer">
+      <div class="layer-title">Output</div>
+      <div class="layer-items">Sealed PDFs + QR<br>Bank view + link<br>Voice replies<br>Approval + OTP<br>SIMULATED filing</div>
+    </div>
+  </div>
+
+  <div class="rule">One rule: <em>the AI proposes, code verifies</em>. No number is invented. No claim ships without a cited clause.</div>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>We Built a Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Noto+Sans+Devanagari:wght@600&family=Noto+Sans+Kannada:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1920px; height: 1080px;
+    background: #000;
+    font-family: 'Space Grotesk', sans-serif;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+  }
+
+  .preamble {
+    font-size: 44px;
+    font-weight: 400;
+    color: rgba(255,255,255,0.7);
+    opacity: 0;
+    animation: fadeIn 1s ease-out 0.5s forwards;
+  }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  .main-word {
+    position: relative;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .word {
+    position: absolute;
+    font-size: 96px;
+    font-weight: 700;
+    opacity: 0;
+  }
+
+  .word-en {
+    color: #14b8a6;
+    animation: wordCycle 8s ease-in-out 2.5s forwards;
+  }
+  .word-hi {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    color: #f97316;
+    animation: wordCycle2 8s ease-in-out 2.5s forwards;
+  }
+  .word-kn {
+    font-family: 'Noto Sans Kannada', sans-serif;
+    color: #818cf8;
+    animation: wordCycle3 8s ease-in-out 2.5s forwards;
+  }
+
+  @keyframes wordCycle {
+    0% { opacity: 0; transform: translateY(20px); }
+    8% { opacity: 1; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(0); }
+    38% { opacity: 0; transform: translateY(-20px); }
+    100% { opacity: 0; }
+  }
+  @keyframes wordCycle2 {
+    0%, 33% { opacity: 0; transform: translateY(20px); }
+    41% { opacity: 1; transform: translateY(0); }
+    63% { opacity: 1; transform: translateY(0); }
+    71% { opacity: 0; transform: translateY(-20px); }
+    100% { opacity: 0; }
+  }
+  @keyframes wordCycle3 {
+    0%, 66% { opacity: 0; transform: translateY(20px); }
+    74% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .all-three {
+    display: flex;
+    gap: 64px;
+    opacity: 0;
+    animation: allIn 1s ease-out 11s forwards;
+    margin-top: 32px;
+  }
+  @keyframes allIn { to { opacity: 1; } }
+
+  .all-three span {
+    font-size: 48px;
+    font-weight: 600;
+  }
+  .all-three .en { color: #14b8a6; font-family: 'Space Grotesk', sans-serif; }
+  .all-three .hi { color: #f97316; font-family: 'Noto Sans Devanagari', sans-serif; }
+  .all-three .kn { color: #818cf8; font-family: 'Noto Sans Kannada', sans-serif; }
+
+  .divider {
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    opacity: 0;
+    animation: fadeIn 0.8s ease-out 12s forwards;
+  }
+
+  .logo {
+    opacity: 0;
+    animation: fadeIn 1s ease-out 12.5s forwards;
+    display: flex; align-items: baseline; gap: 4px;
+    margin-top: 16px;
+  }
+  .logo .s { font-size: 56px; font-weight: 700; color: #14b8a6; }
+  .logo .c { font-size: 56px; font-weight: 700; color: #f97316; }
+  .logo .a { font-size: 56px; font-weight: 700; color: rgba(255,255,255,0.9); }
+
+  .team {
+    font-family: 'Inter', 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 0.8s ease-out 13.5s forwards;
+    margin-top: 24px;
+  }
+</style>
+</head>
+<body>
+  <div class="preamble">We didn't build a lender. We built a</div>
+
+  <div class="main-word">
+    <div class="word word-en">translator</div>
+    <div class="word word-hi">अनुवादक</div>
+    <div class="word word-kn">ಅನುವಾದಕ</div>
+  </div>
+
+  <div class="all-three">
+    <span class="en">translator</span>
+    <span class="hi">अनुवादक</span>
+    <span class="kn">ಅನುವಾದಕ</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="logo">
+    <span class="s">Saral</span><span class="c">credit</span><span class="a">AI</span>
+  </div>
+
+  <div class="team">Team BharatStack · Tech4Bharat 2026</div>
+</body>
+</html>

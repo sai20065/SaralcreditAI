@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1920px; height: 1080px;
+    background: #0a0e1a;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    padding: 60px 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 32px;
+  }
+
+  .section-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px; font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .col { display: flex; flex-direction: column; gap: 20px; }
+
+  .metric-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 24px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: cardIn 0.4s ease-out forwards;
+  }
+  @keyframes cardIn { to { opacity: 1; transform: translateY(0); } }
+
+  .metric-label {
+    font-size: 14px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .metric-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 36px; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .metric-ci {
+    font-size: 14px;
+    color: rgba(255,255,255,0.35);
+  }
+  .metric-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+  .status-verified { background: rgba(34,197,94,0.15); color: #22c55e; }
+  .status-indicative { background: rgba(251,191,36,0.15); color: #fbbf24; }
+
+  .sparkline {
+    height: 40px;
+    margin: 12px 0 4px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .spark-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    min-width: 4px;
+    animation: barGrow 0.6s ease-out forwards;
+    transform-origin: bottom;
+    transform: scaleY(0);
+  }
+  @keyframes barGrow { to { transform: scaleY(1); } }
+
+  .col:nth-child(1) .section-title { color: #14b8a6; }
+  .col:nth-child(2) .section-title { color: #f97316; }
+  .col:nth-child(3) .section-title { color: #818cf8; }
+
+  .rec-card {
+    background: rgba(20,184,166,0.05);
+    border: 1px solid rgba(20,184,166,0.15);
+    border-radius: 12px;
+    padding: 16px 20px;
+    opacity: 0;
+    animation: cardIn 0.4s ease-out forwards;
+  }
+  .rec-title {
+    font-size: 15px; font-weight: 600; color: #14b8a6;
+    margin-bottom: 6px;
+  }
+  .rec-reason {
+    font-size: 13px; color: rgba(255,255,255,0.45); line-height: 1.5;
+  }
+  .rec-gain {
+    font-size: 13px; color: #22c55e;
+    margin-top: 6px; font-weight: 600;
+  }
+
+  .benford-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.2);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 14px; font-weight: 600;
+    color: #22c55e;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <!-- Column 1: Behaviour Signals -->
+  <div class="col">
+    <div class="section-title">Behaviour Signals</div>
+
+    <div class="metric-card" style="animation-delay: 0.2s">
+      <div class="metric-label">Customer Concentration (HHI)</div>
+      <div class="metric-value" style="color: #fbbf24;">0.31</div>
+      <div class="metric-ci">Top-1 share: 42% (95% CI: 35–49%)</div>
+      <div class="metric-status status-verified">verified</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 0.5s">
+      <div class="metric-label">Repeat Customer Share</div>
+      <div class="metric-value" style="color: #14b8a6;">68%</div>
+      <div class="metric-ci">β posterior: α=17, β=8 → 95% CI: 55–80%</div>
+      <div class="metric-status status-verified">verified</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 0.8s">
+      <div class="metric-label">Books Integrity</div>
+      <div class="benford-badge">✓ Benford OK (p = 0.42)</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 1.1s">
+      <div class="metric-label">Structural Break</div>
+      <div class="metric-value" style="color: #ef4444; font-size: 24px;">Margin shifted at Aug 2026</div>
+      <div class="metric-ci">Before: ₹18,400/mo → After: ₹12,100/mo (p=0.03)</div>
+      <div class="metric-status status-verified">verified</div>
+    </div>
+  </div>
+
+  <!-- Column 2: Monthly Trends -->
+  <div class="col">
+    <div class="section-title">Financial Health</div>
+
+    <div class="metric-card" style="animation-delay: 0.4s">
+      <div class="metric-label">Monthly Margin</div>
+      <div class="sparkline">
+        <div class="spark-bar" style="height:60%;background:#14b8a6;animation-delay:0.6s"></div>
+        <div class="spark-bar" style="height:55%;background:#14b8a6;animation-delay:0.65s"></div>
+        <div class="spark-bar" style="height:70%;background:#14b8a6;animation-delay:0.7s"></div>
+        <div class="spark-bar" style="height:65%;background:#14b8a6;animation-delay:0.75s"></div>
+        <div class="spark-bar" style="height:50%;background:#14b8a6;animation-delay:0.8s"></div>
+        <div class="spark-bar" style="height:45%;background:#fbbf24;animation-delay:0.85s"></div>
+        <div class="spark-bar" style="height:38%;background:#fbbf24;animation-delay:0.9s"></div>
+        <div class="spark-bar" style="height:42%;background:#fbbf24;animation-delay:0.95s"></div>
+        <div class="spark-bar" style="height:35%;background:#ef4444;animation-delay:1.0s"></div>
+        <div class="spark-bar" style="height:30%;background:#ef4444;animation-delay:1.05s"></div>
+        <div class="spark-bar" style="height:40%;background:#fbbf24;animation-delay:1.1s"></div>
+        <div class="spark-bar" style="height:48%;background:#14b8a6;animation-delay:1.15s"></div>
+      </div>
+      <div class="metric-ci">Bootstrap CI: ₹11,200–₹19,800 / month</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 0.7s">
+      <div class="metric-label">Credit Band</div>
+      <div class="metric-value" style="color: #fbbf24;">Fair</div>
+      <div class="metric-ci">calibrated = False · consent required</div>
+      <div class="metric-status status-indicative">indicative</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 1.0s">
+      <div class="metric-label">Readiness Score</div>
+      <div class="metric-value" style="color: #14b8a6;">62<span style="font-size:20px;color:rgba(255,255,255,0.4)">/100</span></div>
+      <div class="metric-ci">Top action: upload Udyam certificate (+12 pts)</div>
+    </div>
+
+    <div class="metric-card" style="animation-delay: 1.3s">
+      <div class="metric-label">Shannon Entropy (Customer Mix)</div>
+      <div class="metric-value" style="color: #818cf8;">2.1 <span style="font-size:18px;color:rgba(255,255,255,0.35)">bits</span></div>
+      <div class="metric-ci">Perfectly diverse 10-customer mix = 3.3 bits</div>
+    </div>
+  </div>
+
+  <!-- Column 3: Recommendations -->
+  <div class="col">
+    <div class="section-title">Recommendations</div>
+
+    <div class="rec-card" style="animation-delay: 0.6s">
+      <div class="rec-title">⚠ Diversify customer base</div>
+      <div class="rec-reason">Top-1 customer is 42% of revenue. Banks check buyer concentration.</div>
+      <div class="rec-gain">Signal: behaviour.customer_concentration</div>
+    </div>
+
+    <div class="rec-card" style="animation-delay: 0.9s">
+      <div class="rec-title">↑ Upload Udyam certificate</div>
+      <div class="rec-reason">Readiness score jumps from 62 to 74.</div>
+      <div class="rec-gain">+12 points</div>
+    </div>
+
+    <div class="rec-card" style="animation-delay: 1.2s">
+      <div class="rec-title">✓ Run scheme check</div>
+      <div class="rec-reason">Sector: tailoring, State: Karnataka. 3 schemes may apply.</div>
+      <div class="rec-gain">Signal: profile.scheme_interests is empty</div>
+    </div>
+
+    <div class="rec-card" style="animation-delay: 1.5s">
+      <div class="rec-title">🏦 Bank file is ready</div>
+      <div class="rec-reason">Credit: fair, Readiness: getting there, 1 scheme interest.</div>
+      <div class="rec-gain">Generate dossier →</div>
+    </div>
+  </div>
+</body>
+</html>
