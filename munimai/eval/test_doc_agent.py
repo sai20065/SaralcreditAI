@@ -79,7 +79,9 @@ def audit_file(tmp_path, monkeypatch):
 
 
 def audit_lines(p: Path) -> list[dict]:
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
+    """The document events only; the security check logs its own security_* lines to the same file."""
+    rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()] if p.exists() else []
+    return [r for r in rows if not str(r.get("event", "")).startswith("security_")]
 
 
 class StubLLM:
@@ -272,8 +274,11 @@ def test_a_stored_document_in_another_format_keeps_every_figure(conn):
     g = a.generate(bid, "monthly_report", CTX, "json")
     again = a.render_stored(bid, g.doc_id, "json")
     # identical content, nothing recomputed (JSONB does not keep key order, so compare parsed JSON, not bytes)
-    assert json.loads(again.data) == json.loads(g.data)
-    original = Doc.from_dict(json.loads(g.data))
+    # (every file issued gets its own passport, so only the `verification` block differs, and its document code must)
+    first, second = json.loads(g.data), json.loads(again.data)
+    assert first["verification"]["document_code"] != second["verification"]["document_code"]
+    assert {k: v for k, v in second.items() if k != "verification"} == {k: v for k, v in first.items() if k != "verification"}
+    original = Doc.from_dict({k: v for k, v in first.items() if k != "verification"})
     assert fig_texts(stored_doc(conn, bid, g.doc_id)) == fig_texts(original)
     for fmt in ("pdf", "docx", "xlsx"):
         other = a.render_stored(bid, g.doc_id, fmt)
@@ -400,7 +405,12 @@ class FakeAgent:
 
     def build(self, bid, *args, **kw):
         FakeAgent.built.append((type(self).__name__, bid, args))
-        return b"%PDF-1.4 fake delegated pdf"
+        import pymupdf
+        d = pymupdf.open()
+        d.new_page().insert_text((72, 72), "delegated document")
+        out = d.tobytes()
+        d.close()
+        return out
 
 
 class FakeDossier(FakeAgent): pass

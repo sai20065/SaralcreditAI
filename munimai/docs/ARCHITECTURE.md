@@ -13,6 +13,7 @@ Facts here are drawn from the code and from [system_flowchart.html](system_flowc
 | Router | Keyword and regex intent classifier. No model. | `backend/router.py` |
 | Agents | Local LLM-calling, deterministic, and Lyzr-hosted agents. | `backend/agents/` ([AGENTS.md](AGENTS.md)) |
 | Verifier gate | Citation, rule version, consent, no-filing, number grounding, faithfulness. | `backend/agents/verifier.py`, `backend/agents/faithfulness.py` |
+| Document passport | Security check on every generated file (identity numbers, secrets, internal details, other businesses' identifiers, active content), then a QR code and code stamped on it and recorded; a failed check blocks delivery. | `backend/docgen/security.py`, `backend/docgen/passport.py` |
 | Outputs | Text, spoken clips, PDF or PNG answers, sealed bank file, loan application draft, share link for a bank | `backend/proof.py`, `backend/bank_view.py`, `backend/export.py`, `backend/reports/` |
 | Data | Postgres with pgvector; trace files; uploaded originals | [SCHEMA.md](SCHEMA.md) |
 | Autonomy | Month-close coordinator, approval and filing gate (sandbox), optional timer | `backend/agents/coordinator.py`, `backend/filing/`, `backend/autonomy/scheduler.py` |
@@ -40,7 +41,7 @@ flowchart LR
     VF["Verifier gate"]
     subgraph OUT["Outputs"]
         TXT["Reply text and voice"]
-        PDF["Sealed PDFs"]
+        PDF["Sealed PDFs with QR and security check"]
         BL["Bank link"]
     end
     subgraph DATA["Data"]

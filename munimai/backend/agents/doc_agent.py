@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import os
 import re
 import time
 import unicodedata
@@ -32,7 +33,7 @@ from typing import Any, Callable, Optional
 
 import psycopg
 
-from ..docgen import render, store, validate
+from ..docgen import passport, render, store, validate
 from ..docgen.ir import Doc, FigureRow, Note, Para
 from ..docgen.plan import FMT_NAMES, LANG_NAMES, SECTION_ORDER, Clarify, DocRequest, describe, plan as _plan
 from ..docgen.sections import SECTIONS, Ctx, build_section
@@ -78,6 +79,7 @@ class GeneratedDoc:
     metrics: dict = field(default_factory=dict)
     status: str = "draft"
     echo: str = ""
+    security: dict = field(default_factory=dict)      # the passport: code, verify path, security check results
 
 
 # ------------------------------------------------------------------------- small helpers
@@ -191,18 +193,30 @@ class DocAgent:
         doc.summary = summary
         validate.check(doc, keys)
         validate.score(doc, keys)
+        if os.environ.get("LYZR_REVIEW") == "1":        # warnings only: the reviewer can add notes, never approve or change a figure
+            from . import lyzr_reviewer
+            doc.metrics["reviewer"] = lyzr_reviewer.review(self.conn, business_id, doc)
         tr = self._translate(doc, lang)
         doc.metrics.update({"summary_by": how, "summary_fallback": why, "section_ms": ms, "language": lang, **tr})
         review = validate.review_required(doc)
 
         data, mime, _ext = render.render(doc, fmt)
+        if fmt == "pdf" and context.get("enhance"):
+            from ..docgen import infographic            # charts drawn from computed data; added before the security check and QR
+            data = infographic.enhance(data, doc, self.conn, business_id, llm=self.llm)
+            doc.metrics["enhanced"] = True
         name = render.filename(doc, fmt)
         model_used = _model_name(self.summary_llm) if how == "model" else "none"
-        duration = int((time.perf_counter() - t0) * 1000)
         flags = _flag_dicts(doc)
-        sha = hashlib.sha256(data).hexdigest()
-        doc_id = store.save(self.conn, business_id, kind, fmt, doc.context, _json_safe(doc.to_dict()), sha, flags,
+        body = _json_safe(doc.to_dict())
+        # the security check and the QR: nothing leaves without them (raises SecurityError, and nothing is stored, on a hard failure)
+        pp = passport.issue(self.conn, business_id, data, fmt, kind, title=skill.title, flags=flags,
+                            content_sha256=hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest())
+        data, sha = pp.data, pp.file_sha256
+        duration = int((time.perf_counter() - t0) * 1000)
+        doc_id = store.save(self.conn, business_id, kind, fmt, doc.context, body, sha, flags,
                             _json_safe(doc.metrics), model_used, duration)
+        passport.link(self.conn, pp.token, doc_id)
         statuses = {s.key: s.status for s in doc.sections}
         store.audit_log({"event": "generate", "doc_id": doc_id, "business_id": business_id, "kind": kind, "fmt": fmt,
                          "sha256": sha, "context_keys": list(doc.context), "flag_codes": [f["code"] for f in flags],
@@ -214,7 +228,7 @@ class DocAgent:
                        latency_ms=duration)
         return GeneratedDoc(doc_id, kind, fmt, data, mime, name, flags, review, _json_safe(doc.metrics), "draft",
                             describe(skill.title, doc.context, fmt, [k for k in keys if k != "assumptions"] if kind == "custom" else None,
-                                     verb="Prepared"))
+                                     verb="Prepared"), pp.info())
 
     # -------------------------------------------------------------- re-render, review, feedback
     def render_stored(self, business_id: int, doc_id: int, fmt: str) -> GeneratedDoc:
@@ -235,14 +249,16 @@ class DocAgent:
                              "turned into another format. Generate it again as a PDF.")
         doc = Doc.from_dict(row["ir"])
         data, mime, _ext = render.render(doc, fmt)
-        sha = hashlib.sha256(data).hexdigest()
+        pp = passport.issue(self.conn, business_id, data, fmt, row["kind"], title=skill.title if skill else row["kind"], flags=row["flags"],
+                            content_sha256=hashlib.sha256(json.dumps(_json_safe(row["ir"]), sort_keys=True).encode()).hexdigest(), doc_id=doc_id)
+        data, sha = pp.data, pp.file_sha256
         store.audit_log({"event": "rerender", "doc_id": doc_id, "business_id": business_id, "kind": row["kind"], "fmt": fmt,
                          "sha256": sha, "context_keys": list(row["context"]), "flag_codes": [f["code"] for f in row["flags"]],
                          "section_statuses": {s.key: s.status for s in doc.sections}, "metrics": row["metrics"],
                          "model_used": row["model_used"], "duration_ms": 0, "review_required": validate.review_required(doc)})
         echo = describe(skill.title if skill else row["kind"], row["context"], fmt, None, verb="Prepared")
         return GeneratedDoc(doc_id, row["kind"], fmt, data, mime, render.filename(doc, fmt), row["flags"],
-                            validate.review_required(doc), row["metrics"], row["status"], echo)
+                            validate.review_required(doc), row["metrics"], row["status"], echo, pp.info())
 
     def review(self, business_id: int, doc_id: int) -> dict:
         d = store.mark_reviewed(self.conn, business_id, doc_id)
@@ -383,7 +399,8 @@ class DocAgent:
             raise ValueError(f"unknown delegate {skill.delegate!r}")
         stub = Doc(kind=skill.kind, title=skill.title, business_name="", generated_on=date.today().isoformat())
         name = render.filename(stub, "pdf")
-        sha = hashlib.sha256(pdf).hexdigest()
+        pp = passport.issue(self.conn, business_id, pdf, "pdf", skill.kind, title=skill.title, applicable=False)
+        pdf, sha = pp.data, pp.file_sha256
         duration = int((time.perf_counter() - t0) * 1000)
         metrics = {"delegate": skill.delegate, "bytes": len(pdf), "summary_by": "delegate", "fallbacks": len(fallbacks)}
         saved_ctx = {k: v for k, v in context.items() if v not in (None, "")}
@@ -393,10 +410,11 @@ class DocAgent:
                          "sha256": sha, "context_keys": list(saved_ctx), "flag_codes": [], "section_statuses": {},
                          "metrics": metrics, "model_used": "delegate:" + skill.delegate, "duration_ms": duration,
                          "review_required": True})
+        passport.link(self.conn, pp.token, doc_id)
         if trace:
             trace.emit("doc_agent", "agent_end", {"doc_id": doc_id, "kind": skill.kind, "delegate": skill.delegate}, latency_ms=duration)
         return GeneratedDoc(doc_id, skill.kind, "pdf", pdf, "application/pdf", name, [], True, metrics, "draft",
-                            describe(skill.title, saved_ctx, "pdf", None, verb="Prepared"))
+                            describe(skill.title, saved_ctx, "pdf", None, verb="Prepared"), pp.info())
 
     @staticmethod
     def _int(ctx: dict, key: str, default: Optional[int] = None) -> int:

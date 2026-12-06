@@ -1,6 +1,6 @@
 # Database schema
 
-PostgreSQL with the `vector` (pgvector) extension. 31 tables, defined in seven places (the count comes from `information_schema.tables`, schema `public`):
+PostgreSQL with the `vector` (pgvector) extension. 32 tables, defined in eight places (the count comes from `information_schema.tables`, schema `public`):
 
 | Source | Tables | How it is applied |
 |---|---|---|
@@ -10,6 +10,7 @@ PostgreSQL with the `vector` (pgvector) extension. 31 tables, defined in seven p
 | `backend/agents/journey.py` `ensure()` | 3 | Called by `schema_ext.ensure()`. |
 | `backend/docgen/store.py` `ensure()` | 1 | Called by `schema_ext.ensure()`. |
 | `backend/bank_view.py` `ensure()` | 2 | Called by `schema_ext.ensure()`. |
+| `backend/docgen/passport.py` `ensure()` | 1 | Called by `schema_ext.ensure()`; also called lazily by `passport.issue()`. |
 | `backend/docstore.py` `ensure_table()` | 1 | Called by the gateway at start, before `schema_ext.ensure()`. |
 
 `schema_ext.ensure()` also alters existing tables: it adds `businesses.attrs`, `ledger_entries.invoice_no`, `counterparty_gstin`, `external_ref`, `market_facts.value_high` and `insights.notes`, and (through `agents/receivables.py` `ensure()`) `ledger_entries.payment_status`, `due_date` and `settled_on`, and widens two CHECK constraints (`consents.granted_via` gains `web_click`; `ledger_entries.source` gains `tally` and `csv`). The tables below show the resulting columns.
@@ -224,6 +225,7 @@ Index `trace_lookup_idx (trace_id, seq)`. Writer: `backend/trace.py`, which also
 | `application_progress` | `business_id` FK CASCADE, `stage` CHECK (`submitted`, `acknowledged`, `queried`, `sanctioned`, `disbursed`), `reported_on` DATE, `note`, `created_at`; PK `(business_id, stage)`. Only what the owner reports; nothing is inferred from a bank. | `agents/journey.report`, `undo` | `journey.tracker` |
 | `generated_documents` | `id`, `business_id` FK CASCADE, `kind`, `fmt`, `context` JSONB, `ir` JSONB (the typed document; NULL for documents built by the dossier, application or DPR agents), `sha256`, `status` CHECK (`draft`, `reviewed`; only `mark_reviewed` sets `reviewed`), `flags` JSONB, `metrics` JSONB, `model_used`, `duration_ms`, `rating` 1 to 5, `feedback`, `created_at`, `reviewed_at`; index `generated_documents_business_idx` | `docgen/store.save`, `record_feedback`, `mark_reviewed` | `docgen/store.get`, `list_for`, `agents/doc_agent.render_stored`, `docgen/learn.py` |
 | `documents` | `id`, `business_id` FK CASCADE, `filename`, `path`, `kind`, `text` (masked), `summary`, `facts` JSONB, `include_in_bank_file` BOOLEAN, `created_at`; index `documents_business_idx` | `backend/docstore.py` | docstore, dossier, journey, `bank_view.py`, `proof.py` |
+| `document_seals` | `token` PK (20 hex characters, 80 random bits), `business_id` FK CASCADE, `doc_id` (the `generated_documents` row, set after it is stored; no FK because delegated and export files have none), `kind`, `title`, `fmt` (`pdf`, `docx`, `xlsx`, `json`, `png`), `content_sha256`, `file_sha256` (of the stamped file as delivered), `checks` JSONB (the security check result), `issued_at`, `revoked_at`; index `document_seals_doc_idx (business_id, doc_id)`. One row per file issued, so the same document in two formats has two tokens | `backend/docgen/passport.issue`, `link`, `revoke` | `passport.verify`, `file_matches`, `GET /verify/d/{token}` |
 | `bank_links` | `id`, `token` UNIQUE, `business_id` FK CASCADE, `seal_token`, `report` JSONB, `pdf` BYTEA, `created_at`, `expires_at`, `revoked_at` | `backend/bank_view.py` | `bank_view.py` |
 | `bank_link_visits` | `id`, `link_id` FK CASCADE, `visited_at`, `what` (`page` or `pdf`), `ip`, `agent` | `bank_view.open_link` | `bank_view.list_links` |
 

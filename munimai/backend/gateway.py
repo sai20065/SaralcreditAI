@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Optional
 
 import psycopg
-from fastapi import FastAPI, Header, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, StreamingResponse
 
 from .agents.ledger import LedgerAgent
@@ -139,6 +139,17 @@ def _stash(data: bytes, name: str, mime: str) -> str:
     while len(_FILES) > 40:
         _FILES.pop(next(iter(_FILES)))
     return tok
+
+
+def _issue(conn: psycopg.Connection, bid: int, data: bytes, fmt: str, kind: str, title: str, extra_text: str = "") -> tuple[bytes, dict]:
+    """The security check and the QR for a document that is not built by the DocAgent (bank file, application, project report, answer
+    export, reports). Returns the stamped file and its passport. A failed check raises HTTP 422 and nothing is delivered."""
+    from .docgen import passport as _passport
+    try:
+        pp = _passport.issue(conn, bid, data, fmt, kind, title=title, applicable=False, extra_text=extra_text)
+    except _passport.SecurityError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return pp.data, pp.info()
 
 
 def _get_or_create_business(conn: psycopg.Connection, wa_number: str) -> int:
@@ -807,11 +818,15 @@ def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trac
     if intent == "dossier":
         yield _sse("stage", {"id": "dossier", "label": "Preparing your bank file"})
         pdf = _proof.seal_pdf(conn, bid, DossierAgent(conn, _llm).build(bid, trace=trace), "bank_file")
+        try:
+            pdf, _pp = _issue(conn, bid, pdf, "pdf", "bank_file", "Bank file")
+        except HTTPException as exc:
+            return str(exc.detail)
         tok = _stash(pdf, "SaralcreditAI-bank-file.pdf", "application/pdf")
         msg = ("Your bank file is ready and its books are sealed: the bank can scan the QR code on page 1 to check that "
                "the file matches your books. It has your books, GST summary, the proofs on file and what is still "
                "missing. Please review it before you share it. Tick the documents you want attached in the Documents list.")
-        file_ev = {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid)}
+        file_ev = {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid), "passport": _pp}
     elif intent in ("fit", "readiness"):
         yield _sse("stage", {"id": intent, "label": "Checking the scheme conditions" if intent == "fit" else "Reading your books"})
         msg, data, act = (_fit_answer(conn, bid) if intent == "fit" else _readiness_answer(conn, bid, trace))
@@ -848,7 +863,12 @@ def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trac
             fn = _export.reply_png if png else _export.reply_pdf
             data = fn(last["q"], last["reply"], last["reply_en"], last["lang"])
             name = "SaralcreditAI-answer." + ("png" if png else "pdf")
-            file_ev = {"url": f"/sim/file/{_stash(data, name, 'image/png' if png else 'application/pdf')}", "name": name}
+            try:
+                data, _pp = _issue(conn, bid, data, "png" if png else "pdf", "answer", "Saved answer",
+                                   "\n".join(str(last.get(k) or "") for k in ("q", "reply", "reply_en")))
+                file_ev = {"url": f"/sim/file/{_stash(data, name, 'image/png' if png else 'application/pdf')}", "name": name, "passport": _pp}
+            except HTTPException as exc:
+                msg = str(exc.detail)
             msg = "Here is your answer " + ("as an image." if png else "as a PDF.")
     try:
         text = localize_reply(_bhashini, msg, lang)
@@ -993,8 +1013,9 @@ def sim_dossier(x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
         pdf = _proof.seal_pdf(conn, bid, DossierAgent(conn, _llm).build(bid, trace=trace), "bank_file")
+        pdf, pp = _issue(conn, bid, pdf, "pdf", "bank_file", "Bank file")
         return {"url": f"/sim/file/{_stash(pdf, 'SaralcreditAI-bank-file.pdf', 'application/pdf')}",
-                "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid)}
+                "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid), "passport": pp}
     finally:
         conn.close()
 
@@ -1019,8 +1040,9 @@ def sim_application(body: dict, x_munim_id: Optional[str] = Header(None)) -> dic
         trace = Trace(business_id=bid); trace.attach_db(conn)
         pdf = _proof.seal_pdf(conn, bid, ApplicationAgent(conn, _llm, tr).build(bid, req, trace=trace), "application")
         name = "SaralcreditAI-loan-application.pdf"
+        pdf, pp = _issue(conn, bid, pdf, "pdf", "loan_application", "Loan application")
         return {"url": f"/sim/file/{_stash(pdf, name, 'application/pdf')}", "name": name,
-                "verify": _latest_verify(conn, bid)}
+                "verify": _latest_verify(conn, bid), "passport": pp}
     finally:
         conn.close()
 
@@ -1057,8 +1079,9 @@ def sim_dpr(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         agent = DprAgent(conn, _llm, tr)
         pdf = agent.build(bid, req, trace=trace)
         name = "SaralcreditAI-project-report.pdf"
+        pdf, pp = _issue(conn, bid, pdf, "pdf", "dpr", "Detailed project report")
         return {"url": f"/sim/file/{_stash(pdf, name, 'application/pdf')}", "name": name,
-                "still_needed": agent.missing(bid, req), "draft": True}
+                "still_needed": agent.missing(bid, req), "draft": True, "passport": pp}
     finally:
         conn.close()
 
@@ -1072,7 +1095,7 @@ def _doc_agent(conn: psycopg.Connection, bid: Optional[int] = None) -> _DocAgent
 def _doc_payload(g: _GeneratedDoc) -> dict:
     return {"url": f"/sim/file/{_stash(g.data, g.filename, g.mime)}", "name": g.filename, "doc_id": g.doc_id, "kind": g.kind,
             "fmt": g.fmt, "status": g.status, "review_required": g.review_required, "flags": g.flags,
-            "metrics": g.metrics, "echo": g.echo}
+            "metrics": g.metrics, "echo": g.echo, "passport": g.security}
 
 
 def _doc_generate(conn: psycopg.Connection, bid: int, body: dict, trace: Trace) -> dict:
@@ -1165,6 +1188,20 @@ def sim_docgen_feedback(doc_id: int, body: dict, x_munim_id: Optional[str] = Hea
         conn.close()
 
 
+@app.post("/sim/docgen/{doc_id}/revoke")
+def sim_docgen_revoke(doc_id: int, x_munim_id: Optional[str] = Header(None)) -> dict:
+    """The owner withdraws a document: every file issued for it now verifies as withdrawn."""
+    from .docgen import passport as _passport
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        if _docgen_store.get(conn, bid, doc_id) is None:
+            return {"error": "no such document for this business"}
+        return {"ok": True, "withdrawn_files": _passport.revoke(conn, bid, doc_id)}
+    finally:
+        conn.close()
+
+
 @app.get("/sim/receivables")
 def sim_receivables(x_munim_id: Optional[str] = Header(None)) -> dict:
     conn = _get_conn()
@@ -1215,13 +1252,19 @@ def sim_compliance_check(x_munim_id: Optional[str] = Header(None)) -> dict:
 
 
 @app.post("/sim/export")
-def sim_export(body: dict) -> dict:
+def sim_export(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
     fmt = "png" if body.get("fmt") == "png" else "pdf"
     fn = _export.reply_png if fmt == "png" else _export.reply_pdf
-    data = fn(str(body.get("question", ""))[:600], str(body.get("reply", ""))[:6000],
-              str(body.get("reply_en", ""))[:6000], str(body.get("language", "en")))
+    q, r, ren = str(body.get("question", ""))[:600], str(body.get("reply", ""))[:6000], str(body.get("reply_en", ""))[:6000]
+    data = fn(q, r, ren, str(body.get("language", "en")))
     name = f"SaralcreditAI-answer.{fmt}"
-    return {"url": f"/sim/file/{_stash(data, name, 'image/png' if fmt == 'png' else 'application/pdf')}", "name": name}
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        data, pp = _issue(conn, bid, data, fmt, "answer", "Saved answer", "\n".join((q, r, ren)))
+    finally:
+        conn.close()
+    return {"url": f"/sim/file/{_stash(data, name, 'image/png' if fmt == 'png' else 'application/pdf')}", "name": name, "passport": pp}
 
 
 @app.get("/sim/fit")
@@ -1389,9 +1432,9 @@ def sim_report_intelligence(x_munim_id: Optional[str] = Header(None)):
     try:
         bid = _sim_business(conn, x_munim_id)
         trace = Trace(business_id=bid); trace.attach_db(conn)
-        pdf = _intel_report.build(conn, bid, trace=trace)
+        pdf, pp = _issue(conn, bid, _intel_report.build(conn, bid, trace=trace), "pdf", "intelligence_report", "Business intelligence report")
         tok = _stash(pdf, "SaralcreditAI-Intelligence-Report.pdf", "application/pdf")
-        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Intelligence-Report.pdf"}
+        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Intelligence-Report.pdf", "passport": pp}
     finally:
         conn.close()
 
@@ -1404,9 +1447,9 @@ def sim_report_dossier(x_munim_id: Optional[str] = Header(None)):
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
-        pdf = _dossier_report.build(conn, _llm, bid, trace=trace)
+        pdf, pp = _issue(conn, bid, _dossier_report.build(conn, _llm, bid, trace=trace), "pdf", "bank_dossier_pro", "Bank dossier")
         tok = _stash(pdf, "SaralcreditAI-Bank-Dossier-Pro.pdf", "application/pdf")
-        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Bank-Dossier-Pro.pdf"}
+        return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Bank-Dossier-Pro.pdf", "passport": pp}
     finally:
         conn.close()
 
@@ -1540,6 +1583,28 @@ def sim_consent_set(body: dict, x_munim_id: Optional[str] = Header(None)) -> dic
 
 
 from fastapi.responses import HTMLResponse
+
+
+@app.get("/verify/d/{token}")
+def verify_document_page(token: str) -> HTMLResponse:
+    """Where a document's QR code leads. Shows no document content; see backend/docgen/passport.py."""
+    from .docgen import passport as _passport
+    conn = _get_conn()
+    try:
+        return HTMLResponse(_passport.render_page(_passport.verify(conn, token), token), headers=_PRIVATE_PAGE)
+    finally:
+        conn.close()
+
+
+@app.post("/verify/d/{token}/check")
+async def verify_document_check(token: str, file: UploadFile = File(...)) -> HTMLResponse:
+    from .docgen import passport as _passport
+    data = await file.read(25_000_000)
+    conn = _get_conn()
+    try:
+        return HTMLResponse(_passport.render_page(_passport.verify(conn, token), token, _passport.file_matches(conn, token, data)), headers=_PRIVATE_PAGE)
+    finally:
+        conn.close()
 
 
 @app.get("/verify/{token}")

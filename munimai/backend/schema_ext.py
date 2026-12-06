@@ -42,6 +42,8 @@ def ensure(conn: psycopg.Connection) -> None:
     _bank_view.ensure(conn)
     from .docgen import store as _docgen_store
     _docgen_store.ensure(conn)
+    from .docgen import passport as _passport
+    _passport.ensure(conn)
     conn.commit()
 
 

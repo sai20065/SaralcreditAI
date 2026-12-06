@@ -39,7 +39,7 @@ Empty text and no audio returns `{"error": "empty"}`. Otherwise the response is 
 | `reply` | `{text, text_en, language}` | The answer, in the owner's language and in English. |
 | `card` | `{kind, data}` | Structured result. `kind` is `fit`, `readiness` or `document` (for `document`, `data` is the same object as `POST /sim/docgen` returns, so the screen can show the review list). |
 | `action` | `{name}` | A UI hint: `open_fit`, `ask_consent`, `open_application`, `open_dpr`. |
-| `file` | `{url, name, verify?}` | A PDF or image is ready at `url` (`/sim/file/{token}`). `verify` is the seal page path for bank files. |
+| `file` | `{url, name, verify?, passport?}` | A PDF or image is ready at `url` (`/sim/file/{token}`). `verify` is the seal page path for bank files. `passport` is the document passport object (below). |
 | `clip` | `{i, b64}` | One spoken audio clip (base64), in order. |
 | `done` | `{}` | Stream complete. |
 | `fail` | `{message, detail?}` | The turn could not complete. |
@@ -144,6 +144,8 @@ Close view (`_close_view`): `{task, findings, snapshot, entries, approval_id, re
 
 `verify` is `/verify/{seal_token}` for the latest seal of this business, or `null`.
 
+**Document passport.** Every file this section and `/sim/docgen` return has been through the security check and carries a QR code and a document code. The response gains `passport`: `{token, code, url, path, security: {passed, checks: [{code, label, passed, hard, detail}]}, summary}`. `path` is `/verify/d/{token}`. If a hard check fails, nothing is delivered: these endpoints answer HTTP 422 with `{detail}` naming the checks (never the text that failed), and `/sim/docgen` answers `{error}`. See [DOC_AGENT.md](DOC_AGENT.md) section 11.
+
 ### Document maker
 
 Any document a person asks for, built from their own records and checked in code. Design, document kinds and review rules: [DOC_AGENT.md](DOC_AGENT.md). A document is always a **draft**; only the owner's action changes it to `reviewed`. A request for a document that belongs to another business returns the same `{error}` as one that does not exist.
@@ -151,10 +153,11 @@ Any document a person asks for, built from their own records and checked in code
 | Method | Path | Purpose | Request | Response |
 |---|---|---|---|---|
 | GET | `/sim/docgen/kinds` | The document kinds with their formats and the context each one reads. | none | `{kinds: [{kind, title, description, audience, formats, context_keys, ...}]}` |
-| POST | `/sim/docgen` | Make a document. Send `text` (planned in code from the words: kind, format, bank, month, language) or an explicit `kind`. An unclear request returns a question, never a guess. | JSON `{text?}` or `{kind, fmt?, context?, sections?}`; `language` (`en`, `hi`, `kn`) is a default the words can override | `{url, name, doc_id, kind, fmt, status, review_required, flags: [{code, message, section}], metrics, echo}`, or `{clarify: {message, options: [{kind, title}]}}`, or `{error}` (for example a format the kind does not offer) |
+| POST | `/sim/docgen` | Make a document. Send `text` (planned in code from the words: kind, format, bank, month, language) or an explicit `kind`. An unclear request returns a question, never a guess. | JSON `{text?}` or `{kind, fmt?, context?, sections?}`; `language` (`en`, `hi`, `kn`) is a default the words can override | `{url, name, doc_id, kind, fmt, status, review_required, flags: [{code, message, section}], metrics, echo, passport}`, or `{clarify: {message, options: [{kind, title}]}}`, or `{error}` (for example a format the kind does not offer) |
 | GET | `/sim/docgen/list` | This business's documents, newest first. | header | `{documents: [{id, kind, fmt, status, rating, created_at, flags_count}]}` |
 | POST | `/sim/docgen/{doc_id}/render` | The same stored document in another format, without rebuilding the facts. | JSON `{fmt}` | as `POST /sim/docgen` |
 | POST | `/sim/docgen/{doc_id}/review` | The owner marks the document reviewed. The only way `status` becomes `reviewed`. | none | `{ok: true, status: "reviewed"}` or `{error}` |
+| POST | `/sim/docgen/{doc_id}/revoke` | The owner withdraws a document: every file issued for it now verifies as withdrawn. | none | `{ok: true, withdrawn_files: n}` or `{error}` |
 | POST | `/sim/docgen/{doc_id}/feedback` | Rating 1 to 5 and an optional note (up to 1000 characters). | JSON `{rating, note?}` | `{ok: true}` or `{error}` |
 
 `flags[].code` is one of `missing_field`, `insufficient_data`, `arithmetic_mismatch`, `ungrounded_number`, `uncited_claim`, `no_consent`, `assumption_used`, `needs_owner_input`. The cross-owner feedback report (`backend/docgen/learn.py`) is deliberately not an endpoint.
@@ -175,10 +178,12 @@ Public side (no header; the token is the credential):
 |---|---|---|---|
 | GET | `/bank/{token}` | The bank officer's page: figures frozen at sealing, each labelled by source. Logs the visit (IP, user agent). | HTML; 404 HTML if expired, revoked or unknown |
 | GET | `/bank/{token}/file` | The sealed PDF, as an attachment. Logged. | `application/pdf`; 404 HTML as above |
+| GET | `/verify/d/{token}` | Where a document's QR code leads: issued by SaralcreditAI or not, when, for which business, owner review status, withdrawn or not, the security check, the file fingerprint. Shows no document content. | HTML; "Not recognised" page for an unknown code |
+| POST | `/verify/d/{token}/check` | Upload the file you were given; it must be byte-identical to the one issued. | `multipart/form-data` field `file`; HTML with the match result |
 | GET | `/verify/{token}` | Seal check page: chain recomputes, totals, whether live books changed since sealing. | HTML |
 | POST | `/verify/{token}/check` | Upload the PDF the officer received; it must be byte-identical to the issued file. | `multipart/form-data` field `file`; HTML with the match result |
 
-Bank pages send `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`.
+Bank pages and document verify pages send `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`.
 
 ## 10. Screen guide (browser extension)
 

@@ -22,6 +22,8 @@ AGENT_SKILLS = {
     "bank-note": ("honest-status", "protect-ids", "no-credit-decision"),
     "guide": ("cite-clauses", "honest-status", "protect-ids", "plain-language", "never-operate"),
     "doc-writer": ("honest-status", "protect-ids"),
+    "chart-picker": ("honest-status", "protect-ids"),
+    "doc-reviewer": ("cite-clauses", "honest-status", "protect-ids", "no-credit-decision"),
 }
 
 # Defined and tested, but NOT yet created in Lyzr: scripts/lyzr_sync_agents.py walks AGENT_SKILLS and needs a Lyzr agent id for each
@@ -68,6 +70,24 @@ ROLE_INSTRUCTIONS = {
         "sentence that uses a fact, cite it as [F3]. Copy each number exactly as written in its fact; never add, round, compare or "
         "work out a number. Cite only fact numbers you were given. If a section could not be completed, say so briefly, without "
         "numbers. Never state or imply an approval, a promise, a guarantee, a filing or a decision."
+    ),
+    "chart-picker": (
+        "You choose which charts go into a business document. You are given numbered chart opportunities, each with its section, "
+        "the chart types that fit its data, how many data points it has and why it may help. You never see the figures. Reply with "
+        "JSON only: {\"selections\": [{\"idx\": 0, \"chart_type\": \"...\", \"caption\": \"...\"}]}. Pick at most the number you are "
+        "told, at most one per opportunity, and for each the chart type that shows that kind of data most clearly (a trend needs a "
+        "line, a share of a whole a donut or bars, a target a bullet or gauge, a spread a box plot or histogram). Prefer variety "
+        "over five charts of one type. Use only an idx and a chart_type that appear in the list. A caption is one short plain "
+        "sentence naming what the chart shows and contains no number."
+    ),
+    "doc-reviewer": (
+        "You review a draft business document against official scheme clauses and report problems; you never approve it. You are "
+        "given the document's sections as text and a numbered list of clauses, each with a numeric id. Reply with JSON only: "
+        "{\"warnings\": [{\"section\": \"<section key>\", \"issue\": \"...\", \"clause_id\": 123, \"severity\": \"critical\" or "
+        "\"note\"}]}. Report only where the document says something a listed clause contradicts, overstates, or leaves out when the "
+        "clause makes it a condition. Every warning must cite the clause_id it rests on and a section key you were given. Quote "
+        "numbers only as they appear in the document or the clause. If you find nothing, reply {\"warnings\": []}. Never say the "
+        "document is correct, safe, approved or eligible, and never say what a bank will decide."
     ),
     "guide": (
         "A business owner is looking at a government, scheme or bank web page and asks about it. You get their "

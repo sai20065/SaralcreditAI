@@ -397,7 +397,9 @@ async function loadSystem(){
     if(f)f.onclick=async()=>{if(await confirmBox(t('memForgetT'),t('memForgetD'),t('memForget'))){await api('/sim/memory',{method:'DELETE',headers:H});toast(t('memCleared'));loadSystem();}};}catch{}
 }
 let curQ2='';
+const ppChip=pp=>pp&&pp.path?'<a class="chip ok" href="'+esc(pp.path)+'" target="_blank" rel="noopener" title="'+esc(pp.summary||'')+'"><i data-lucide="shield-check"></i>'+esc(t('dpOk'))+' · '+esc(pp.code||'')+'</a>':'';
 function addFile(f){add('them','<a class="chip" href="'+esc(f.url)+'" download="'+esc(f.name)+'"><i data-lucide="download"></i>'+esc(f.name)+'</a>'
+  +ppChip(f.passport)
   +(f.verify?' <a class="chip" href="'+esc(f.verify)+'" target="_blank" rel="noopener"><i data-lucide="shield-check"></i>Verify page</a>':''));}
 async function exportAnswer(fmt,q,d){
   try{const r=await post('/sim/export',{fmt,question:q,reply:d.text,reply_en:d.text_en||'',language:d.language});addFile(r);}
@@ -1057,6 +1059,7 @@ function docCardHTML(r,compact){
   const rev=r.status==='reviewed';
   let h=`<div class="rh"><h3 tabindex="-1">${esc(kindTitle(r.kind))}</h3><span class="chip ${rev?'ok':'warn'}">${esc(rev?t('gnReviewed'):t('gnDraft'))}</span></div>`;
   if(r.url)h+=`<div><a class="chip" href="${esc(r.url)}" download="${esc(r.name||'')}"><i data-lucide="download"></i>${esc(r.name||t('gnDone'))}</a></div>`;
+  if(r.passport&&r.passport.path)h+=`<div class="chips">${ppChip(r.passport)}</div><p class="note" style="margin:0">${esc(t('dpNote'))}</p>`;
   if(flags.length||(r.review_required&&!rev)){
     h+=`<h4 class="sub3" style="margin:4px 0">${esc(t('gnNeedsReview'))}</h4>`;
     h+=flags.length?`<ul class="flags">${flags.map(f=>`<li><i data-lucide="triangle-alert"></i><span>${esc(flagText(f))}${f.section?`<small>${esc(t('gnSection'))}: ${esc(/^[a-z0-9_]+$/.test(f.section)?humanize(f.section):f.section)}</small>`:''}${f.message?`<small>${esc(f.message)}</small>`:''}</span></li>`).join('')}</ul>`:`<p class="note">${esc(t('gnReviewReq'))}</p>`;

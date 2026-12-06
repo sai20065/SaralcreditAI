@@ -17,13 +17,13 @@ Run from `munimai/` with `python -m pytest` (not bare `pytest`). Some files impo
 
 ### Counts
 
-Counted with `python -m pytest eval --collect-only -q` on 2026-12-03:
+Counted with `python -m pytest eval --collect-only -q` on 2026-12-05:
 
 | Measure | Value |
 |---|---|
-| Test files | 54 |
-| Tests collected | 756 (747 without `test_ui_smoke.py`, which needs a running gateway) |
-| Verified pass count | 727 of 727 (everything except `test_ui_smoke.py`) on 2026-12-03, about 19 minutes, before the synthetic-data work; the 100 document, gateway, Lyzr-writer and synthetic-data tests were re-run after it and all passed. The whole suite has not been re-run since. |
+| Test files | 57 |
+| Tests collected | 845 (836 without `test_ui_smoke.py`, which needs a running gateway) |
+| Verified pass count | 727 of 727 (everything except `test_ui_smoke.py`) on 2026-12-03, before the synthetic-data work. After the document passport was added, on 2026-12-05, these were re-run and all passed: the 17 passport tests, the 322 tests in the 13 other document, report, gateway, project-report, innovations, synthetic-data and post-application files (`test_doc_agent`, `test_docgen_*`, `test_gateway_gap_agents`, `test_reports`, `test_lyzr_docwriter`, `test_dpr`, `test_innovations`, `test_synthetic_msmes`, `test_post_application`), and the 7 `test_bank_view` tests. `test_ui_smoke.py` was skipped (no gateway running). After the infographic enhancer and the Lyzr chart-picker and reviewer were added (also 2026-12-05), the 72 tests in `test_infographic.py` and `test_lyzr_review_charts.py` passed, and so did the document, report, passport and Lyzr skill files they touch (`test_doc_agent`, `test_document_passport`, `test_docgen_render`, `test_reports`, `test_lyzr_skills`, `test_lyzr_documentation`, `test_lyzr_docwriter`). The whole suite has not been re-run since the passport was added. |
 
 The full run is slow because many files use the remote Postgres and the knowledge base; files marked "none" in the Needs column run in seconds.
 
@@ -108,6 +108,8 @@ Counts are tests collected per file.
 | `test_post_application.py` | 11 | Postgres, KB | After-you-apply steps are owner-reported only, cite real clauses, promise no waiting time; undo works. |
 | `test_router_new_intents.py` | 42 | none | New intents (`dpr`, `document`, `receivables`, `compliance_check`) and invoice-financing phrasings reach the right place. |
 | `test_doc_agent.py` | 66 | Postgres | The DocAgent front door: kinds, context, delegation to existing builders, audit log. |
+| `test_document_passport.py` | 17 | Postgres | The security check and QR code on every generated file: the five hard checks and the note, stamping of PDF, Word, Excel, JSON and image, a blocked document leaves no record, withdrawal, and the `/verify/d/` routes. |
+| `test_infographic.py` | 50 | Postgres | Charts added to a PDF: all 40 chart types draw from sample data and no two share a drawer; only drawable types are offered; fixed-rule and model choice; an enhanced document keeps its content, passes the security check and keeps its QR page. |
 | `test_docgen_plan.py` | 59 | none | Free-text requests become a plan or a clarifying question, never a guess. |
 | `test_docgen_sections.py` | 27 | Postgres | Section builders: every figure carries its source. |
 | `test_docgen_validate.py` | 33 | none | The code-only checks and flag codes (`ungrounded_number`, `arithmetic_mismatch`, `no_consent` and the rest). |
@@ -115,6 +117,7 @@ Counts are tests collected per file.
 | `test_docgen_learn.py` | 7 | Postgres | The feedback report counts only; no owner text appears in it. |
 | `test_gateway_gap_agents.py` | 15 | Postgres | The endpoints and chat flow for the new agents and documents, including isolation between browsers and the progress endpoint. |
 | `test_lyzr_documentation.py` | 6 | none | The documentation skill and the document tool for the Lyzr path (offline). |
+| `test_lyzr_review_charts.py` | 22 | none | The Lyzr chart-picker and document reviewer, Lyzr faked: the chart-picker sees only data shapes, bad choices and numeric captions are dropped; the reviewer can only add warnings, and an invented clause, section or number or approval wording is dropped. |
 | `test_lyzr_docwriter.py` | 6 | Postgres | The Lyzr summary writer: only made-up businesses are sent, failures fall back, identity numbers are masked, and a Lyzr summary reaches a document only through the DocAgent's checks (Lyzr faked, no credits). |
 | `test_synthetic_msmes.py` | 13 | none | The made-up MSMEs in `testdata/synthetic_msmes/`: 50 to 60 documents, every PDF marked synthetic, identifiers in the real format and matching their certificates, totals equal to the books, each bill adds up, and the real auditor finds exactly the planted problems. |
 

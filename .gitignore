@@ -63,3 +63,10 @@ bpi_trial.json
 munimai/testdata/synthetic_msmes/*/
 # Individual sample PDFs are inside the merged pack; the pack, Word and Excel examples are kept
 munimai/docs/samples/new_documentation_features/*.pdf
+
+# Launch film — heavy or regenerable
+launch_film/remotion/node_modules/
+launch_film/hyperframes/
+launch_film/output/
+launch_film/**/*.mp4
+launch_film/**/*.webm

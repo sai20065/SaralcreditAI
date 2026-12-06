@@ -65,6 +65,7 @@ Plain-language definitions of terms used in this project's code and documents. S
 | Kill switch | A per-business setting (`autonomy_state`) that freezes the month-close and the loan-readiness plan when off. |
 | Sandbox filing | The only filing adapter that runs. It returns a receipt labelled SIMULATED and sends nothing to the GST portal. |
 | Seal | A tamper-evident record of the books at one moment: every ledger entry and the proofs on file are hashed into a chain, and the result (the root) is printed on the PDF with a QR code (`backend/proof.py`). Anyone with the link can check that the PDF matches and whether the books changed since. |
+| Document passport | The security check and QR code every generated file gets before it is delivered (`backend/docgen/passport.py`, `backend/docgen/security.py`). The QR opens `/verify/d/{token}`, which shows whether SaralcreditAI issued that exact file, with no document content. Separate from the books seal above. |
 | Root | The final hash of a seal, derived from the ledger chain, the document digest, the business and the time. |
 | Bank view | A revocable, expiring, logged web page that shows a bank officer the sealed report (`backend/bank_view.py`). |
 | BPI (Business Personal Intelligence) | The page that answers "what do you understand about this business and what should it do next". It is a container that assembles outputs other agents already produced, never a score of its own (`backend/agents/profile.py`). |

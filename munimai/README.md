@@ -28,7 +28,7 @@ An assistant that helps small Indian business owners with loans, government sche
 | Raising cash against unpaid invoices (TReDS): conditions from the RBI Directions shown as met, not met or unknown | `backend/agents/fit.py`, `backend/kb/treds.json` |
 | After you apply: owner-reported milestones (submitted, acknowledged, bank asked for more, sanctioned, disbursed) with what to do at each; no waiting time is promised | `backend/agents/journey.py` |
 | Made-up test businesses with 57 documents (certificates, GST bills, handwritten ledgers, UPI statements) and books | `testdata/synthetic_msmes/`, `scripts/seed_synthetic_msmes.py` |
-| Any document on request, from the owner's own records: 10 kinds as PDF, Word, Excel or JSON; every figure shows its source; code checks it; the owner reviews it | `backend/agents/doc_agent.py`, `backend/docgen/`, [docs/DOC_AGENT.md](docs/DOC_AGENT.md) |
+| Any document on request, from the owner's own records: 10 kinds as PDF, Word, Excel or JSON; every figure shows its source; code checks it; the owner reviews it. Every file the app generates passes a security check and carries a QR code that opens a verify page | `backend/agents/doc_agent.py`, `backend/docgen/`, [docs/DOC_AGENT.md](docs/DOC_AGENT.md) |
 | Insights: formulas proposed by a model, accepted only if code validates and backtests them | `backend/agents/math_agent.py`, `backend/analytics/` |
 | Business Personal Intelligence page and PDF report | `backend/agents/profile.py`, `backend/agents/recommendations.py`, `backend/reports/` |
 | Questions about the owner's own documents and books answered from their data | `backend/agents/docqa.py`, `backend/own_answers.py` |

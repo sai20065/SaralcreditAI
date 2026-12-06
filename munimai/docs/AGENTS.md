@@ -87,8 +87,10 @@ The `documentation` skill and its `documentation` agent are defined and tested b
 | `lyzr_bank.py` | Optional summary and per-scheme notes on the bank view, labelled as AI-written and checked by fixed rules. | `summarise`, `gate`, `parse`, `facts` | `test_lyzr_bank.py` |
 | `lyzr_guide.py` | "Explain this page" for the browser extension. | `explain`, `prompt` | `test_guide.py` |
 | `lyzr_docwriter.py` | Words the one summary paragraph of a generated document, for made-up businesses only and only with `LYZR_DOCS=1`; the DocAgent's checks decide whether it is kept, else the template is used. Falls back to the local model on an error. | `LyzrDocWriter`, `writer_for`, `may_send` | `test_lyzr_docwriter.py` |
+| `lyzr_chartpicker.py` | Chooses which chart type fits each piece of data in an enhanced document. Sees only the shape of the data (section, offered chart types, point count), never a figure; its answer is gated (an unoffered type, a repeat or a caption with a digit is dropped). Lyzr with `LYZR_CHARTS=1` for made-up businesses, else the local model, else fixed rules. | `pick`, `gate`, `parse`, `describe` | `test_lyzr_review_charts.py` |
+| `lyzr_reviewer.py` | Reads a draft document next to the current clauses of the schemes it names and reports problems. Can only add warning notes, never approve. Every warning must name a real section and cite a clause id it was given, quote only numbers already in the document or that clause, and avoid approval or promise wording. Only with `LYZR_REVIEW=1`, made-up businesses only. | `review`, `gate`, `apply`, `clauses_for` | `test_lyzr_review_charts.py` |
 
-Setup scripts for the hosted agents are in `scripts/` (`lyzr_stage4_setup.py`, `lyzr_bank_setup.py`, `lyzr_guide_setup.py`, `lyzr_docwriter_setup.py`, `lyzr_sync_agents.py`, `create_lyzr_readonly_role.py`).
+Setup scripts for the hosted agents are in `scripts/` (`lyzr_stage4_setup.py`, `lyzr_bank_setup.py`, `lyzr_guide_setup.py`, `lyzr_docwriter_setup.py`, `lyzr_chart_review_setup.py`, `lyzr_sync_agents.py`, `create_lyzr_readonly_role.py`).
 
 ## Modules outside `agents/` that act like agents
 

@@ -5,5 +5,7 @@
  "readiness": "6b0e58ce49121a64930f41fe",
  "bank-note": "6b0e855771b8212fe9370982",
  "guide": "6b0e9a6aa2914051a8bc03e2",
- "doc-writer": "6b1179e2134680510442fab4"
+ "doc-writer": "6b1179e2134680510442fab4",
+ "chart-picker": "6b140d27d29894a6406e7353",
+ "doc-reviewer": "6b140d27497ce7ff0c7ae049"
 }

@@ -75,9 +75,11 @@ Temporary files: the gateway uses the OS temp folder for uploads in flight (`tem
 | `SEED_URL`, `SEED_TOKEN` | Forward real inputs to the improvement loop | Lab box; failures are kept in `seeds_pending.jsonl`. |
 | `STT_URL` | Whisper service address | `http://127.0.0.1:8094` |
 | `STT_ROOT`, `STT_MODEL`, `STT_PORT`, `STT_THREADS` | Whisper service | Root `D:\param shavak\project KS`, model `small.en`, port `8094`, 6 threads. |
-| `PUBLIC_BASE_URL` | Base for share and verify links in PDFs and bank links | `http://127.0.0.1:8088`. Set it to your public HTTPS address before sharing a link with anyone outside this machine. |
+| `PUBLIC_BASE_URL` | Base for share and verify links in PDFs and bank links | `http://127.0.0.1:8088`. Set it to your public HTTPS address before sharing a link with anyone outside this machine. The QR code on every generated document (`/verify/d/...`) uses it too: on the default, a scanned code only opens on this machine. |
 | `LYZR_CHAT` | `1` turns on the Lyzr track; every Lyzr answer spends credits | Off. `start.ps1 -Lyzr` sets it to `1`. |
 | `LYZR_DOCS` | `1` lets the Lyzr doc-writer word document summaries for made-up businesses (one call per document) | Off. |
+| `LYZR_CHARTS` | `1` lets the Lyzr chart-picker choose charts for an enhanced document, for made-up businesses only (one call per document; it sees only the shape of the data) | Off. The local model, then fixed rules, choose. |
+| `LYZR_REVIEW` | `1` lets the Lyzr document reviewer add warning notes to a document for a made-up business (one call per document; it can only add warnings) | Off. |
 | `LYZR_API_KEY`, `LYZR_MODEL`, `LYZR_AGENT_ID` | Lyzr SDK, model, agent | Only read when Lyzr is on or a Lyzr script runs. |
 | `LYZR_DB_PASSWORD` | Password of the read-only Postgres login for Lyzr tools | Needed by `lyzr_tools.py` and `scripts/create_lyzr_readonly_role.py`. |
 | `LEDGER_CONSENSUS_N` | Reads per bill; above 1 turns on cross-checking | `1` |

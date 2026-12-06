@@ -90,6 +90,12 @@ Delegating kinds call the existing agent, return its PDF, and are saved and audi
 
 With `LYZR_DOCS=1`, the one summary paragraph of a document for a **made-up** business (the demo business or a synthetic MSME from `testdata/synthetic_msmes/`) is written by the hosted agent `saralcredit-doc-writer` (`backend/agents/lyzr_docwriter.py`) instead of the local model. It is passed as `DocAgent(summary_llm=...)`, so the delegated builders (bank pack, application, DPR) still use the local model and the checks in section 3 are unchanged: no citation, an ungrounded number or promise wording means the fixed template is used. A Lyzr error falls back to the local model, then to the template. One Lyzr call per document. Real owners' data is never sent.
 
+### Charts and the reviewer (PDF only, both opt-in)
+
+`context={"enhance": true}` on a PDF adds a "Visual Summary" page and, where the books show something worth flagging, a "Statistical Insights" page (`backend/docgen/infographic.py`). The enhancer finds what the data supports, a choice is made, and the charts are drawn from computed data with the 40 drawers registered in `CHART_REGISTRY` (trend, bar, proportion, comparison, statistical, metric and flow families). A chart type is offered for a piece of data only if a dry run shows it draws from that data. The choice is made by the Lyzr chart-picker (`LYZR_CHARTS=1`, made-up businesses only), else the local model, else fixed rules; the picker sees only the shape of the data, and a caption with a digit is replaced by the code-written reason. The pages are added before the security check and QR code, so an enhanced file is checked and stamped like any other.
+
+With `LYZR_REVIEW=1` for a made-up business, the Lyzr reviewer (`backend/agents/lyzr_reviewer.py`) reads the draft next to the current clauses of the schemes it names and may add warning notes marked AI-written with the clause they rest on. It cannot approve or change anything; a warning with an unknown section, an invented clause id, an invented number or approval wording is dropped. The result is in `metrics["reviewer"]`.
+
 ## 4. Flags: decided by code, named, visible to the owner
 
 | Flag | Meaning | Raised by |
@@ -179,6 +185,39 @@ Remembering the owner's last bank, scheme, language and format as document prefe
 | `eval/test_docgen_learn.py` | Counts per kind, weak spots only with enough evidence, no owner text in the report |
 | `eval/test_gateway_gap_agents.py` | The endpoints and the chat `document` intent, isolation between browsers, a dpr request for Excel refused with a pointer to PDF |
 | `eval/test_lyzr_documentation.py` | The documentation skill and tool for the Lyzr path, offline |
+| `eval/test_infographic.py` | All 40 chart types draw from sample data and none share a drawer; only drawable types are offered; fixed-rule and model choice; an enhanced PDF keeps its content, passes the security check and keeps its QR page |
+| `eval/test_lyzr_review_charts.py` | The chart-picker and reviewer gates and fallbacks, with Lyzr faked (no credits) |
 | `uitest/features.py`, `uitest/docgen_real.py` | The documents panel in a real browser (see [TESTING.md](TESTING.md)) |
 
 Run: `python -m pytest eval/test_doc_agent.py eval/test_docgen_plan.py eval/test_docgen_sections.py eval/test_docgen_validate.py eval/test_docgen_render.py eval/test_docgen_learn.py -v` (the plan, validate and render files need only Python; the others need the Postgres in `.env`; none needs a model server).
+
+## 11. The document passport: a security check and a QR code on every file
+
+Every file the app hands out (every kind in section 2, in every format; the dossier, application and DPR files; the intelligence report; saved answers as PDF or PNG) goes through one door, `passport.issue()` in `backend/docgen/passport.py`. The same call is used by the DocAgent and by the gateway routes that build files outside the DocAgent (`backend/gateway.py` `_issue`).
+
+**Step 1: the security check** (`backend/docgen/security.py`; code only, no model, no network). It reads the finished file, and the source text for images, and answers six questions. The first five are hard: if one fails, the file is not released, nothing is stored, `security_blocked` goes to the audit log (check names only, never the text), and the caller gets an error naming the failed checks.
+
+| Check | Fails when |
+|---|---|
+| `identity_masked` | an unmasked Aadhaar-shaped number (12 digits starting 2 to 9; `+91` phone numbers are not matched) or a full PAN appears |
+| `no_secrets` | a key, token, password or private-key pattern appears, or any secret value from this machine's own environment (a variable name containing KEY, TOKEN, PASSWORD, PASSWD or SECRET, value at least 8 characters) |
+| `no_internal_details` | a file path, stack trace, `psycopg`, `localhost`, private network address, database URL or `.env` appears |
+| `owner_scope` | a GSTIN or Udyam number that belongs to a different business appears |
+| `active_content_free` | the file can run or phone home: PDF JavaScript, launch or open actions, embedded files, non-web links; Word macros, embedded objects, external links; Excel formulas, external links, macros |
+| `figures_sourced` | (a note, not a block) the document's own flags include `ungrounded_number`, `arithmetic_mismatch` or `uncited_claim`. Not judged for files built by an older agent (dossier, application, DPR), which show as passed with a note |
+
+**Step 2: the stamp.** PDF: a short document code on every page, a small QR on page 1 where nothing else is, and a final "Document verification" page with the QR, the code, the link and the check results. Word: the code in the header and a verification section at the end. Excel: a "Verification" sheet with the QR. JSON: a `verification` object. PNG: a strip under the image.
+
+**Step 3: the record.** One row in `document_seals` per file (see [SCHEMA.md](SCHEMA.md)) with the SHA-256 of the stamped file, so the same document in two formats has two codes. The QR leads to `GET /verify/d/{token}`: issued by SaralcreditAI or not, when, for which business, whether the owner has reviewed or withdrawn it, the check results and the fingerprint. The page shows none of the document's content. A person can upload their copy to `/verify/d/{token}/check` to see whether it is byte-identical.
+
+The owner can withdraw a document (`POST /sim/docgen/{doc_id}/revoke`); every file issued for it then verifies as withdrawn.
+
+**What this does not do.**
+
+- It does not judge whether the figures are true. A matching file proves it is the file that was issued, and that nothing leaking was found in it.
+- The notary is this server. There is no outside timestamp authority and no digital signature.
+- The QR resolves only where `PUBLIC_BASE_URL` is reachable. The default is `http://127.0.0.1:8088`, which is this machine; set a public HTTPS address before sending a file outside it.
+- The checks are patterns. A leak in a shape they do not know is not caught, and a harmless number shaped like an Aadhaar number blocks a document (the owner sees which check failed, not the number).
+- A file stamped with a QR code and re-saved by another program no longer matches its fingerprint.
+
+Tests: `eval/test_document_passport.py` (checks, stamping per format, blocking, withdrawing, the verify routes).

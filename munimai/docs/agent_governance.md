@@ -61,6 +61,10 @@ What it cannot do: reads that agree can still all be wrong, for example when the
 
 Before a policy is loaded, its stated validity period is read. Expired or conflicting documents are left out and listed with the reason in `backend/kb/SOURCES.md`.
 
+## 3b. Every file that leaves the app is checked and carries a QR code
+
+No generated file is delivered before `passport.issue()` (`backend/docgen/passport.py`) has run the security check in `backend/docgen/security.py`: unmasked Aadhaar or PAN, keys or passwords (including this machine's own secret values), file paths and server addresses, another business's identifiers, and anything in the file that can run or phone home. A failure blocks delivery and is logged by check name only. A passing file is stamped with a QR code and a short code, and recorded in `document_seals`; the owner can withdraw it. The check is made of patterns and does not judge whether the figures are true. See [DOC_AGENT.md](DOC_AGENT.md) section 11 for the full list and its limits.
+
 ## 4. Nothing is filed without a person
 
 - The coordinator and the journey agent stop at "ready for review". They have no code path to approve or file.
