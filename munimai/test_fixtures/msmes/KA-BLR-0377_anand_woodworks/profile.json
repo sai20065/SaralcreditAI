@@ -1,0 +1,25 @@
+{
+  "file_id": "KA-BLR-0377",
+  "owner": "Anand Woodworks",
+  "proprietor": "Anand P.",
+  "trade": "Carpentry",
+  "area": "Peenya",
+  "district": "Bengaluru",
+  "synthetic": true,
+  "identity": {
+    "udyam": "UDYAM-KR-03-0042345",
+    "pan": "GHIJK3456J",
+    "gstin": "29GHIJK3456J1Z4"
+  },
+  "ask": {
+    "amount_inr": 800000,
+    "purpose": "machinery"
+  },
+  "financials": {
+    "avg_monthly_inflow_inr": 620000,
+    "avg_margin_pct": 18,
+    "existing_emi_inr": 14500,
+    "bureau_score": 718
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

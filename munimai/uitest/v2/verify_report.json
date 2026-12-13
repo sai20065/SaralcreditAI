@@ -1,0 +1,42 @@
+{
+  "desktop_light": {
+    "audit": {
+      "overflowX": false,
+      "scrollW": 1366,
+      "clientW": 1366,
+      "small": [],
+      "smallCount": 0
+    },
+    "errors": []
+  },
+  "desktop_dark": {
+    "audit": {
+      "overflowX": false,
+      "scrollW": 1366,
+      "clientW": 1366,
+      "small": [],
+      "smallCount": 0
+    },
+    "errors": []
+  },
+  "phone_light": {
+    "audit": {
+      "overflowX": false,
+      "scrollW": 390,
+      "clientW": 390,
+      "small": [],
+      "smallCount": 0
+    },
+    "errors": []
+  },
+  "phone_dark": {
+    "audit": {
+      "overflowX": false,
+      "scrollW": 390,
+      "clientW": 390,
+      "small": [],
+      "smallCount": 0
+    },
+    "errors": []
+  }
+}

@@ -6,6 +6,7 @@ param([switch]$Lyzr, [int]$Port = 8088)
 Set-Location $PSScriptRoot
 $env:PYTHONUTF8 = "1"
 $env:LYZR_CHAT = if ($Lyzr) { "1" } else { "0" }
+$env:LYZR_ADVISORS = if ($Lyzr) { "1" } else { "0" }   # scheme matcher, document coach, bank-question reviewer, repayment planner
 
 function Test-Listening($p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
 

@@ -1,0 +1,21 @@
+{
+  "bank_id": "BNK-NIL-03",
+  "name": "Nilgiri Small Finance Bank",
+  "kind": "Small finance bank (fictional)",
+  "synthetic": true,
+  "fictional_institution": true,
+  "appetite": {
+    "band": "1-10L",
+    "ticket_min_inr": 100000,
+    "ticket_max_inr": 2500000,
+    "trades": [
+      "manufacturing",
+      "carpentry",
+      "handloom"
+    ],
+    "rate_band": "12.0-15.0%",
+    "turnaround": "10 working days",
+    "min_bureau_score": 650
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

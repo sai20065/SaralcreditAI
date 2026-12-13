@@ -1,0 +1,15 @@
+# SaralcreditAI — Cloudflare NAMED tunnel config (persistent public URL)
+# Copy this to  C:/Users/saivikas/.cloudflared/config.yml  and fill the two <...> blanks.
+#
+# After `cloudflared tunnel create saralcredit`, cloudflared prints a tunnel UUID and
+# writes credentials to  C:/Users/saivikas/.cloudflared/<UUID>.json  — use that path below.
+
+tunnel: saralcredit
+credentials-file: C:/Users/saivikas/.cloudflared/<UUID>.json
+
+ingress:
+  # Your chosen public hostname (must be on a domain in your Cloudflare account).
+  - hostname: <demo.your-domain.com>
+    service: http://127.0.0.1:8088
+  # Everything else -> 404
+  - service: http_status:404

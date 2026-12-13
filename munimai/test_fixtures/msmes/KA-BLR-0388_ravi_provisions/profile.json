@@ -1,0 +1,25 @@
+{
+  "file_id": "KA-BLR-0388",
+  "owner": "Ravi Provisions",
+  "proprietor": "Ravi K.",
+  "trade": "Kirana store",
+  "area": "Yelahanka",
+  "district": "Bengaluru",
+  "synthetic": true,
+  "identity": {
+    "udyam": "UDYAM-KR-03-0022345",
+    "pan": "CDEFG5678G",
+    "gstin": "29CDEFG5678G1ZS"
+  },
+  "ask": {
+    "amount_inr": 500000,
+    "purpose": "inventory + cold storage"
+  },
+  "financials": {
+    "avg_monthly_inflow_inr": 410000,
+    "avg_margin_pct": 11,
+    "existing_emi_inr": 0,
+    "bureau_score": 701
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

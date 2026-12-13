@@ -1,0 +1,31 @@
+{
+  "voice_en": "en-IN-NeerjaNeural",
+  "voice_kn": "kn-IN-SapnaNeural",
+  "rate": "-4%",
+  "lines": [
+    {"id": "01", "act": "open",     "lang": "en", "text": "In India, over sixty million small businesses power the economy. Yet most of them still can't get a fair, fast loan."},
+    {"id": "02", "act": "open",     "lang": "en", "text": "The books sit in a diary. The lender can't verify them. And an army of agents sits in between. SaralcreditAI changes that."},
+    {"id": "03", "act": "bridge",   "lang": "en", "text": "We don't lend. We build the bridge. A consented credit marketplace where business owners and banks meet directly, with no agents and no cold outreach."},
+    {"id": "04", "act": "bridge",   "lang": "en", "text": "Two doors, one trust layer. Let's start with the business owner."},
+    {"id": "05", "act": "owner",    "lang": "en", "text": "Meet Kavitha, who runs a tailoring unit in Bengaluru. She talks to SaralcreditAI in her own language, by voice or by text."},
+    {"id": "06", "act": "owner",    "lang": "kn", "text": "ನನ್ನ ಈ ತಿಂಗಳ ವ್ಯಾಪಾರ ಹೇಗಿದೆ?"},
+    {"id": "07", "act": "owner",    "lang": "en", "text": "Every answer is grounded: computed from her books, quoted from a document, or stated by her, and tagged so she always knows the source."},
+    {"id": "08", "act": "owner",    "lang": "en", "text": "Her whole financial life now lives in one Business Portfolio: closing the month, cash-flow insights, and deeper intelligence, together in one place."},
+    {"id": "09", "act": "owner",    "lang": "en", "text": "My loan file shows exactly what a bank will see, every figure with its source of truth, plus a one-tap documents and reports centre."},
+    {"id": "10", "act": "seal",     "lang": "en", "text": "When she's ready, SaralcreditAI verifies every claim the way a bank would, and seals the file."},
+    {"id": "11", "act": "seal",     "lang": "en", "text": "She gets a Certificate of Assurance, cryptographically signed and impossible to alter. Her consent, her control; she can switch off listing any time."},
+    {"id": "12", "act": "bank",     "lang": "en", "text": "Now the other side of the bridge: the bank."},
+    {"id": "13", "act": "bank",     "lang": "en", "text": "Lenders browse only consented, verified files in their district. Filter by trade and ticket size, and let best-match rank files by verification completeness, never by a credit score."},
+    {"id": "14", "act": "bank",     "lang": "en", "text": "One click unlocks a sealed file, a flat five-hundred-rupee consent handoff. No data is ever sold."},
+    {"id": "15", "act": "portfolio","lang": "en", "text": "The file opens as a full business portfolio, the kind of brief you'd expect from a top consulting desk."},
+    {"id": "16", "act": "portfolio","lang": "en", "text": "An executive summary with the key numbers. Serviceability, with a live debt-service coverage ratio. Strengths, and the exact items to watch."},
+    {"id": "17", "act": "portfolio","lang": "en", "text": "A peer benchmark places the business against its cohort. This one is a Star. And the owner's own analysis is folded right in."},
+    {"id": "18", "act": "portfolio","lang": "en", "text": "Every document in one place. And the trust layer: one tap verifies the certificate's signature, cryptographically, right in the browser."},
+    {"id": "19", "act": "chat",     "lang": "en", "text": "New in this release, a lending analyst you can simply talk to."},
+    {"id": "20", "act": "chat",     "lang": "en", "text": "Ask whether they can repay, what the risks are, how they compare to peers, answered instantly from the sealed figures."},
+    {"id": "21", "act": "chat",     "lang": "en", "text": "Ask what the owner's own agent concludes, and the two sides reconcile on a shared agent bus. The owner's intelligence and the bank's, in agreement. Fully deterministic, and it costs nothing to run."},
+    {"id": "22", "act": "close",    "lang": "en", "text": "The same certificate both sides trust. The owner's agent and the bank's agent, coordinated. And the credit decision always stays with the lender."},
+    {"id": "23", "act": "close",    "lang": "en", "text": "SaralcreditAI is live today: consent-first, privacy-aligned, and running on our own infrastructure."},
+    {"id": "24", "act": "close",    "lang": "en", "text": "We don't lend. We build the bridge. SaralcreditAI, a UPI for lending."}
+  ]
+}

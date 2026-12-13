@@ -7,5 +7,11 @@
  "guide": "6b0e9a6aa2914051a8bc03e2",
  "doc-writer": "6b1179e2134680510442fab4",
  "chart-picker": "6b140d27d29894a6406e7353",
- "doc-reviewer": "6b140d27497ce7ff0c7ae049"
+ "doc-reviewer": "6b140d27497ce7ff0c7ae049",
+ "scheme-matcher": "6b16f061f3663c3553767b6e",
+ "doc-coach": "6b16f0628d4b859389c563b8",
+ "bank-questions": "6b16f062bcf55eb7af7aae67",
+ "repay-planner": "6b16f063f3663c3553767b72",
+ "orchestrator": "6b17b6a5f3663c3553768b03",
+ "reframer": "6b17b6a67a04ec9d1627fc47"
 }

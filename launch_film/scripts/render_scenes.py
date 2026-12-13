@@ -35,8 +35,12 @@ SCENE_LIST = [
     ("act2_scene5_virtual_ca.html",       5000, 6),
     ("act2_scene6_intelligence.html",     3000, 4),
     ("act2_scene7_bank_view.html",        5000, 6),
+    ("act2_scene8_bank_file_encryption.html", 11000, 12),
+    ("act2_scene9_bank_ready_anatomy.html",   14500, 16),
     ("act2_scene8_numbers.html",          3500, 5),
     # Act 3 — The Story
+    ("act3_scene2_gtm_ladder.html",       6600, 8),
+    ("act3_scene3_viksit_bharat.html",    8300, 10),
     ("act3_scene4_india_map.html",        5000, 6),
     ("act3_scene5_translator.html",       14000, 15),
 ]

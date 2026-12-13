@@ -1,0 +1,76 @@
+{
+  "desktop_light_close": {
+    "overflowX": false,
+    "small": [
+      "killSw 22x22"
+    ],
+    "n": 1
+  },
+  "desktop_light_insights": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "desktop_light_intel": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "desktop_light_errors": [],
+  "upload_21mb_status": 404,
+  "upload_21mb_body": "{\"detail\":\"Not Found\"}",
+  "desktop_dark_close": {
+    "overflowX": false,
+    "small": [
+      "killSw 22x22"
+    ],
+    "n": 1
+  },
+  "desktop_dark_insights": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "desktop_dark_intel": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "desktop_dark_errors": [],
+  "phone_light_close": {
+    "overflowX": false,
+    "small": [
+      "killSw 22x22"
+    ],
+    "n": 1
+  },
+  "phone_light_insights": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "phone_light_intel": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "phone_light_errors": [],
+  "phone_dark_close": {
+    "overflowX": false,
+    "small": [
+      "killSw 22x22"
+    ],
+    "n": 1
+  },
+  "phone_dark_insights": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "phone_dark_intel": {
+    "overflowX": false,
+    "small": [],
+    "n": 0
+  },
+  "phone_dark_errors": []
+}

@@ -1,0 +1,7 @@
+invoice_no,date,party,amount,age_days,bucket
+KG/S/2610/062,2026-10-15,Anita Tailors,92117.76,46,31-60
+KG/S/2611/067,2026-11-18,Vidya Boutique,45210.9,12,0-30
+KG/S/2611/068,2026-11-06,Sapna Collections,15852.9,24,0-30
+KG/S/2611/069,2026-11-12,Shree Uniforms (schools),161586.88,18,0-30
+KG/S/2611/070,2026-11-02,Shree Uniforms (schools),117040.0,28,0-30
+KG/S/2611/071,2026-11-06,Vidya Boutique,16685.55,24,0-30

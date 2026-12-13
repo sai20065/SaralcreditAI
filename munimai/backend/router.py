@@ -67,6 +67,12 @@ def classify(text: str) -> Intent:
     if not t:
         return "unknown"
 
+    # a message in Hindi or Kannada script that names a deliverable: decided before the English rules, which would
+    # otherwise take a Latin scheme name inside it (PMEGP, MUDRA) for an eligibility question
+    early = _multilingual(t, _ML_DELIVERABLES)
+    if early != "unknown":
+        return early
+
     # deliverables first: they contain words ("loan", "documents") that would
     # otherwise route to eligibility or the canned documents reply
     if _any(t, [r"\bbank[- ]?(ready )?(file|dossier|pack)\b", r"\bloan file\b", r"\bdossier\b",
@@ -82,6 +88,7 @@ def classify(text: str) -> Intent:
             _any(t, [r"\b(generate|create|prepare|make|produce|give me|send me|write|draft|need|want)\b.*"
                      r"\b(report|documentation|checklist|word (file|document|version)|excel|spreadsheet|docx|xlsx|json)\b",
                      r"\b(summary|note|brief) (of|on|about|for) my\b", r"\bdocumentation\b",
+                     r"\b(generate|create|prepare|make|produce|give me|send me|write|draft|need|want)\b.*\b(gst|credit|scheme|monthly|business) (summary|profile)\b",
                      r"\b(as|in) (a |an )?(word|docx|excel|xlsx|spreadsheet)\b"])):
         return "document"
     if _any(t, [r"\b(as|in|into|to) (a |an )?(pdf|image|png|jpeg|picture)\b",
@@ -173,8 +180,48 @@ def classify(text: str) -> Intent:
     ]):
         return "thanks"
 
-    return "unknown"
+    return _multilingual(t)
 
 
 def _any(text: str, patterns: list[str]) -> bool:
     return any(re.search(p, text) for p in patterns)
+
+
+# Hindi and Kannada keywords, consulted ONLY when every English rule above has missed, so English routing is
+# untouched. In the live path the gateway translates to English first; this layer covers a failed or skipped
+# translation and gives the intent classifier a deterministic floor in the two scripts. Plain substrings, not
+# \b: word boundaries are unreliable around combining marks. Order matters: the specific deliverables come first.
+_ML_RULES: list[tuple[str, tuple[str, ...]]] = [
+    ("dpr", ("डीपीआर", "परियोजना रिपोर्ट", "प्रोजेक्ट रिपोर्ट", "ಡಿಪಿಆರ್", "ಯೋಜನಾ ವರದಿ", "ಪ್ರಾಜೆಕ್ಟ್ ರಿಪೋರ್ಟ್", "ಪ್ರಾಜೆಕ್ಟ್ ವರದಿ")),
+    ("dossier", ("बैंक फाइल", "बैंक फ़ाइल", "बैंक पैक", "लोन फाइल", "ಬ್ಯಾಂಕ್ ಫೈಲ್", "ಬ್ಯಾಂಕ್ ಪ್ಯಾಕ್", "ಸಾಲದ ಫೈಲ್")),
+    ("application", ("लोन आवेदन", "ऋण आवेदन", "लोन का आवेदन", "आवेदन पत्र", "ಸಾಲದ ಅರ್ಜಿ", "ಸಾಲ ಅರ್ಜಿ", "ಅರ್ಜಿ ಪತ್ರ", "ಅರ್ಜಿ ಬರೆ")),
+    ("document", ("रिपोर्ट", "सारांश", "चेकलिस्ट", "ವರದಿ", "ಸಾರಾಂಶ", "ಚೆಕ್‌ಲಿಸ್ಟ್", "ಚೆಕ್ಲಿಸ್ಟ್")),
+    ("export", ("पीडीएफ", "ಪಿಡಿಎಫ್")),
+    ("receivables", ("बकाया", "उधारी", "पैसे नहीं दिए", "ಬಾಕಿ", "ಸಾಲ ಬರಬೇಕು", "ಹಣ ಕೊಟ್ಟಿಲ್ಲ")),
+    ("compliance_check", ("लाइसेंस", "लाइसेन्स", "पंजीकरण", "रजिस्ट्रेशन", "ಪರವಾನಗಿ", "ನೋಂದಣಿ", "ಲೈಸೆನ್ಸ್")),
+    ("journey", ("अगला कदम", "आगे क्या कर", "मेरी प्रगति", "ಮುಂದೆ ಏನು ಮಾಡ", "ಮುಂದಿನ ಹೆಜ್ಜೆ", "ನನ್ನ ಪ್ರಗತಿ")),
+    ("readiness", ("क्रेडिट स्कोर", "कितना तैयार", "ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್", "ಎಷ್ಟು ಸಿದ್ಧ")),
+    ("fit", ("पात्र नहीं", "पात्र क्यों नहीं", "पात्र कैसे", "ಅರ್ಹನಲ್ಲ", "ಅರ್ಹಳಲ್ಲ", "ಅರ್ಹತೆ ಪಡೆಯಲು")),
+    ("documents", ("दस्तावेज", "कागज", "ದಾಖಲೆ", "ಕಾಗದ")),
+    ("eligibility", ("लोन", "ऋण", "कर्ज", "योजना", "पात्र", "ಅರ್ಹ", "मुद्रा", "सब्सिडी", "अनुदान", "ಸಾಲ", "ಯೋಜನೆ", "ಮುದ್ರಾ", "ಸಬ್ಸಿಡಿ", "ಸಹಾಯಧನ", "ಬಡ್ಡಿ", "ब्याज")),
+    ("capability", ("आप क्या कर सकते", "आप कौन", "आप क्या कर", "ನೀವು ಏನು ಮಾಡ", "ನೀವು ಯಾರು", "ಏನೆಲ್ಲಾ ಮಾಡ")),
+    ("greeting", ("नमस्ते", "नमस्कार", "ನಮಸ್ಕಾರ", "ನಮಸ್ತೆ")),
+    ("thanks", ("धन्यवाद", "शुक्रिया", "ಧನ್ಯವಾದ")),
+]
+
+
+_ML_DELIVERABLES = ("dpr", "dossier", "application", "document", "export")
+
+
+def _multilingual(t: str, only: tuple = ()) -> Intent:
+    """`only` limits the check to those intents (the early pass for deliverables); empty means every rule."""
+    if not re.search(r"[ऀ-ॿಀ-೿]", t):
+        return "unknown"
+    if not only and len(t) <= 40 and _any(t, [r"^\s*(नमस्ते|नमस्कार|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ)[\s!,.।]*$"]):
+        return "greeting"
+    for intent, words in _ML_RULES:
+        if only and intent not in only:
+            continue
+        if any(w in t for w in words):
+            return intent
+    return "unknown"

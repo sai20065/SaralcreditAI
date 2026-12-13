@@ -128,6 +128,40 @@ def _flag_dicts(doc: Doc) -> list[dict]:
     return [{"code": f.code, "message": f.message, "section": f.section} for f in doc.all_flags()]
 
 
+def _stamp_assumed(pdf: bytes, assumed: Optional[dict]) -> bytes:
+    """A visible band at the top of page 1 naming every detail the owner did not give and the system filled in with a default.
+    `assumed` = {"lang": "hi", "en": ["purpose: For a bank loan"], "local": ["उद्देश्य: बैंक लोन के लिए"]}.
+    The English line is always written; the owner's-language line follows when it differs. Never raises: a stamp that
+    cannot be drawn leaves the document as it was (the chat reply still names the assumption)."""
+    if not assumed or not assumed.get("en"):
+        return pdf
+    try:
+        import pymupdf
+
+        from . import doc_slots
+        fonts = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+        lang = assumed.get("lang", "en")
+        doc = pymupdf.open(stream=pdf, filetype="pdf")
+        page = doc[0]
+        w = page.rect.width
+        local = lang in ("hi", "kn") and assumed.get("local")
+        band = pymupdf.Rect(28, 6, w - 28, 36 if local else 24)
+        page.draw_rect(band, color=(0.85, 0.6, 0.1), fill=(1.0, 0.96, 0.82), width=0.6)
+        page.insert_textbox(band + (4, 2, -4, 0),
+                            f"{doc_slots.ASSUMED_TAG['en']}: " + "; ".join(assumed["en"]), fontsize=7.5, color=(0.45, 0.25, 0.0),
+                            fontname="notosans", fontfile=str(fonts / "NotoSans-Regular.ttf"))
+        if local:
+            ff = fonts / ("NotoSansDevanagari-Regular.ttf" if lang == "hi" else "NotoSansKannada-Regular.ttf")
+            page.insert_textbox(pymupdf.Rect(band.x0 + 4, band.y0 + 13, band.x1 - 4, band.y1),
+                                f"{doc_slots.ASSUMED_TAG[lang]}: " + "; ".join(assumed["local"]), fontsize=7.5,
+                                color=(0.45, 0.25, 0.0), fontname="notolocal", fontfile=str(ff))
+        out = doc.tobytes(deflate=True)
+        doc.close()
+        return out
+    except Exception:
+        return pdf
+
+
 # ------------------------------------------------------------------------- the agent
 class DocAgent:
     def __init__(self, conn: psycopg.Connection, llm: Any = None, translate: Optional[Callable] = None,
@@ -163,13 +197,14 @@ class DocAgent:
         if row is None:
             raise ValueError("no such business")
         context = dict(context or {})
+        assumed = context.pop("assumed", None)           # details a default filled in; written on page 1 of a PDF
         lang = str(context.get("language") or "en")
         if lang not in LANGUAGES:
             raise ValueError(f"language must be one of {LANGUAGES}, got {lang!r}")
         if skill.delegate:
             if custom_sections:
                 raise ValueError(f"The {skill.title} is built by an existing agent and has no sections to pick.")
-            return self._delegated(business_id, skill, context, fmt, trace, t0)
+            return self._delegated(business_id, skill, context, fmt, trace, t0, assumed)
 
         keys = self._section_keys(skill, custom_sections)
         ctx = Ctx.from_dict(context)
@@ -201,6 +236,9 @@ class DocAgent:
         review = validate.review_required(doc)
 
         data, mime, _ext = render.render(doc, fmt)
+        if assumed and fmt == "pdf":
+            data = _stamp_assumed(data, assumed)
+            doc.metrics["assumed"] = list(assumed.get("en") or [])
         if fmt == "pdf" and context.get("enhance"):
             from ..docgen import infographic            # charts drawn from computed data; added before the security check and QR
             data = infographic.enhance(data, doc, self.conn, business_id, llm=self.llm)
@@ -376,7 +414,8 @@ class DocAgent:
                 "language_name": LANG_NAMES.get(lang, lang)}
 
     # -------------------------------------------------------------- delegated kinds
-    def _delegated(self, business_id: int, skill: Skill, context: dict, fmt: str, trace: Optional[Trace], t0: float) -> GeneratedDoc:
+    def _delegated(self, business_id: int, skill: Skill, context: dict, fmt: str, trace: Optional[Trace], t0: float,
+                   assumed: Optional[dict] = None) -> GeneratedDoc:
         missing = [k for k in skill.requires if context.get(k) in (None, "")]
         if missing:
             raise ValueError(f"To prepare the {skill.title} I still need: {', '.join(missing)}.")
@@ -397,12 +436,16 @@ class DocAgent:
             fallbacks = list(agent.fallbacks)
         else:                                        # pragma: no cover - the loader rejects other values
             raise ValueError(f"unknown delegate {skill.delegate!r}")
+        if assumed:
+            pdf = _stamp_assumed(pdf, assumed)
         stub = Doc(kind=skill.kind, title=skill.title, business_name="", generated_on=date.today().isoformat())
         name = render.filename(stub, "pdf")
         pp = passport.issue(self.conn, business_id, pdf, "pdf", skill.kind, title=skill.title, applicable=False)
         pdf, sha = pp.data, pp.file_sha256
         duration = int((time.perf_counter() - t0) * 1000)
         metrics = {"delegate": skill.delegate, "bytes": len(pdf), "summary_by": "delegate", "fallbacks": len(fallbacks)}
+        if assumed:
+            metrics["assumed"] = list(assumed.get("en") or [])
         saved_ctx = {k: v for k, v in context.items() if v not in (None, "")}
         doc_id = store.save(self.conn, business_id, skill.kind, "pdf", _json_safe(saved_ctx), None, sha, [], metrics,
                             _model_name(self.llm) if self.llm is not None else "none", duration)

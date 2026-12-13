@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-skin="bank">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A75">
+<meta name="description" content="SaralcreditAI — the consented MSME credit marketplace. Business owners build a sealed, verified loan file; banks unlock it and lend directly.">
+<title>SaralcreditAI</title>
+<link rel="icon" type="image/svg+xml" href="/ui2/brand/logo-mark.svg">
+<link rel="stylesheet" href="/ui2/vendor/fonts.css">
+<link rel="stylesheet" href="/ui2/vendor/scai-core.css">
+<script src="/ui2/vendor/lucide.min.js"></script>
+<style>
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--font-b);background:var(--grad-hero);color:var(--ink);
+  display:flex;flex-direction:column;min-height:100dvh;position:relative;overflow-x:hidden;
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+/* animated bridge motif behind the hero */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg svg{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);width:min(1100px,120vw);opacity:.5}
+.bg .span{stroke:var(--teal);stroke-width:2.5;fill:none;stroke-dasharray:6 10;opacity:.35;animation:flow 9s linear infinite}
+.bg .deck{stroke:var(--teal-d);stroke-width:3;fill:none;opacity:.4}
+.bg .pier{stroke:var(--gold);stroke-width:2.5;opacity:.3}
+@keyframes flow{to{stroke-dashoffset:-160}}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);z-index:0;pointer-events:none;opacity:.5}
+.blob.a{width:420px;height:420px;background:color-mix(in srgb,var(--teal) 34%,transparent);top:-120px;left:-80px}
+.blob.b{width:380px;height:380px;background:color-mix(in srgb,var(--gold) 30%,transparent);bottom:-120px;right:-60px}
+
+.top{display:flex;align-items:center;gap:12px;padding:6px 2px 0;position:relative;z-index:2}
+.top .mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;box-shadow:var(--e1)}
+.top .mark img{width:40px;height:40px;border-radius:12px}
+.top .t{font-family:var(--font-d);font-weight:700;font-size:21px;letter-spacing:-.4px}
+
+.wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;padding:44px 0;position:relative;z-index:2}
+.hero{text-align:center;max-width:820px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--teal-d);background:var(--teal-soft);border-radius:999px;padding:7px 16px;margin:0 0 20px}
+h1{font-family:var(--font-d);font-size:clamp(34px,6.4vw,62px);line-height:1.02;letter-spacing:-1.4px;margin:0 0 18px;text-wrap:balance}
+h1 .g{background:var(--grad-brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.sub{font-size:clamp(16px,2.4vw,20px);line-height:1.55;color:var(--ink-2);margin:0 auto;max-width:640px}
+.q{font-size:15px;font-weight:600;color:var(--ink);margin:22px 0 0;display:inline-flex;align-items:center;gap:8px}
+.q svg{width:17px;height:17px;color:var(--teal)}
+
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%;max-width:900px}
+@media(max-width:680px){.cards{grid-template-columns:1fr}}
+.card{
+  position:relative;overflow:hidden;border-radius:24px;padding:36px 32px;text-decoration:none;color:inherit;
+  display:flex;flex-direction:column;gap:14px;cursor:pointer;border:1px solid var(--line);box-shadow:var(--e2);
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease);
+}
+.card:hover,.card:focus-visible{transform:translateY(-6px);box-shadow:var(--e3);outline:none}
+.card .rail{position:absolute;inset:0 auto 0 0;width:5px}
+/* owner card — warm & human */
+.card.owner{background:linear-gradient(180deg,#FFFDF8,#FBF2DF)}
+.card.owner .rail{background:linear-gradient(180deg,#13857F,#C98A18)}
+.card.owner:hover{border-color:#C98A18}
+.card.owner .ic{background:#FBEFD5;color:#9A6B10}
+.card.owner .go{color:#9A6B10}
+.card.owner h2,.card.owner p{color:#241B10}
+.card.owner .tagline{color:#7A5A12}
+/* bank card — premium fintech */
+.card.bank{background:linear-gradient(155deg,#0C3A3C,#0E2A30 60%,#0A2026);border-color:#17484c}
+.card.bank .rail{background:linear-gradient(180deg,#2DC4BA,#C98A18)}
+.card.bank:hover{border-color:#2DC4BA}
+.card.bank .ic{background:rgba(45,196,186,.16);color:#7BE0D8}
+.card.bank h2{color:#EAF6F4}
+.card.bank p{color:#AFC8CC}
+.card.bank .go{color:#7BE0D8}
+.card.bank .tagline{color:#8BE0D8}
+
+.ic{width:58px;height:58px;border-radius:17px;display:inline-flex;align-items:center;justify-content:center}
+.ic svg{width:28px;height:28px}
+.tagline{font-size:12px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;margin:2px 0 -2px}
+.card h2{font-family:var(--font-d);font-size:25px;margin:0;letter-spacing:-.5px}
+.card p{margin:0;font-size:15.5px;line-height:1.55}
+.card .go{margin-top:8px;display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.card .go svg{width:18px;height:18px;transition:transform .18s var(--ease)}
+.card:hover .go svg{transform:translateX(4px)}
+
+.trust{display:flex;gap:10px 22px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.trust span{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.trust svg{width:15px;height:15px;color:var(--teal)}
+.foot{text-align:center;color:var(--ink-2);font-size:12.5px;padding:18px 0 2px;line-height:1.6;position:relative;z-index:2}
+.foot b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.bg .span{animation:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <svg viewBox="0 0 1100 260" preserveAspectRatio="xMidYMax meet">
+      <path class="span" d="M40 210 C 300 40, 800 40, 1060 210"></path>
+      <path class="deck" d="M40 212 L1060 212"></path>
+      <path class="pier" d="M200 212 L200 150 M550 212 L550 120 M900 212 L900 150"></path>
+      <path class="span" d="M200 150 C 360 90, 740 90, 900 150"></path>
+    </svg>
+  </div>
+  <div class="blob a" aria-hidden="true"></div>
+  <div class="blob b" aria-hidden="true"></div>
+
+  <div class="top"><span class="mark"><img src="/ui2/brand/logo-mark.svg" alt="" width="40" height="40"></span><span class="t">SaralcreditAI</span></div>
+
+  <main class="wrap">
+    <div class="hero">
+      <p class="eyebrow"><i data-lucide="shield-check" style="width:15px;height:15px"></i> The consented MSME credit marketplace</p>
+      <h1>We don&rsquo;t lend.<br>We build the <span class="g">bridge.</span></h1>
+      <p class="sub">Business owners build a sealed, verified loan file in their own language. Banks come in, unlock it, and lend directly &mdash; no agents, no cold outreach.</p>
+      <p class="q"><i data-lucide="arrow-down"></i> To get started, tell us who you are</p>
+    </div>
+
+    <div class="cards">
+      <a class="card owner" href="/ui2/" aria-label="I am a business owner">
+        <span class="rail"></span>
+        <span class="ic"><i data-lucide="store"></i></span>
+        <span class="tagline">Warm &middot; in your language</span>
+        <h2>I&rsquo;m a business owner</h2>
+        <p>Talk to SaralcreditAI in Kannada, Hindi or English. Build your books, match government schemes, and seal a verified loan file banks can trust.</p>
+        <span class="go">Open my workspace <i data-lucide="arrow-right"></i></span>
+      </a>
+      <a class="card bank" href="/market/" aria-label="I am a bank or lender">
+        <span class="rail"></span>
+        <span class="ic"><i data-lucide="landmark"></i></span>
+        <span class="tagline">Verified &middot; data-rich</span>
+        <h2>I&rsquo;m a bank / lender</h2>
+        <p>Browse consented, verified MSME files in your district. Unlock a sealed file, contact the owner directly, and report the sanction outcome.</p>
+        <span class="go">Open the marketplace <i data-lucide="arrow-right"></i></span>
+      </a>
+    </div>
+
+    <div class="trust">
+      <span><i data-lucide="lock"></i> Consent handoff only</span>
+      <span><i data-lucide="shield"></i> DPDP-aligned</span>
+      <span><i data-lucide="file-check-2"></i> Every figure sourced &amp; sealed</span>
+    </div>
+  </main>
+
+  <p class="foot">Public demo with made-up business data. Please do not enter real personal or financial details.<br><b>Consent handoff only</b> &middot; no data is ever sold &middot; DPDP-aligned.</p>
+  <script>if(window.lucide)lucide.createIcons();</script>
+</body>
+</html>

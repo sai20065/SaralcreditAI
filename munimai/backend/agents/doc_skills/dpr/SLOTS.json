@@ -1,0 +1,63 @@
+{
+ "required": [
+  "purpose"
+ ],
+ "optional": [
+  "loan_size",
+  "scheme"
+ ],
+ "questions": {
+  "purpose": {
+   "en": "What is this project report for?",
+   "hi": "यह परियोजना रिपोर्ट किसलिए चाहिए?",
+   "kn": "ಈ ಯೋಜನಾ ವರದಿ ಯಾವುದಕ್ಕಾಗಿ ಬೇಕು?"
+  }
+ },
+ "options": {
+  "purpose": [
+   {
+    "id": "loan",
+    "label": {
+     "en": "For a bank loan",
+     "hi": "बैंक लोन के लिए",
+     "kn": "ಬ್ಯಾಂಕ್ ಸಾಲಕ್ಕಾಗಿ"
+    },
+    "value": "a bank loan",
+    "context": {
+     "scheme": "a bank term loan"
+    }
+   },
+   {
+    "id": "scheme",
+    "label": {
+     "en": "For a government scheme (PMEGP, MUDRA)",
+     "hi": "सरकारी योजना के लिए (PMEGP, MUDRA)",
+     "kn": "ಸರ್ಕಾರಿ ಯೋಜನೆಗಾಗಿ (PMEGP, MUDRA)"
+    },
+    "value": "a government scheme",
+    "context": {
+     "scheme": "PMEGP"
+    }
+   },
+   {
+    "id": "own",
+    "label": {
+     "en": "For my own planning",
+     "hi": "अपनी योजना बनाने के लिए",
+     "kn": "ನನ್ನ ಸ್ವಂತ ಯೋಜನೆಗಾಗಿ"
+    },
+    "value": "my own planning",
+    "context": {
+     "scheme": "my own business plan"
+    }
+   }
+  ]
+ },
+ "defaults": {
+  "purpose": "loan"
+ },
+ "context_keys": {
+  "loan_size": "loan_amount_rupees",
+  "project_name": "product_or_service"
+ }
+}

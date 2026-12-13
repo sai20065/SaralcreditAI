@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Consequence Card</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Sans+Devanagari:wght@600&family=Noto+Sans+Kannada:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #0A1A1F; --ink: #E7F2F0; --ink2: #A6BDC2; --line: #24444D;
+    --teal: #2DC4BA; --gold: #F5B544; --ok: #5BD18B; --info: #8CC8F2; --violet: #B49BE8;
+    --accent: var(--teal);                 /* overridden per motif */
+  }
+  body {
+    width: 1920px; height: 1080px;
+    background: transparent;               /* composited over footage in Remotion */
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* dim scrim so the card reads over any footage */
+  .scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(10,26,31,0.92) 0%, rgba(10,26,31,0.78) 46%, transparent 72%);
+    opacity: 0;
+    animation: scrimIn 0.35s ease-out forwards, scrimOut 0.4s ease-in 2.5s forwards;
+  }
+  @keyframes scrimIn  { to { opacity: 1; } }
+  @keyframes scrimOut { to { opacity: 0; } }
+
+  .card {
+    position: absolute;
+    left: 120px; top: 50%; transform: translateY(-50%);
+    max-width: 860px;
+    padding-left: 28px;
+    border-left: 4px solid var(--accent);
+    opacity: 0;
+    animation: cardIn 0.45s cubic-bezier(.2,.8,.2,1) 0.15s forwards,
+               cardOut 0.35s ease-in 2.55s forwards;
+  }
+  @keyframes cardIn  { from { opacity: 0; transform: translateY(-50%) translateX(-18px); }
+                       to   { opacity: 1; transform: translateY(-50%) translateX(0); } }
+  @keyframes cardOut { to { opacity: 0; transform: translateY(-50%) translateX(14px); } }
+
+  .motif {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .motif .glyph { font-size: 17px; }
+
+  .value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 86px; font-weight: 700; line-height: 1.0;
+    letter-spacing: -2px;
+    margin-bottom: 10px;
+    white-space: nowrap;
+  }
+  .value .arrow { color: var(--accent); margin: 0 14px; font-weight: 400; }
+  .value .was   { color: var(--ink2); position: relative; }
+  .value .was::after {
+    content: ""; position: absolute; left: -2%; right: -2%; top: 52%; height: 5px;
+    background: #FF9A6A; border-radius: 3px;
+    transform: scaleX(0); transform-origin: left;
+    animation: strike 0.4s ease-out 0.85s forwards;
+  }
+  @keyframes strike { to { transform: scaleX(1); } }
+  .value .now { color: var(--accent); }
+
+  .label {
+    font-size: 25px; font-weight: 500; color: var(--ink);
+    line-height: 1.32; max-width: 760px;
+  }
+  .sub {
+    margin-top: 10px;
+    font-size: 17px; color: var(--ink2); line-height: 1.45;
+    max-width: 720px;
+  }
+
+  /* thin Viksit Bharat progress rail, always present, fills per ?vb= */
+  .vb-rail {
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: rgba(245,181,68,0.14);
+    opacity: 0; animation: scrimIn 0.4s ease-out forwards, scrimOut 0.4s ease-in 2.5s forwards;
+  }
+  .vb-rail .fill {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--gold), #FFD98A);
+    box-shadow: 0 0 12px rgba(245,181,68,0.6);
+    animation: vbFill 1.1s cubic-bezier(.2,.8,.2,1) 0.3s forwards;
+  }
+  @keyframes vbFill { to { width: var(--vb, 0%); } }
+  .vb-rail .tick {
+    position: absolute; top: 9px; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 1.6px; color: rgba(245,181,68,0.55);
+  }
+  .vb-rail .tick.l { left: 120px; }
+  .vb-rail .tick.r { right: 120px; }
+</style>
+</head>
+<body>
+
+<div class="scrim"></div>
+<div class="vb-rail"><div class="fill"></div><span class="tick l">2026</span><span class="tick r">VIKSIT BHARAT 2047</span></div>
+
+<div class="card">
+  <div class="motif"><span class="glyph" id="glyph">🏦</span><span id="motifText">BANK ECONOMICS</span></div>
+  <div class="value" id="value">₹12,000 <span class="arrow">→</span> <span class="now">₹2,000</span></div>
+  <div class="label" id="label">Pre-sanction cost per MUDRA Kishor file</div>
+  <div class="sub" id="sub">Acquisition, document chasing and underwriting collapse when the file arrives complete.</div>
+</div>
+
+<script>
+  // Driven by query params so one file renders all fifteen cards:
+  //   ?motif=bank|bhashini|econ|viksit|gtm
+  //   &value=₹12,000→₹2,000        (a → splits into struck-through "was" and accented "now")
+  //   &label=...  &sub=...  &vb=38   (vb = Viksit Bharat rail fill %)
+  const q = new URLSearchParams(location.search);
+
+  const MOTIF = {
+    bank:     { glyph: '🏦', text: 'BANK ECONOMICS',       accent: '#2DC4BA' },
+    bhashini: { glyph: '🗣️', text: 'BHASHINI · LANGUAGE',  accent: '#B49BE8' },
+    econ:     { glyph: '📈', text: 'ECONOMIC EFFECT',      accent: '#5BD18B' },
+    viksit:   { glyph: '🇮🇳', text: 'VIKSIT BHARAT 2047',   accent: '#F5B544' },
+    gtm:      { glyph: '🚀', text: 'MARKET & SCALE',       accent: '#8CC8F2' },
+  };
+
+  const m = MOTIF[q.get('motif') || 'bank'] || MOTIF.bank;
+  document.documentElement.style.setProperty('--accent', m.accent);
+  document.getElementById('glyph').textContent = m.glyph;
+  document.getElementById('motifText').textContent = q.get('motifText') || m.text;
+
+  const raw = q.get('value');
+  if (raw) {
+    const el = document.getElementById('value');
+    if (raw.includes('→')) {
+      const [was, now] = raw.split('→').map(s => s.trim());
+      el.innerHTML = `<span class="was">${was}</span><span class="arrow">→</span><span class="now">${now}</span>`;
+    } else {
+      el.innerHTML = `<span class="now">${raw}</span>`;
+    }
+  }
+
+  if (q.get('label')) document.getElementById('label').textContent = q.get('label');
+  const sub = q.get('sub');
+  if (sub !== null) {
+    const s = document.getElementById('sub');
+    if (sub === '') s.remove(); else s.textContent = sub;
+  }
+
+  document.documentElement.style.setProperty('--vb', (q.get('vb') || '0') + '%');
+</script>
+
+</body>
+</html>

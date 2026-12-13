@@ -1,0 +1,9 @@
+criterion,value
+ticket_min_inr,25000
+ticket_max_inr,200000
+preferred_band,<1L
+preferred_trades,"food, street vending, micro-retail"
+rate_band,13.0-16.5%
+min_bureau_score,650
+requires_gst_on_time,yes
+turnaround,4 working days

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Market Entry and Scale</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --paper: #0A1A1F; --paper2: #0E2228; --surface: #10262D;
+    --ink: #E7F2F0; --ink2: #A6BDC2; --line: #24444D;
+    --teal: #2DC4BA; --gold: #F5B544; --ok: #5BD18B; --info: #8CC8F2; --violet: #B49BE8;
+  }
+  body {
+    width: 1920px; height: 1080px;
+    background: radial-gradient(ellipse at 72% 40%, #11343A 0%, var(--paper) 62%);
+    font-family: 'Inter', sans-serif; color: var(--ink); overflow: hidden; position: relative;
+  }
+
+  .title { position: absolute; top: 54px; left: 86px; right: 86px;
+           display: flex; justify-content: space-between; align-items: flex-end;
+           opacity: 0; animation: up .5s ease-out .2s forwards; }
+  .title h1 { font-family: 'Space Grotesk', sans-serif; font-size: 50px; font-weight: 700; letter-spacing: -.5px; }
+  .title h1 span { color: var(--info); }
+  .title .sub { color: var(--ink2); font-size: 18px; margin-top: 8px; }
+  .chip { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--gold);
+          letter-spacing: 2px; text-transform: uppercase; }
+  @keyframes up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---------- left: India map with pilot states ---------- */
+  .map { position: absolute; left: 86px; top: 190px; width: 620px; height: 700px;
+         opacity: 0; animation: up .6s ease-out .5s forwards; }
+  .map svg { width: 100%; height: 100%; }
+  .outline { fill: rgba(45,196,186,.05); stroke: var(--line); stroke-width: 1.6; }
+
+  /* outer <g> carries the SVG translate; inner .pin carries the CSS scale, so they don't fight */
+  .pin { opacity: 0; transform-origin: center; }
+  .pin circle.core { fill: var(--teal); }
+  .pin circle.halo { fill: none; stroke: var(--teal); stroke-width: 2; opacity: .5; }
+  .pin text { fill: var(--ink); font-size: 13px; font-family: 'Inter', sans-serif; font-weight: 600;
+              paint-order: stroke; stroke: rgba(10,26,31,.85); stroke-width: 3px; stroke-linejoin: round; }
+  .p1 { animation: pinIn .45s ease-out 1.2s forwards; }
+  .p2 { animation: pinIn .45s ease-out 1.5s forwards; }
+  .p3 { animation: pinIn .45s ease-out 1.8s forwards; }
+  .p4 { animation: pinIn .45s ease-out 2.1s forwards; }
+  .p5 { animation: pinIn .45s ease-out 2.4s forwards; }
+  @keyframes pinIn { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+  .pin circle.halo { animation: pulse 2.6s ease-out infinite; }
+  @keyframes pulse { 0% { r: 8; opacity: .55; } 100% { r: 26; opacity: 0; } }
+
+  .map-cap { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+             font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 2px;
+             color: var(--teal); text-transform: uppercase;
+             opacity: 0; animation: up .5s ease-out 2.7s forwards; }
+
+  /* ---------- right: the ladder ---------- */
+  .ladder { position: absolute; right: 86px; top: 196px; width: 1020px;
+            display: flex; flex-direction: column; gap: 16px; }
+
+  .rung { display: grid; grid-template-columns: 128px 1fr 220px; align-items: center; gap: 22px;
+          background: linear-gradient(135deg, var(--paper2), var(--surface));
+          border: 1px solid var(--line); border-left: 4px solid var(--accent, var(--teal));
+          border-radius: 16px; padding: 20px 24px;
+          opacity: 0; }
+  .rung.r1 { --accent: var(--teal);   animation: rungIn .5s cubic-bezier(.2,.8,.2,1) 1.4s forwards; }
+  .rung.r2 { --accent: var(--ok);     animation: rungIn .5s cubic-bezier(.2,.8,.2,1) 2.2s forwards; }
+  .rung.r3 { --accent: var(--info);   animation: rungIn .5s cubic-bezier(.2,.8,.2,1) 3.0s forwards; }
+  .rung.r4 { --accent: var(--violet); animation: rungIn .5s cubic-bezier(.2,.8,.2,1) 3.8s forwards; }
+  .rung.r5 { --accent: var(--gold);   animation: rungIn .5s cubic-bezier(.2,.8,.2,1) 4.6s forwards; }
+  @keyframes rungIn { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: translateX(0); } }
+
+  .when { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--accent);
+          letter-spacing: 1.6px; text-transform: uppercase; }
+  .what h4 { font-family: 'Space Grotesk', sans-serif; font-size: 23px; font-weight: 600; margin-bottom: 3px; }
+  .what p  { font-size: 14px; color: var(--ink2); line-height: 1.42; }
+  .count { text-align: right; }
+  .count .n { font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 700;
+              color: var(--accent); line-height: 1; letter-spacing: -1px; }
+  .count .u { font-size: 12px; color: var(--ink2); letter-spacing: 1.2px; text-transform: uppercase; margin-top: 4px; }
+
+  /* language scoreboard rides along the ladder */
+  .langs { position: absolute; right: 86px; bottom: 112px; width: 1020px;
+           display: flex; align-items: center; gap: 18px;
+           opacity: 0; animation: up .5s ease-out 5.3s forwards; }
+  .langs .lbl { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 2px;
+                color: var(--violet); text-transform: uppercase; white-space: nowrap; }
+  .bar { flex: 1; height: 10px; border-radius: 99px; background: rgba(180,155,232,.14); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px;
+           background: linear-gradient(90deg, var(--violet), #D7C6FF);
+           animation: grow 1.6s cubic-bezier(.2,.8,.2,1) 5.6s forwards; }
+  @keyframes grow { to { width: 100%; } }
+  .langs .n { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: var(--violet); }
+
+  .foot { position: absolute; bottom: 44px; left: 86px; right: 86px; text-align: center;
+          font-family: 'Space Grotesk', sans-serif; font-size: 24px; color: var(--ink2);
+          opacity: 0; animation: up .6s ease-out 6.0s forwards; }
+  .foot strong { color: var(--info); }
+</style>
+</head>
+<body>
+
+<div class="title">
+  <div>
+    <h1>Entering the market, <span>then scaling it</span></h1>
+    <div class="sub">Five pilot states to ten million owners — through the channels that already reach them.</div>
+  </div>
+  <div class="chip">ACT 3 · GO TO MARKET</div>
+</div>
+
+<!-- LEFT: stylised India with the five pilot states -->
+<div class="map">
+  <svg viewBox="0 0 420 520" aria-hidden="true">
+    <!-- stylised India: broad north, Gujarat notch west, Bengal shoulder east, tapering peninsula -->
+    <path class="outline" d="M150 44 L186 26 L214 42 L252 36 L276 56 L300 52 L318 74 L344 86
+      L352 112 L334 132 L346 158 L372 186 L364 214 L338 232 L316 262 L300 300 L286 342
+      L268 384 L248 426 L226 466 L206 498 L188 462 L172 420 L152 374 L132 330 L112 288
+      L92 248 L74 206 L58 166 L74 140 L62 112 L84 92 L108 78 L126 58 Z"/>
+
+    <g transform="translate(142,374)"><g class="pin p1">
+      <circle class="halo" r="8"/><circle class="core" r="5.5"/>
+      <text x="14" y="4">Karnataka</text></g></g>
+
+    <g transform="translate(118,302)"><g class="pin p2">
+      <circle class="halo" r="8"/><circle class="core" r="5.5"/>
+      <text x="14" y="4">Maharashtra</text></g></g>
+
+    <g transform="translate(198,150)"><g class="pin p3">
+      <circle class="halo" r="8"/><circle class="core" r="5.5"/>
+      <text x="14" y="4">Uttar Pradesh</text></g></g>
+
+    <g transform="translate(186,446)"><g class="pin p4">
+      <circle class="halo" r="8"/><circle class="core" r="5.5"/>
+      <text x="14" y="4">Tamil Nadu</text></g></g>
+
+    <g transform="translate(284,230)"><g class="pin p5">
+      <circle class="halo" r="8"/><circle class="core" r="5.5"/>
+      <text x="14" y="4">Odisha</text></g></g>
+  </svg>
+  <div class="map-cap">5 pilot states · 1.4 crore registered MSMEs in reach</div>
+</div>
+
+<!-- RIGHT: the channel ladder -->
+<div class="ladder">
+
+  <div class="rung r1">
+    <div class="when">Month 0–3</div>
+    <div class="what">
+      <h4>Direct selling agents</h4>
+      <p>The people who already sit beside the owner filling forms — we make them ten times faster instead of replacing them.</p>
+    </div>
+    <div class="count"><div class="n">10,000</div><div class="u">MSMEs onboarded</div></div>
+  </div>
+
+  <div class="rung r2">
+    <div class="when">Month 3–6</div>
+    <div class="what">
+      <h4>NBFCs &amp; small finance banks</h4>
+      <p>Fastest procurement in the sector. They adopt on portfolio economics alone — no committee, no pilot theatre.</p>
+    </div>
+    <div class="count"><div class="n">1,00,000</div><div class="u">MSMEs onboarded</div></div>
+  </div>
+
+  <div class="rung r3">
+    <div class="when">Month 6–12</div>
+    <div class="what">
+      <h4>Public-sector banks, via fintech partners</h4>
+      <p>We arrive as a file-quality layer inside an existing empanelled vendor, not as a new vendor asking for 18 months.</p>
+    </div>
+    <div class="count"><div class="n">10,00,000</div><div class="u">MSMEs onboarded</div></div>
+  </div>
+
+  <div class="rung r4">
+    <div class="when">Month 12–18</div>
+    <div class="what">
+      <h4>Co-branded scheme flows</h4>
+      <p>MUDRA, PMEGP and SVANidhi journeys embedded in the lender's own app — our engine, their brand.</p>
+    </div>
+    <div class="count"><div class="n">50,00,000</div><div class="u">MSMEs onboarded</div></div>
+  </div>
+
+  <div class="rung r5">
+    <div class="when">Month 18–24</div>
+    <div class="what">
+      <h4>National language coverage</h4>
+      <p>All twenty-two scheduled languages. At that point geography stops being a constraint on credit access.</p>
+    </div>
+    <div class="count"><div class="n">1 crore</div><div class="u">MSMEs onboarded</div></div>
+  </div>
+
+</div>
+
+<div class="langs">
+  <span class="lbl">Bhashini coverage</span>
+  <span class="n">3</span>
+  <div class="bar"><i></i></div>
+  <span class="n">22</span>
+</div>
+
+<div class="foot">
+  We do not ask banks to lend differently. <strong>We send them files they can say yes to.</strong>
+</div>
+
+</body>
+</html>

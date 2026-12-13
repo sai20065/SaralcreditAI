@@ -1,0 +1,70 @@
+{
+ "required": [],
+ "optional": [
+  "period",
+  "bank"
+ ],
+ "questions": {},
+ "options": {
+  "bank": [
+   {
+    "id": "sbi",
+    "label": {
+     "en": "State Bank of India",
+     "hi": "भारतीय स्टेट बैंक",
+     "kn": "ಭಾರತೀಯ ಸ್ಟೇಟ್ ಬ್ಯಾಂಕ್"
+    },
+    "value": "State Bank of India"
+   },
+   {
+    "id": "canara",
+    "label": {
+     "en": "Canara Bank",
+     "hi": "केनरा बैंक",
+     "kn": "ಕೆನರಾ ಬ್ಯಾಂಕ್"
+    },
+    "value": "Canara Bank"
+   },
+   {
+    "id": "bob",
+    "label": {
+     "en": "Bank of Baroda",
+     "hi": "बैंक ऑफ़ बड़ौदा",
+     "kn": "ಬ್ಯಾಂಕ್ ಆಫ್ ಬರೋಡಾ"
+    },
+    "value": "Bank of Baroda"
+   },
+   {
+    "id": "union",
+    "label": {
+     "en": "Union Bank of India",
+     "hi": "यूनियन बैंक ऑफ़ इंडिया",
+     "kn": "ಯೂನಿಯನ್ ಬ್ಯಾಂಕ್ ಆಫ್ ಇಂಡಿಯಾ"
+    },
+    "value": "Union Bank of India"
+   }
+  ],
+  "period": [
+   {
+    "id": "this_month",
+    "label": {
+     "en": "This month",
+     "hi": "इस महीने",
+     "kn": "ಈ ತಿಂಗಳು"
+    },
+    "value": "this_month"
+   },
+   {
+    "id": "last_month",
+    "label": {
+     "en": "Last month",
+     "hi": "पिछले महीने",
+     "kn": "ಕಳೆದ ತಿಂಗಳು"
+    },
+    "value": "last_month"
+   }
+  ]
+ },
+ "defaults": {},
+ "context_keys": {}
+}

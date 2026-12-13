@@ -1,0 +1,19 @@
+{
+  "bank_id": "BNK-VAY-05",
+  "name": "Vaayu Capital NBFC",
+  "kind": "Non-banking finance company (fictional)",
+  "synthetic": true,
+  "fictional_institution": true,
+  "appetite": {
+    "band": "1-10L",
+    "ticket_min_inr": 50000,
+    "ticket_max_inr": 1500000,
+    "trades": [
+      "any trade with 12m AA history"
+    ],
+    "rate_band": "15.0-19.0%",
+    "turnaround": "2 working days",
+    "min_bureau_score": 650
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

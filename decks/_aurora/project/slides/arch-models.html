@@ -1,0 +1,24 @@
+<section id="arch-models">
+<div class="tb so"></div><p class="tg so">02 SOLUTION · TECH</p>
+<div class="hd"><p class="k">Architecture 2 of 2 · The models</p><h2>A boss on the GPU, a worker on RAM</h2></div>
+<div class="row" style="gap:26px;align-items:stretch">
+<div class="c cs" style="flex:1;flex-direction:row;align-items:center;gap:26px;padding:24px">
+<div class="host" style="width:200px;height:200px;flex:none"><svg width="200" height="200" viewBox="0 0 200 200" aria-label="Donut: about 55 percent of the GPU cap used" style="position:absolute;left:0;top:0"><circle cx="100" cy="100" r="76" fill="none" stroke="#DAD6F5" stroke-width="30"/><circle cx="100" cy="100" r="76" fill="none" stroke="#4DB8FF" stroke-width="30" stroke-dasharray="264 478" transform="rotate(-90 100 100)"/></svg><p class="bd" style="left:0;top:76px;width:200px;text-align:center;font-family:'Sora',sans-serif;font-size:34px;font-weight:700">9.4 GB</p></div>
+<div style="display:flex;flex-direction:column;gap:8px"><p class="ch so">GPU · cap 17 GB</p><h3>Boss: Qwen2.5-7B</h3><p class="sm">Reasoning, citations, replies. 4-bit on vLLM.</p></div>
+</div>
+<div class="c cz" style="flex:1;flex-direction:row;align-items:center;gap:26px;padding:24px">
+<div class="host" style="width:200px;height:200px;flex:none"><svg width="200" height="200" viewBox="0 0 200 200" aria-label="Donut: one third of the RAM budget reserved" style="position:absolute;left:0;top:0"><circle cx="100" cy="100" r="76" fill="none" stroke="#DAD6F5" stroke-width="30"/><circle cx="100" cy="100" r="76" fill="none" stroke="#FFB547" stroke-width="30" stroke-dasharray="159 478" transform="rotate(-90 100 100)"/></svg><p class="bd" style="left:0;top:76px;width:200px;text-align:center;font-family:'Sora',sans-serif;font-size:34px;font-weight:700">10 GB</p></div>
+<div style="display:flex;flex-direction:column;gap:8px"><p class="ch bz">RAM · cap 10 of 30 GB</p><h3>Worker: Gemma 3 4B</h3><p class="sm">Reads bills and documents. Q4 on llama.cpp, no GPU.</p></div>
+</div>
+</div>
+<div class="row" style="gap:26px;align-items:stretch">
+<div class="fill" style="flex:none;width:300px;background:#3FE0A8;padding:18px 22px;gap:4px"><h3 style="font-size:24px;color:#0E0F24">+ Math model · Gemma 3n</h3><p class="sm">Intelligence view: entropy, Benford, CI</p></div>
+<div class="fill" style="flex:none;width:300px;background:#9B7BFF;padding:18px 22px;gap:4px"><h3 style="font-size:24px;color:#0E0F24">+ Embeddings</h3><p class="sm">pgvector meaning search over clauses</p></div>
+<div class="c cp" style="flex:1;gap:8px;padding:18px 22px">
+<p class="t" style="font-weight:600;font-size:28px">Boss speed after a kernel switch (tokens/s)</p>
+<div class="lr" style="gap:16px"><div style="width:70px;height:28px;border-radius:8px;background:#FF5E8A;flex:none"></div><p class="sm">14 before</p></div>
+<div class="lr" style="gap:16px"><div style="width:420px;height:28px;border-radius:8px;background:#3FE0A8;flex:none"></div><p class="sm">about 100 after</p></div>
+</div>
+</div>
+<p class="src">Zero paid APIs. Four models on our own hardware &mdash; boss, worker, a math model and an embedding model.</p>
+</section>

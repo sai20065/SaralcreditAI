@@ -1,0 +1,39 @@
+{
+ "required": [
+  "period"
+ ],
+ "optional": [],
+ "questions": {
+  "period": {
+   "en": "Which month should the GST summary cover?",
+   "hi": "जीएसटी सारांश किस महीने का चाहिए?",
+   "kn": "ಜಿಎಸ್‌ಟಿ ಸಾರಾಂಶ ಯಾವ ತಿಂಗಳಿಗೆ ಬೇಕು?"
+  }
+ },
+ "options": {
+  "period": [
+   {
+    "id": "this_month",
+    "label": {
+     "en": "This month",
+     "hi": "इस महीने",
+     "kn": "ಈ ತಿಂಗಳು"
+    },
+    "value": "this_month"
+   },
+   {
+    "id": "last_month",
+    "label": {
+     "en": "Last month",
+     "hi": "पिछले महीने",
+     "kn": "ಕಳೆದ ತಿಂಗಳು"
+    },
+    "value": "last_month"
+   }
+  ]
+ },
+ "defaults": {
+  "period": "last_month"
+ },
+ "context_keys": {}
+}

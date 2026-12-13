@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 import threading
 from datetime import date
@@ -36,6 +37,14 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from .agents.ledger import LedgerAgent
 from .agents.scheme import SchemeAgent
 from .agents.verifier import Verifier
+from .agents import council as _council
+from .agents import graphs as _graphs
+from .agents import bank_market as _bank_market
+from .agents import assurance as _assurance
+from .agents import attestation as _attestation
+from . import market_ledger as _ledger
+from .agents import portfolio as _portfolio
+from .agents import bank_assistant as _bank_assistant
 from . import bank_view as _bank_view
 from . import docstore
 from . import guide as _guide
@@ -72,6 +81,7 @@ from .config import DBSettings, LLMSettings, WhatsAppSettings
 from .llm import LLM
 from .ocr import RemoteEasyOCR
 from .seeds import send_seed
+from . import public_guard as _public_guard
 from .trace import Trace
 from .voice import detect_language, iter_clips, localize_reply, speak_clips, to_english
 from .whatsapp import InboundMessage, WhatsAppClient
@@ -139,6 +149,26 @@ def _stash(data: bytes, name: str, mime: str) -> str:
     while len(_FILES) > 40:
         _FILES.pop(next(iter(_FILES)))
     return tok
+
+
+# Upload guard: no request may make the server hold an unbounded file in memory.
+UPLOAD_MAX_BYTES = int(float(os.environ.get("UPLOAD_MAX_MB", "20")) * 1024 * 1024)
+
+
+async def _read_capped(file, limit: Optional[int] = None) -> bytes:
+    """Read an UploadFile in chunks and stop with a clear 413 the moment it passes the limit."""
+    limit = limit or (min(UPLOAD_MAX_BYTES, _public_guard.MAX_BODY_BYTES) if _public_guard.enabled() else UPLOAD_MAX_BYTES)
+    buf = bytearray()
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            return bytes(buf)
+        buf.extend(chunk)
+        if len(buf) > limit:
+            raise HTTPException(
+                status_code=413,
+                detail=f"That file is too large. The limit is {limit // (1024 * 1024)} MB. "
+                       "Please send a smaller photo or a shorter recording.")
 
 
 def _issue(conn: psycopg.Connection, bid: int, data: bytes, fmt: str, kind: str, title: str, extra_text: str = "") -> tuple[bytes, dict]:
@@ -399,11 +429,139 @@ def _lyzr_reply(intent: str, question: str, business_id: int,
     return lyzr_chat.gated_answer(conn, business_id, asked, trace)
 
 
+_SCHEME_WORDS = (("pmegp", "PMEGP"), ("cgtmse", "CGTMSE"), ("stand-up", "STANDUP_INDIA"), ("standup", "STANDUP_INDIA"),
+                 ("svanidhi", "PM_SVANIDHI"), ("vishwakarma", "PM_VISHWAKARMA"), ("udyam", "UDYAM"), ("treds", "TREDS"),
+                 ("jan samarth", "JAN_SAMARTH"), ("nsic", "NSIC"), ("sidbi", "SIDBI"), ("mudra", "MUDRA_GENERAL"))
+
+
+def _advisor_reply(intent: str, question: str, business_id: int, conn: psycopg.Connection, trace: Trace) -> Optional[str]:
+    """Scheme matcher, document coach, bank-question reviewer and repayment planner. Each is checked or computed by code; the hosted Lyzr
+    step only runs for a made-up business with LYZR_ADVISORS=1. None means: carry on with the normal answer."""
+    from .agents import lyzr_advisors as _adv
+
+    kind = _adv.which_advisor(question)
+    if kind is None and (intent == "documents" or _adv.DOC_QUESTION.search(question)):
+        low = question.lower()
+        code = next((c for w, c in _SCHEME_WORDS if w in low), None)
+        if code:
+            kind = "doc_coach"
+    if kind is None:
+        return None
+    try:
+        if kind == "repay_plan":
+            attrs = conn.execute("SELECT attrs FROM businesses WHERE id=%s", (business_id,)).fetchone()[0] or {}
+            amount, rate, months, assumed = _adv.parse_loan_terms(question, attrs.get("loan_amount"))
+            if not amount:
+                return ("I can work out the monthly instalment in code. Tell me the loan amount, for example "
+                        "'EMI for 5 lakh over 3 years at 11%'. If you do not know the rate I will use an example rate and say so.")
+            out = _adv.plan_repayment(conn, business_id, trace, int(amount), rate, months, rate_assumed=assumed)
+        elif kind == "scheme_match":
+            out = _adv.match_schemes(conn, business_id, trace)
+        elif kind == "bank_questions":
+            out = _adv.bank_questions(conn, business_id, trace)
+        else:
+            low = question.lower()
+            code = next((c for w, c in _SCHEME_WORDS if w in low), None)
+            out = _adv.coach_documents(conn, business_id, code, trace) if code else None
+    except Exception as exc:  # an advisor must never break the chat: the normal answer takes over
+        conn.rollback()
+        trace.emit("router", "error", {"stage": f"advisor_{kind}", "error": repr(exc)[:200]})
+        return None
+    if not out:
+        return None
+    if out.get("citations"):
+        trace.citations = _citations(conn, out["citations"])
+        trace.verified = True
+    return out["text"]
+
+
+def _council_faith_ok(conn, text: str, clause_ids: list[int]) -> tuple[bool, list]:
+    """Chain-of-Verification, done in code: does the answer stay within the clauses it cites?
+    Fetches the cited clause texts and runs the faithfulness agent. No model call."""
+    from .agents import faithfulness as _faith
+    if not clause_ids:
+        return False, ["no clause cited"]
+    try:
+        rows = conn.execute(
+            "SELECT scheme_code, clause_text FROM scheme_clauses"
+            " WHERE id = ANY(%s) AND superseded_at IS NULL", (list(clause_ids),)).fetchall()
+    except Exception:
+        return True, []                       # cannot check -> do not penalise the candidate
+    clauses = [{"scheme_code": r[0], "text": r[1]} for r in rows if r and r[1]]
+    if not clauses:
+        return False, ["cited clauses not found"]
+    res = _faith.check(text, clauses)
+    return (res.score >= 0.7), list(res.reasons)
+
+
+def _convene_council(conn, business_id, asked, answer, claim, scheme_agent, ctx, bus, trace):
+    """COUNCIL=1, eligibility only: a Mixture-of-Agents cross-check. Proposer A is the boss
+    (Qwen) answer; proposer B is the *worker* model (Gemma, on RAM, not the GPU boss)
+    answering the same question from clauses -- a genuinely different model. Each answer is
+    verified against its own cited clauses (Chain-of-Verification via the faithfulness agent),
+    so `faith_ok` is real. The engine then picks the better-grounded, faithful answer and
+    flags disagreement. The existing Verifier still gates; any failure keeps the first answer."""
+    def _cand(agent, text, c):
+        ids = list(getattr(c, "cited_clause_ids", []) or [])
+        ok, issues = _council_faith_ok(conn, text, ids)
+        return {"agent": agent, "text": text, "clause_ids": ids, "source": "clause",
+                "faith_ok": ok, "faith_issues": issues, "_pair": (text, c)}
+
+    cands = [_cand("scheme-boss", answer, claim)]
+    try:
+        worker_agent = SchemeAgent(conn, _ledger_llm, bus=bus)   # different model = diversity
+        a2, c2 = worker_agent.answer(business_id, asked, trace=trace, memory=ctx)
+        if (a2 or "").strip():
+            cands.append(_cand("scheme-worker", a2, c2))
+    except Exception as exc:
+        trace.emit("council", "error", {"stage": "worker_proposer", "error": repr(exc)[:160]})
+
+    # Optional third proposer: a Lyzr advisor, but only on a synthetic/demo business and only
+    # when LYZR_ADVISORS=1. This one draws Lyzr credits, so it never runs on real owner data.
+    try:
+        from .agents import lyzr_advisors as _adv
+        from .agents.verifier import Claim as _Claim
+        if _adv.enabled() and _is_synthetic(conn, business_id):
+            r = _adv.match_schemes(conn, business_id, trace)
+            if r and (r.get("text") or "").strip():
+                lc = _Claim(business_id=business_id, agent="scheme", text=r["text"],
+                            cited_clause_ids=list(r.get("citations") or []),
+                            needs_citation=True, check_faithfulness=True)
+                cands.append(_cand("scheme-lyzr", r["text"], lc))
+    except Exception as exc:
+        trace.emit("council", "error", {"stage": "lyzr_proposer", "error": repr(exc)[:160]})
+
+    if bus is not None:
+        for c in cands:
+            bus.publish("council", f"proposal.{c['agent']}",
+                        {"status": "verified" if c["faith_ok"] else "indicative",
+                         "clause_ids": c["clause_ids"], "source": "clause"})
+    if len(cands) < 2:
+        return answer, claim        # nothing to cross-check; keep the original
+    d = _council.decide(cands)
+    chosen = d.get("chosen") or cands[0]
+    # Split (proposers cite different clauses): let the boss judge, limited to the answers given.
+    if d["agreement"] == "split" and sum(1 for c in cands if c.get("faith_ok")) >= 2:
+        try:
+            idx = _council.judge(cands, lambda p: _llm.chat(
+                [{"role": "user", "content": p}], agent="council", trace=trace, max_tokens=150).text)
+            if idx is not None:
+                chosen = cands[idx]
+                trace.emit("council", "route", {"judge_picked": chosen.get("agent")})
+        except Exception as exc:
+            trace.emit("council", "error", {"stage": "judge", "error": repr(exc)[:160]})
+    trace.emit("council", "agent_end",
+               {"trust": d["trust"], "agreement": d["agreement"], "chosen": chosen.get("agent"),
+                "dissent": len(d["dissent"]), "clause_ids": d["consensus_clause_ids"]})
+    return chosen["_pair"]
+
+
 def _handle_question(question: str, business_id: int,
-                     conn: psycopg.Connection, trace: Trace) -> str:
+                     conn: psycopg.Connection, trace: Trace, intent: Optional[str] = None,
+                     slots: Optional[dict] = None) -> str:
     from .agents.bus import AgentBus
     from .agents import behaviour as _beh
-    intent = classify(question)
+    intent = intent or classify(question)
     trace.emit("router", "route", {"intent": intent})
     if intent in CANNED:
         return CANNED[intent]
@@ -420,6 +578,10 @@ def _handle_question(question: str, business_id: int,
     own = _own.detail(conn, business_id, question)
     if own:
         return own
+
+    reply = _advisor_reply(intent, question, business_id, conn, trace)
+    if reply:
+        return reply
 
     # Tried first: the behaviour signals below take seconds and only the local agents read them.
     reply = _lyzr_reply(intent, question, business_id, conn, trace)
@@ -461,14 +623,32 @@ def _handle_question(question: str, business_id: int,
     if asked != question:
         trace.emit("memory", "tool_result", {"follow_up_resolved_to": asked[-60:]}, tool_name="memory.augment_query")
     scheme_agent = SchemeAgent(conn, _llm, bus=bus)
-    answer, claim = scheme_agent.answer(business_id, asked, trace=trace, memory=ctx)
+    # the knowledge ladder: kb clause, answer cache, retrieval, then (sample businesses only, Reframer on) the web
+    rung = scheme_agent.ladder(business_id, asked, intent, slots, trace=trace, memory=ctx, allow_web=_is_synthetic(conn, business_id))
+    trace.emit("scheme", "tool_result", {"ladder": rung.tier, "tried": rung.tried}, tool_name="knowledge.ladder")
+    if rung.tier in ("web", "suppressed"):
+        return rung.text                          # reframed from an official page with every number intact, or the refusal
+    answer, claim = rung.answer, rung.claim
+    if _council.enabled() and intent == "eligibility":
+        try:
+            answer, claim = _convene_council(conn, business_id, asked, answer, claim,
+                                             scheme_agent, ctx, bus, trace)
+        except Exception as exc:
+            trace.emit("council", "error", {"stage": "convene", "error": repr(exc)[:160]})
+    trace.emit("verifier", "agent_start", {"claim_agent": "scheme"})
     verdict = Verifier(conn).check(claim)
     if not verdict.passed:                       # self-reflection: the checker's reasons go back once, never more
         trace.emit("scheme", "verifier", {"passed": False, "reasons": verdict.reasons, "action": "one revision"})
         answer, claim = scheme_agent.answer(business_id, asked, trace=trace, memory=ctx,
                                             revise="; ".join(verdict.reasons)[:500])
+        trace.emit("verifier", "agent_start", {"claim_agent": "scheme", "after_revision": True})
         verdict = Verifier(conn).check(claim)
         trace.emit("scheme", "verifier", {"passed": verdict.passed, "after_revision": True, "reasons": verdict.reasons})
+    trace.emit("verifier", "agent_end", {"passed": verdict.passed})
+    trace.verified = bool(verdict.passed)
+    if verdict.passed and rung.tier == "retrieval":
+        scheme_agent.cache_put(business_id, intent, slots, asked, answer)
+    trace.citations = _citations(conn, verdict.valid_clause_ids)
     if not verdict.passed and verdict.unfaithful and verdict.valid_clause_ids:
         # the citations are real but the summary still says more than they do: show the official words instead
         rows = conn.execute("SELECT clause_ref, clause_text FROM scheme_clauses WHERE id=ANY(%s) ORDER BY id LIMIT 2",
@@ -512,6 +692,27 @@ from fastapi.responses import FileResponse, JSONResponse
 _SIM_PHONE = "+919900000001"      # Lakshmi (demo business)
 
 
+def _seed_sample(conn: psycopg.Connection, bid: int) -> None:
+    """Give a new sample business the made-up demo ledger and reading consent, so every screen has something to show. Never raises."""
+    try:
+        with conn.transaction():
+            src = conn.execute("SELECT id FROM businesses WHERE whatsapp_phone=%s", ("web:lyzr-demo",)).fetchone()
+            if not src or conn.execute("SELECT 1 FROM ledger_entries WHERE business_id=%s LIMIT 1", (bid,)).fetchone():
+                return
+            conn.execute(
+                "INSERT INTO ledger_entries (business_id, entry_date, direction, amount_paise, category, counterparty, gst_rate_bp,"
+                " source, needs_review, invoice_no, counterparty_gstin, payment_status, due_date, settled_on)"
+                " SELECT %s, entry_date, direction, amount_paise, category, counterparty, gst_rate_bp, source, needs_review,"
+                " invoice_no, counterparty_gstin, payment_status, due_date, settled_on FROM ledger_entries WHERE business_id=%s",
+                (bid, src[0]))
+            conn.execute(
+                "INSERT INTO consents (business_id, purpose, scope, expires_at, granted_via)"
+                " SELECT %s, purpose, scope, now() + interval '30 days', 'simulated' FROM consents"
+                " WHERE business_id=%s AND revoked_at IS NULL", (bid, src[0]))
+    except Exception as exc:  # the sample is a convenience; an empty one still works
+        print(f"[sample] could not seed sample business {bid}: {exc!r}", file=sys.stderr)
+
+
 def _sim_business(conn: psycopg.Connection, munim_id: Optional[str] = None) -> int:
     """The business for this browser. Each browser gets its own real profile,
     keyed by an id it generates once; without an id we fall back to the shared
@@ -526,12 +727,20 @@ def _sim_business(conn: psycopg.Connection, munim_id: Optional[str] = None) -> i
         return conn.execute(
             "INSERT INTO businesses (whatsapp_phone, display_name, language, is_synthetic)"
             " VALUES (%s,%s,'kn',TRUE) ON CONFLICT (whatsapp_phone) DO UPDATE"
-            " SET whatsapp_phone=EXCLUDED.whatsapp_phone RETURNING id", (_SIM_PHONE, "Lakshmi Tailoring Unit"),
+            " SET whatsapp_phone=EXCLUDED.whatsapp_phone RETURNING id", (_SIM_PHONE, "Demo Tailoring Unit (made-up data)"),
         ).fetchone()[0]
     key = f"web:{clean}"
     row = conn.execute("SELECT id FROM businesses WHERE whatsapp_phone=%s", (key,)).fetchone()
     if row:
         return row[0]
+    if clean.startswith(_public_guard.SAMPLE_PREFIX):  # public demo: a private, made-up business per visitor
+        bid = conn.execute(
+            "INSERT INTO businesses (whatsapp_phone, display_name, language, is_synthetic, attrs)"
+            " VALUES (%s,%s,'kn',TRUE, COALESCE((SELECT attrs FROM businesses WHERE whatsapp_phone=%s), '{}'::jsonb))"
+            " ON CONFLICT (whatsapp_phone) DO UPDATE SET whatsapp_phone=EXCLUDED.whatsapp_phone RETURNING id",
+            (key, "Sample Tailoring Unit (made-up data)", "web:lyzr-demo")).fetchone()[0]
+        _seed_sample(conn, bid)
+        return bid
     return conn.execute(
         "INSERT INTO businesses (whatsapp_phone, display_name, language, is_synthetic)"
         " VALUES (%s,%s,'kn',FALSE) ON CONFLICT (whatsapp_phone) DO UPDATE"
@@ -729,11 +938,12 @@ async def sim_image(file: UploadFile = File(...), x_munim_id: Optional[str] = He
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
         trace.emit("router", "message_in", {"type": "image", "from": "sim"})
+        image_bytes = await _read_capped(file)  # 413 here, before any temp file exists
         with tempfile.NamedTemporaryFile(
             suffix=Path(file.filename or "bill.jpg").suffix or ".jpg",
             delete=False,
         ) as f:
-            f.write(await file.read()); tmp = f.name
+            f.write(image_bytes); tmp = f.name
         try:
             trace.emit("router", "route", {"to": "ledger"})
             text = _pdf_text(tmp) if tmp.lower().endswith(".pdf") else _ocr.read(tmp)
@@ -792,7 +1002,7 @@ async def sim_voice(
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
         trace.emit("router", "message_in", {"type": "audio", "from": "sim", "language": language})
-        audio_bytes = await file.read()
+        audio_bytes = await _read_capped(file)
         trace.emit("router", "tool_call", {"bytes": len(audio_bytes)}, tool_name="bhashini.asr")
         try:
             text = _bhashini.speech_to_text(_to_wav(audio_bytes), language=language)  # type: ignore[arg-type]
@@ -811,9 +1021,127 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+# ---- live agent activity -------------------------------------------------------------------
+# The glass-box trace already records every agent step. These helpers turn those records into
+# `agent` stream events so the browser can show which agent is working right now instead of a
+# spinner. Ids only: the browser owns the names and the translations.
+# The live activity set is now derived from the two agent graphs
+# (backend/agents/graphs.py), the single source of truth for the owner/bank
+# restructure. In safe mode nothing live is removed (every agent shown does real
+# work); the set gains the new bank "market" agent. Modules are untouched — this
+# only governs which agent activity the browser renders.
+_LIVE_AGENTS = _graphs.LIVE_DISPLAY
+
+
+def _agent_event(agent: str, event_type: str, tool_name: Optional[str], payload: dict) -> Optional[str]:
+    """One trace record -> one `agent` SSE event, or None when it is not worth showing."""
+    if agent not in _LIVE_AGENTS:
+        return None
+    if event_type in ("agent_start", "tool_call", "llm_call"):
+        state = "working"
+    elif event_type in ("agent_end", "tool_result"):
+        state = "done"
+    elif event_type == "route":
+        state = "done"
+    else:
+        return None
+    detail = tool_name or ""
+    if event_type == "llm_call":
+        detail = "llm"
+    elif event_type == "route":
+        detail = str(payload.get("to") or payload.get("intent") or "")
+    elif event_type == "agent_end" and agent in ("verifier", "translation_check"):
+        detail = "passed" if payload.get("passed") else "blocked"
+    return _sse("agent", {"id": agent, "state": state, "detail": detail})
+
+
+def _translation_check(reply_en: str, reply_local: str, trace: Trace) -> Optional[dict]:
+    """Local Translation Checker: numbers preserved and meaning close. Never edits the reply; any failure means no verdict."""
+    from .agents import translation_check as _tc
+
+    trace.emit("translation_check", "agent_start", {"language_pair": "en->local"})
+    try:
+        res = _tc.check(reply_en, reply_local)
+    except Exception as exc:
+        trace.emit("translation_check", "error", {"error": repr(exc)[:200]})
+        return None
+    trace.emit("translation_check", "agent_end", {"passed": res.ok})
+    return {"ok": res.ok, "reasons": res.reasons, "similarity": None if res.similarity is None else round(res.similarity, 3),
+            "meaning_checked": res.meaning_checked}
+
+
+def _run_with_agent_events(fn, trace: Trace):
+    """Run a blocking function on a worker thread and yield an `agent` event for every trace
+    record it produces while it works. Returns the function's result; re-raises its exception."""
+    import queue
+
+    q: "queue.Queue[Optional[str]]" = queue.Queue()
+
+    def _listen(agent, event_type, tool_name, payload):
+        ev = _agent_event(agent, event_type, tool_name, payload)
+        if ev:
+            q.put(ev)
+
+    box: dict = {}
+
+    def _work():
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # handed back to the caller's thread below
+            box["error"] = exc
+        finally:
+            q.put(None)
+
+    trace.listener = _listen
+    t = threading.Thread(target=_work, name="agent-work", daemon=True)
+    t.start()
+    while True:
+        ev = q.get()
+        if ev is None:
+            break
+        yield ev
+    t.join()
+    trace.listener = None
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+_SCHEME_ACRONYMS = {"MUDRA", "PMEGP", "CGTMSE", "TREDS", "MSME", "SIDBI", "NSIC", "GST", "DPR", "UP", "TN",
+                    "NIDHI", "PRAYAS", "SISFS", "PM", "UDYAM", "AP", "TL", "GJ", "SC", "ST"}
+
+
+def _pretty_scheme(code: str) -> str:
+    parts = [p for p in (code or "").replace("-", "_").split("_") if p]
+    return " ".join(p if (p.upper() in _SCHEME_ACRONYMS or p.isdigit()) else p.capitalize() for p in parts)
+
+
+def _citations(conn: psycopg.Connection, clause_ids) -> list[dict]:
+    """Structured form of the (Sources: ...) tail: what the browser needs to draw source chips."""
+    import re as _re_c
+
+    ids = [int(i) for i in (clause_ids or [])][:6]
+    if not ids:
+        return []
+    rows = conn.execute(
+        "SELECT id, scheme_code, clause_ref, clause_text, source_url FROM scheme_clauses WHERE id=ANY(%s) ORDER BY id",
+        (ids,)).fetchall()
+    from .agents import clause_facts as _cf
+
+    facts = _cf.facts_for(conn, [r[0] for r in rows])  # clean quotes picked out by the local Clause Fact Extractor
+    out = []
+    for cid, code, ref, text, url in rows:
+        m = _re_c.search(r"page_(\d+)", ref or "")
+        out.append({"id": cid, "scheme_code": code, "scheme": _pretty_scheme(code), "clause_ref": ref,
+                    "page": int(m.group(1)) if m else None, "source_url": url,
+                    "excerpt": " ".join((text or "").split())[:420], "facts": facts.get(cid, [])})
+    return out
+
+
 def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trace: Trace,
-             lang: str, munim_id: Optional[str]):
-    """Deliverables: the bank file, the application form prompt, answer export."""
+             lang: str, munim_id: Optional[str], note: str = ""):
+    """Deliverables: the bank file, the application form prompt, answer export. `note` is one extra sentence (a default
+    that was assumed) put in front of the bank-file reply."""
     file_ev, after = None, []
     if intent == "dossier":
         yield _sse("stage", {"id": "dossier", "label": "Preparing your bank file"})
@@ -826,6 +1154,8 @@ def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trac
         msg = ("Your bank file is ready and its books are sealed: the bank can scan the QR code on page 1 to check that "
                "the file matches your books. It has your books, GST summary, the proofs on file and what is still "
                "missing. Please review it before you share it. Tick the documents you want attached in the Documents list.")
+        if note:
+            msg = note + "\n\n" + msg
         file_ev = {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid), "passport": _pp}
     elif intent in ("fit", "readiness"):
         yield _sse("stage", {"id": intent, "label": "Checking the scheme conditions" if intent == "fit" else "Reading your books"})
@@ -883,6 +1213,197 @@ def _special(intent: str, text_en: str, bid: int, conn: psycopg.Connection, trac
     return text
 
 
+# ---- clarifying questions and direct document delivery ---------------------------------------------------
+# An owner who says "give me a DPR" is asked at most MAX_CLARIFIERS short multiple-choice questions (the SSE `ask` event,
+# a tappable card in the browser); the chosen option comes back as the next ordinary chat turn. Whatever is still
+# missing after that is filled from the skill's SLOTS.json defaults and written on page 1 of the document as assumed.
+# The pending question is held in memory per browser id for a short while: it is a conversation detail, not a stored fact.
+_PENDING: dict[str, dict] = {}
+_PENDING_TTL_S = 900
+_PENDING_MAX = 2000
+_DOC_FLOW_INTENTS = {"dpr", "application", "dossier", "document", "receivables", "compliance_check"}
+
+
+def _direct_docs_on() -> bool:
+    return os.environ.get("DIRECT_DOCS", "1") != "0"
+
+
+def _pending_get(sid: str) -> Optional[dict]:
+    import time as _t
+    st = _PENDING.get(sid)
+    if st and _t.time() - st["ts"] > _PENDING_TTL_S:
+        _PENDING.pop(sid, None)
+        return None
+    return st
+
+
+def _pending_set(sid: str, st: dict) -> None:
+    import time as _t
+    if len(_PENDING) >= _PENDING_MAX:                    # public mode: a bounded table, oldest entries go first
+        for k in sorted(_PENDING, key=lambda k: _PENDING[k]["ts"])[: _PENDING_MAX // 10]:
+            _PENDING.pop(k, None)
+    _PENDING[sid] = {**st, "ts": _t.time()}
+
+
+def _ask_event(question_by_lang: dict, options: list, *, lang: str = "en", slot: str = "", kind: str = "",
+               asked: int = 0) -> str:
+    """The `ask` SSE event: one question and 2 to 4 tappable options, each in every language.
+    options: [{"id": str, "label_by_lang": {"en": ..., "hi": ..., "kn": ...}}]. The browser shows the entry for `language`."""
+    lang = lang if lang in ("en", "hi", "kn") else "en"
+    from .agents import doc_slots as _ds
+    opts = [{"id": str(o["id"]), "label": (o.get("label_by_lang") or {}).get(lang) or (o.get("label_by_lang") or {}).get("en") or str(o["id"]),
+             "label_by_lang": o.get("label_by_lang") or {}} for o in (options or [])][:4]
+    q = question_by_lang.get(lang) or question_by_lang.get("en") or ""
+    return _sse("ask", {"question": q, "question_by_lang": question_by_lang, "options": opts, "language": lang,
+                        "slot": slot, "kind": kind, "asked": asked, "max": _ds.MAX_CLARIFIERS, "hint": _ds.HINT[lang]})
+
+
+def _is_synthetic(conn: psycopg.Connection, bid: int) -> bool:
+    """Only a made-up business may be sent to the hosted Lyzr agents: what an owner types never leaves the machine."""
+    try:
+        row = conn.execute("SELECT is_synthetic FROM businesses WHERE id=%s", (bid,)).fetchone()
+        return bool(row and row[0])
+    except Exception:
+        conn.rollback()
+        return False
+
+
+def _resolve_pending(sid: str, text: str, text_en: str) -> Optional[dict]:
+    """If this turn answers the question that is waiting for an answer, the resumed request: {intent, slots, kind, text_en,
+    asked, orch_target}. Otherwise None, and the waiting question is dropped (a new topic)."""
+    from .agents import doc_slots as _ds
+    from .agents import intent_slots as _is
+    st = _pending_get(sid)
+    if not st:
+        return None
+    if st.get("orch"):
+        label = next((o["label"] for o in st["orch"]["options"] if _ds._norm(text) in (_ds._norm(o["label"]), _ds._norm(o["id"]))), None)
+        if label is None:
+            _PENDING.pop(sid, None)
+            return None
+        _PENDING.pop(sid, None)
+        return {"intent": _orch_intent(st["orch"]["target"]), "slots": st.get("slots", {}), "kind": None,
+                "text_en": f"{st['text_en']} ({label})", "asked": st.get("asked", 0), "orch": True}
+    m = _ds.manifest(st["kind"])
+    if m is None:
+        _PENDING.pop(sid, None)
+        return None
+    chosen = _ds.match_option(m, st["slot"], text) or _ds.match_option(m, st["slot"], text_en)
+    if chosen is None:  # typed an answer in their own words: read it the same way a first message is read
+        guess = _ds.normalise(m, {k: v for k, v in _is.regex_slots(text_en or text, st["intent"]).items() if k == st["slot"]})
+        chosen = guess.get(st["slot"])
+    if chosen is None:
+        _PENDING.pop(sid, None)
+        return None
+    return {"intent": st["intent"], "slots": {**st["slots"], st["slot"]: chosen}, "kind": st["kind"],
+            "text_en": st["text_en"], "asked": st["asked"], "orch": False}
+
+
+def _orch_intent(target: str) -> str:
+    from .agents import lyzr_orchestrator as _lo
+    return _lo.HANDLERS.get(target, "unknown")
+
+
+def _classify_slots(text_en: str, text: str, lang: str) -> dict:
+    """Intent and slots for this turn. The English text first (the live path translates before it gets here); if that tells
+    nothing and the owner's own words differ, those are tried too."""
+    from .agents import intent_slots as _is
+    info = _is.classify_and_extract(text_en, lang)
+    if info["intent"] == "unknown" and text and text != text_en:
+        alt = _is.classify_and_extract(text, lang)
+        if alt["intent"] != "unknown":
+            return alt
+    return info
+
+
+def _orchestrate(conn: psycopg.Connection, bid: int, text_en: str, info: dict, open_questions: int) -> Optional[dict]:
+    """The hosted Orchestrator's decision for a message nothing else could settle, or None: switched off, no agent yet,
+    a real (non-sample) business, a service error, or an answer that failed the schema check."""
+    from .agents import lyzr_orchestrator as _lo
+    if not _lo.enabled() or not _is_synthetic(conn, bid):
+        return None
+    return _lo.decide(text_en, info["intent"], info["slots"], open_questions)
+
+
+def _flow_kind(intent: str, text_en: str, conn: psycopg.Connection, bid: int):
+    """(document kind, planned request or None) when this intent builds a document straight away, else (None, None)."""
+    from .agents import doc_slots as _ds
+    if intent in ("receivables", "compliance_check") and not _ds.FILE_WORDS.search(text_en or ""):
+        return None, None     # "who owes me money" is a question with a typed answer, not a request for a file
+    if intent == "document":
+        plan = _doc_agent(conn, bid).plan(text_en[:600])
+        if isinstance(plan, _Clarify):
+            return None, None  # the existing "which document?" reply handles it
+        return plan.kind, plan
+    return _ds.INTENT_KIND.get(intent), None
+
+
+def _doc_flow(intent: str, slots: dict, text_en: str, lang: str, conn: psycopg.Connection, bid: int, trace: Trace,
+              munim_id: Optional[str], asked: int = 0):
+    """Ask what is missing (at most twice), then build the document. Returns the text to speak, or None when this request is
+    not a document-with-slots request (the caller then takes the older path). Yields SSE events."""
+    from .agents import doc_slots as _ds
+    from .agents import doc_skills as _sk
+    sid = (munim_id or "")[:64]
+    kind, plan = _flow_kind(intent, text_en, conn, bid)
+    m = _ds.manifest(kind) if kind else None
+    if m is None:
+        return None
+    ctx_extra = dict(plan.context) if plan is not None else {}
+    alias = {"period": "month", "bank": "bank", "scheme": "scheme"}
+    slots = _ds.normalise(m, slots)
+    missing = [s for s in _ds.missing_required(m, slots) if alias.get(s) not in ctx_extra]
+    trace.emit("router", "route", {"intent": intent, "doc_kind": kind, "slots": list(slots), "missing": missing, "asked": asked})
+    if missing and asked < _ds.MAX_CLARIFIERS:
+        pay = _ds.ask_payload(m, missing[0], lang)
+        if len(pay["options"]) >= 2:
+            _pending_set(sid, {"kind": kind, "intent": intent, "slots": slots, "slot": missing[0], "asked": asked + 1,
+                               "text_en": text_en, "lang": lang})
+            trace.emit("router", "message_out", {"ask": missing[0], "options": [o["id"] for o in pay["options"]], "language": lang})
+            yield _ask_event(pay["question_by_lang"], pay["options"], lang=lang, slot=missing[0], kind=kind, asked=asked + 1)
+            return pay["question_by_lang"].get(lang) or pay["question_by_lang"]["en"]
+    _PENDING.pop(sid, None)
+    assumed: list[str] = []
+    if missing:
+        slots, assumed = _ds.apply_defaults(m, slots)
+    note_en = _ds.proceed_line(m, assumed, slots, "en") if assumed else ""
+    if kind == "bank_ready_pack":      # the sealed bank file keeps its own builder; the assumption is stated in the reply
+        return (yield from _special("dossier", text_en, bid, conn, trace, lang, munim_id, note=note_en))
+    skill = _sk.load(kind)
+    ctx = _ds.to_context(kind, m, slots, allowed=set(skill.context_keys) | {"language"})
+    ctx = {**ctx_extra, **ctx} if plan is not None else ctx
+    if assumed:
+        ctx["assumed"] = {"lang": lang, "en": _ds.assumed_notes(m, assumed, slots, "en"), "local": _ds.assumed_notes(m, assumed, slots, lang)}
+    yield _sse("stage", {"id": "document", "label": "Preparing your document"})
+    body = {"kind": kind, "context": ctx, "language": lang}
+    if plan is not None:
+        body.update({"fmt": plan.fmt, "sections": plan.custom_sections})
+    res = yield from _run_with_agent_events(lambda: _doc_generate(conn, bid, body, trace), trace)
+    file_ev, after = None, []
+    if "url" in res:
+        msg = res["echo"] + ". It is a draft."
+        if res["flags"] or res["review_required"]:
+            msg += " Please read the 'Needs your review' list at the end before you share it."
+        file_ev = {"url": res["url"], "name": res["name"]}
+        after = [_sse("card", {"kind": "document", "data": {k: res[k] for k in ("doc_id", "kind", "fmt", "status", "review_required", "flags")}})]
+    else:
+        msg = res.get("error") or (res.get("clarify") or {}).get("message") or "I could not prepare that document."
+    try:
+        text = localize_reply(_bhashini, msg, lang)
+    except Exception:
+        text = msg
+    if assumed and file_ev:
+        text = f"{text}\n\n{_ds.proceed_line(m, assumed, slots, lang)}"
+        msg = f"{msg}\n\n{note_en}"
+    trace.emit("router", "message_out", {"reply": text[:300], "language": lang})
+    yield _sse("reply", {"text": text, "text_en": msg, "language": lang})
+    if file_ev:
+        yield _sse("file", file_ev)
+    for ev in after:
+        yield ev
+    return text
+
+
 def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[str]):
     """One live turn as a stream of events: each pipeline stage is announced the
     moment it starts, the reply arrives as soon as it is ready, and spoken audio
@@ -928,7 +1449,60 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
             trace.emit("router", "tool_result", {"language": lang, "understood": text_en[:200]}, tool_name="bhashini.translate")
         yield _sse("understood", {"text": text_en, "language": lang})
         send_seed("question", text_en, lang)
-        intent = classify(text_en)
+        sid = (munim_id or "")[:64]
+        slots: dict = {}
+        asked = 0
+        resumed = _resolve_pending(sid, text, text_en) if _direct_docs_on() else None
+        if resumed:                       # this turn answers the question the owner was just asked
+            intent, slots, asked, text_en = resumed["intent"], resumed["slots"], resumed["asked"], resumed["text_en"]
+        else:
+            _PENDING.pop(sid, None)
+            info = _classify_slots(text_en, text, lang)
+            intent, slots = info["intent"], info["slots"]
+            # hard block: prompt-injection and SQL/code tokens never reach any agent, never cost a Lyzr call
+            from .agents import scope_guard as _sg
+            hard = _sg.hard_block(text or text_en, lang)
+            if hard is None and text_en and text_en != text:
+                hard = _sg.hard_block(text_en, lang)
+            if hard is not None:
+                trace.emit("router", "route", {"scope_guard": hard["kind"], "intent": intent})
+                yield _sse("reply", {"text": hard["text"], "text_en": hard["text"], "language": lang})
+                yield _sse("done", {}); return
+            decision = _orchestrate(conn, bid, text_en, info, 0) if info["confidence"] < 0.6 else None
+            if decision and decision["action"] == "ask":
+                opts = [{"id": o["id"], "label_by_lang": {"en": o["label"], "hi": o["label"], "kn": o["label"]}} for o in decision["options"]]
+                _pending_set(sid, {"orch": {"target": decision["target"], "options": decision["options"]}, "slots": slots,
+                                   "asked": 1, "text_en": text_en, "lang": lang})
+                yield _ask_event({"en": decision["text"], "hi": decision["text"], "kn": decision["text"]}, opts,
+                                 lang=lang, slot="orchestrator", kind=decision["target"], asked=1)
+                yield _sse("done", {}); return
+            if decision and decision["action"] == "reply":
+                yield _sse("reply", {"text": decision["text"], "text_en": decision["text"], "language": lang})
+                yield _sse("done", {}); return
+            if decision and decision["action"] == "delegate":
+                intent = _orch_intent(decision["target"])
+            # soft redirect: nothing matched, Orchestrator did not help either, and the message has no business word
+            if intent in ("unknown", "", None) and not decision:
+                from .agents import scope_guard as _sg
+                soft = _sg.soft_block(text or text_en, lang)
+                if soft is None and text_en and text_en != text:
+                    soft = _sg.soft_block(text_en, lang)
+                if soft is not None:
+                    trace.emit("router", "route", {"scope_guard": soft["kind"], "intent": intent})
+                    yield _sse("reply", {"text": soft["text"], "text_en": soft["text"], "language": lang})
+                    yield _sse("done", {}); return
+        trace.emit("router", "route", {"intent": intent, "slots": sorted(slots), "resumed": bool(resumed)})
+        if _direct_docs_on() and intent in _DOC_FLOW_INTENTS:
+            spoken = yield from _doc_flow(intent, slots, text_en, lang, conn, bid, trace, munim_id, asked)
+            if spoken is not None:
+                if speak and lang in ("hi", "kn") and spoken:
+                    yield _sse("stage", {"id": "speaking", "label": "Preparing the voice"})
+                    try:
+                        for i, clip in enumerate(iter_clips(_bhashini, spoken, lang)):
+                            yield _sse("clip", {"i": i, "b64": clip})
+                    except Exception as exc:
+                        trace.emit("router", "error", {"stage": "tts", "error": str(exc)})
+                yield _sse("done", {}); return
         if intent in ("dossier", "application", "dpr", "document", "export", "fit", "readiness") \
                 and not _lyzr_readiness(intent, conn, bid):
             spoken = yield from _special(intent, text_en, bid, conn, trace, lang, munim_id)
@@ -941,7 +1515,7 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
                     trace.emit("router", "error", {"stage": "tts", "error": str(exc)})
             yield _sse("done", {}); return
         yield _sse("stage", {"id": "thinking", "label": "Checking the official rules"})
-        reply_en = _handle_question(text_en, bid, conn, trace)
+        reply_en = yield from _run_with_agent_events(lambda: _handle_question(text_en, bid, conn, trace, intent, slots), trace)
         _memory.record_turn(conn, bid, text_en, reply_en, intent, lang)
         reply = reply_en
         if lang != "en":
@@ -951,9 +1525,15 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
             except Exception as exc:
                 trace.emit("router", "error", {"stage": "translate_out", "error": str(exc)})
                 reply, lang = reply_en, "en"
+        tcheck = None
+        if lang != "en":
+            tcheck = yield from _run_with_agent_events(lambda: _translation_check(reply_en, reply, trace), trace)
         trace.emit("router", "message_out", {"reply": reply[:300], "language": lang})
         _LAST[(munim_id or "")[:64]] = {"q": text, "reply": reply, "reply_en": reply_en, "lang": lang}
-        yield _sse("reply", {"text": reply, "text_en": reply_en, "language": lang})
+        yield _sse("reply", {"text": reply, "text_en": reply_en, "language": lang,
+                             "citations": getattr(trace, "citations", []),
+                             "verified": getattr(trace, "verified", None),
+                             "translation_check": tcheck})
         if speak and lang in ("hi", "kn"):
             yield _sse("stage", {"id": "speaking", "label": "Preparing the voice"})
             try:
@@ -973,7 +1553,7 @@ async def sim_chat(
     text: str = Form(""), language: str = Form("auto"), speak: str = Form("1"),
     file: Optional[UploadFile] = File(None), x_munim_id: Optional[str] = Header(None),
 ):
-    audio = await file.read() if file is not None else None
+    audio = await _read_capped(file) if file is not None else None
     if audio:
         gen = _chat_stream("audio", audio, language, speak == "1", x_munim_id)
     else:
@@ -1277,6 +1857,20 @@ def sim_fit_get(x_munim_id: Optional[str] = Header(None)) -> dict:
                   for k, lbl, t, opts in _fit.FIELDS]
         return {"attrs": attrs, "fields": fields,
                 "results": [_fit.to_dict(f) for f in _fit.FitAgent(conn).evaluate(bid, attrs)] if attrs else []}
+    finally:
+        conn.close()
+
+
+@app.get("/sim/offer")
+def sim_offer(x_munim_id: Optional[str] = Header(None)) -> dict:
+    """The owner's outcome card: how much, which (collateral-free) scheme, the one
+    blocker, and the next physical step. Composed in code from Fit + Credit + identity;
+    consent-first, and it never promises a sanction."""
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id); conn.commit()
+        from .agents import offer as _offer
+        return _offer.gather(conn, bid)
     finally:
         conn.close()
 
@@ -1618,7 +2212,7 @@ def verify_page(token: str) -> HTMLResponse:
 
 @app.post("/verify/{token}/check")
 async def verify_check(token: str, file: UploadFile = File(...)) -> HTMLResponse:
-    data = await file.read()
+    data = await _read_capped(file)
     conn = _get_conn()
     try:
         return HTMLResponse(_proof.render(_proof.verify(conn, token), token, _proof.pdf_matches(conn, token, data)))
@@ -1771,7 +2365,7 @@ def sim_trace(trace_id: str) -> JSONResponse:
 async def sim_stt(file: UploadFile = File(...), language: str = Form("en")) -> dict:
     """Speech to text only (no answer). English uses local Whisper; Hindi and Kannada use Bhashini.
     Falls back to Bhashini if Whisper is down, so dictation keeps working."""
-    audio = await file.read()
+    audio = await _read_capped(file)
     if not audio:
         return {"text": "", "engine": None, "error": "empty audio"}
     if language == "en":
@@ -1866,8 +2460,35 @@ def sim_template() -> PlainTextResponse:
 
 
 
+@app.get("/sim/facts")
+def sim_facts() -> dict:
+    """Live proof numbers for the first screen. Read-only; nothing about any business."""
+    conn = _get_conn()
+    try:
+        row = conn.execute(
+            "SELECT count(*), count(DISTINCT scheme_code) FROM scheme_clauses WHERE superseded_at IS NULL").fetchone()
+        return {"clauses": int(row[0]), "schemes": int(row[1]), "languages": 3, "public": _public_guard.enabled()}
+    finally:
+        conn.close()
+
+
 from fastapi.staticfiles import StaticFiles
 app.mount("/ui", StaticFiles(directory=str(Path(__file__).parent.parent / "sim_ui"), html=True), name="ui")
+# The redesigned front end is served beside the current one. /ui stays the default until it is approved.
+_UI2 = Path(__file__).parent.parent / "sim_ui_v2"
+if _UI2.is_dir():
+    app.mount("/ui2", StaticFiles(directory=str(_UI2), html=True), name="ui2")
+# Role gate (owner vs bank) and the bank marketplace window. Both are new, additive
+# static mounts; the marketplace lives at /market so it never collides with the
+# existing /bank/{token} sealed-link route.
+_ENTRY = Path(__file__).parent.parent / "sim_ui_entry"
+if _ENTRY.is_dir():
+    app.mount("/start", StaticFiles(directory=str(_ENTRY), html=True), name="entry")
+_MARKET = Path(__file__).parent.parent / "sim_ui_bank"
+if _MARKET.is_dir():
+    app.mount("/market", StaticFiles(directory=str(_MARKET), html=True), name="market")
+if _public_guard.enabled():  # reachable from the internet: closed routes, per-visitor sample business, rate limits
+    _public_guard.install(app)
 
 
 @app.get("/sim/")
@@ -1879,7 +2500,238 @@ def sim_root() -> FileResponse:
 
 @app.get("/")
 def sim_redirect() -> FileResponse:
+    """The front door: the role gate (business owner vs bank). Falls back to the
+    owner simulator if the gate is not present."""
+    entry = Path(__file__).parent.parent / "sim_ui_entry" / "index.html"
+    if entry.is_file():
+        return FileResponse(entry)
     return sim_root()
+
+
+@app.post("/bankapi/note")
+def bank_note(file: dict) -> dict:
+    """Bank graph: turn one consented, sealed file into a lender's note.
+
+    Deterministic and stateless — the `file` is the marketplace record posted by
+    the bank window. No DB or model call, so it is safe on the public demo path
+    (it lives outside /sim, so it needs no browser id)."""
+    return _bank_market.lender_note(file or {})
+
+
+@app.post("/bankapi/assurance")
+def bank_assurance(file: dict) -> dict:
+    """Trust layer: run the inspectors over a file and return the assurance result
+    (per-claim proof table, grade, blockers/caveats, and the Certificate of
+    Assurance when it is ready to seal). Deterministic and stateless; used by the
+    owner window before sealing and by the bank window after unlocking.
+
+    The certificate is Ed25519-signed by the issuer key so a bank can verify,
+    offline, that SaralcreditAI minted it (see /certapi/verify)."""
+    return _assurance.assure(file or {}, signer=_attestation.default_signer())
+
+
+@app.get("/certapi/issuer")
+def cert_issuer() -> dict:
+    """Issuer public key + fingerprint, so a bank can pin SaralcreditAI's key and
+    verify certificates offline without trusting this server at request time."""
+    return _attestation.public_key()
+
+
+@app.post("/certapi/verify")
+def cert_verify(payload: dict) -> dict:
+    """Verify a Certificate of Assurance's Ed25519 signature offline. Accepts either
+    the bare certificate or an assurance result containing one. Recomputes the
+    signed payload from the certificate's own deterministic fields — proving who
+    issued it, not merely that the hash is intact."""
+    payload = payload or {}
+    cert = payload.get("certificate") or payload.get("cert") or payload
+    return _attestation.verify_cert(cert, trusted_key_id=payload.get("key_id"))
+
+
+@app.post("/bankapi/rank")
+def bank_rank(payload: dict) -> dict:
+    """Matchmaker (bank graph): rank consented files for a lender's criteria,
+    strongest first, each annotated with its score and the transparent reasons.
+    Deterministic. Payload: {files:[...], criteria:{district,trade,ticket}}."""
+    payload = payload or {}
+    return {"ranked": _bank_market.rank_with_reasons(payload.get("files") or [], payload.get("criteria") or {})}
+
+
+@app.post("/bankapi/questions")
+def bank_due_diligence(file: dict) -> dict:
+    """Bank graph: the standard due-diligence questions a lender asks, each
+    answered from the file's own consented data. Deterministic and stateless."""
+    return _bank_market.bank_questions(file or {})
+
+
+@app.post("/bankapi/pack")
+def bank_pack(file: dict) -> dict:
+    """Bank graph: the consolidated transfer package — business profile, bank
+    dossier, DPR, loan application, books, GST, AA statement, bills and the
+    certificate, all in one place so the file transfers cleanly. Deterministic."""
+    return _bank_market.data_room(file or {})
+
+
+# --- Server-authoritative marketplace: unlock ledger, owner<->bank thread,
+# --- and DPDP consent / audit / grievance (roundtable concerns #6, #7, #9).
+# Demo-grade, synthetic data; see backend/market_ledger.py.
+
+@app.post("/bankapi/unlock")
+def market_unlock(payload: dict) -> dict:
+    """Record a lender's unlock on the server (not just in the browser). Returns a
+    grant, or refuses if the owner has revoked consent for the file."""
+    payload = payload or {}
+    bank_id = str(payload.get("bank_id") or "").strip()
+    file_id = str(payload.get("file_id") or "").strip()
+    if not bank_id or not file_id:
+        return {"ok": False, "reason": "bank_id and file_id are required"}
+    try:
+        fee = int(payload.get("fee") or 0)
+    except (TypeError, ValueError):
+        fee = 0
+    return _ledger.record_unlock(bank_id, file_id, fee)
+
+
+@app.get("/bankapi/unlocks")
+def market_unlocks(bank_id: str) -> dict:
+    """The files this lender has unlocked (server truth), so a reopened browser or
+    a second device shows the same grants."""
+    return {"unlocks": _ledger.list_unlocks(bank_id)}
+
+
+@app.post("/bankapi/ask")
+def market_ask(payload: dict) -> dict:
+    """A lender posts a question to the owner of a listed file (closes the loop)."""
+    payload = payload or {}
+    file_id = str(payload.get("file_id") or "").strip()
+    bank_id = str(payload.get("bank_id") or "").strip()
+    q = str(payload.get("question") or "").strip()
+    if not file_id or not q:
+        return {"ok": False, "reason": "file_id and question are required"}
+    return {"ok": True, "message": _ledger.ask(file_id, bank_id, q)}
+
+
+@app.get("/marketapi/thread/{file_id}")
+def market_thread(file_id: str) -> dict:
+    """The owner<->bank question thread for a file; polled by both windows."""
+    return {"file_id": file_id, "messages": _ledger.thread(file_id),
+            "pending_for_owner": _ledger.pending_for_owner(file_id)}
+
+
+@app.post("/ownerapi/answer")
+def market_answer(payload: dict) -> dict:
+    """The owner answers a lender's question."""
+    payload = payload or {}
+    return {"ok": True, "message": _ledger.answer(
+        str(payload.get("file_id") or ""), str(payload.get("q_id") or ""),
+        str(payload.get("text") or ""))}
+
+
+@app.get("/ownerapi/access/{file_id}")
+def market_access(file_id: str) -> dict:
+    """Who accessed this file and when — the owner's DPDP access/transparency view."""
+    return {"file_id": file_id, "revoked": _ledger.is_revoked(file_id),
+            "access_log": _ledger.access_log(file_id)}
+
+
+@app.post("/ownerapi/revoke")
+def market_revoke(payload: dict) -> dict:
+    """Owner withdraws consent for a listing (DPDP erasure/revoke)."""
+    file_id = str((payload or {}).get("file_id") or "").strip()
+    if not file_id:
+        return {"ok": False, "reason": "file_id is required"}
+    return {"ok": True, **_ledger.revoke(file_id)}
+
+
+@app.post("/ownerapi/reinstate")
+def market_reinstate(payload: dict) -> dict:
+    file_id = str((payload or {}).get("file_id") or "").strip()
+    if not file_id:
+        return {"ok": False, "reason": "file_id is required"}
+    return {"ok": True, **_ledger.reinstate(file_id)}
+
+
+@app.get("/dpdp/notice")
+def dpdp_notice() -> dict:
+    """The consent / privacy notice + named grievance officer (DPDP Act, 2023)."""
+    return _ledger.dpdp_notice()
+
+
+@app.post("/dpdp/grievance")
+def dpdp_grievance(payload: dict) -> dict:
+    """File a grievance with the (demo) grievance officer."""
+    payload = payload or {}
+    text = str(payload.get("text") or "").strip()
+    if not text:
+        return {"ok": False, "reason": "a description is required"}
+    g = _ledger.add_grievance(
+        payload.get("file_id"), payload.get("bank_id"), text, str(payload.get("contact") or ""))
+    return {"ok": True, "ticket": g, "officer": _ledger.GRIEVANCE_OFFICER}
+
+
+_BRIDGED_FILES = {"KA-BLR-0412"}  # marketplace files linked to the live owner demo business
+
+
+def _owner_intel_for(file_id: str) -> Optional[dict]:
+    """Pull the owner finance agent's output for a bridged file, for bank/owner
+    agent coordination. Best-effort; returns None if unavailable."""
+    if file_id not in _BRIDGED_FILES:
+        return None
+    try:
+        from .agents import profile as _profile, recommendations as _recs
+        from .agents import behaviour as _beh
+        from .agents.bus import AgentBus
+        conn = _get_conn()
+        try:
+            bid = _sim_business(conn, None)  # the shared demo (owner) business
+            bus = AgentBus(business_id=bid)
+            try:
+                for n, d in _beh.all_signals(conn, bid).items():
+                    bus.publish("behaviour", n, d)
+            except Exception:
+                pass
+            prof = _profile.assemble(conn, bid, bus=bus)
+            recs = _recs.suggest(conn, bid, prof)
+            return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs),
+                    "signals": bus.all_signals()}
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+@app.post("/bankapi/portfolio")
+def bank_portfolio(file: dict) -> dict:
+    """Consulting-grade MSME portfolio for one consented file: executive summary,
+    financial analysis, risk, peer benchmark, documents and the trust layer. When
+    the file is linked to the owner's live business, the owner finance agent's
+    analysis is folded in and reconciled on a shared AgentBus. Deterministic."""
+    file = file or {}
+    owner_intel = _owner_intel_for(str(file.get("id") or ""))
+    return _portfolio.build(file, owner_intel=owner_intel)
+
+
+@app.post("/bankapi/assistant")
+def bank_assistant(payload: dict) -> dict:
+    """Deterministic lending-analyst chat for the bank window. Answers from the file's
+    sealed figures via the existing agents (no new model); stays scoped to lending and
+    never makes the credit decision. When a file is open it is run through the shared
+    AgentBus with the owner finance agent's signals, so the assistant's answers are
+    reconciled with the owner's side. payload: {question, file?}."""
+    payload = payload or {}
+    question = str(payload.get("question") or "")
+    file = payload.get("file") or None
+    portfolio = bus = None
+    if file:
+        from .agents.bus import AgentBus
+        fid = str(file.get("id") or "")
+        owner_intel = _owner_intel_for(fid)
+        bus = AgentBus(business_id=fid or "file")
+        try:
+            portfolio = _portfolio.build(file, owner_intel=owner_intel, bus=bus)
+        except Exception:
+            portfolio = None
+    return _bank_assistant.answer(question, file, portfolio=portfolio, bus=bus)
 
 
 @app.get("/health")

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SaralcreditAI">
+  <defs>
+    <linearGradient id="sc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F5F61"/>
+      <stop offset="0.62" stop-color="#0B7A75"/>
+      <stop offset="1" stop-color="#15A39B"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#sc-bg)"/>
+  <!-- the bridge: owner on one bank, lender on the other -->
+  <path d="M10 42 Q32 14 54 42" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M21 31.5V44M32 28V44M43 31.5V44" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <path d="M8 45H56" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- the coin that crosses it -->
+  <circle cx="32" cy="17" r="5.5" fill="#F5B544"/>
+  <circle cx="32" cy="17" r="2.2" fill="#0B7A75" opacity=".35"/>
+  <!-- the water: a voice wave under the deck -->
+  <path d="M14 53q4-4 8 0t8 0 8 0 8 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>
+</svg>

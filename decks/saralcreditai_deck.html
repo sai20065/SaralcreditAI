@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaralcreditAI — Tech4Bharat 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F1FA; --stage:#F5F4FC; --ink:#111733; --ink2:#5A6076; --line:#E3E1F2;
+  --blue:#3BA7F0; --green:#2ECB8E; --pink:#FB5A77; --orange:#F6A62C; --purple:#8E7BF2;
+  --blueD:#1C6FB0; --greenD:#148A5E; --pinkD:#C62B49; --orangeD:#B5750E; --purpleD:#5C46B8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);font-family:'Public Sans',Arial,sans-serif;color:var(--ink);overflow:hidden}
+.kn{font-family:'Noto Sans Kannada','Public Sans',sans-serif}
+.hi{font-family:'Noto Sans Devanagari','Public Sans',sans-serif}
+
+/* ---- stage & scaling ---- */
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;position:relative;transform-origin:center center}
+.slide{position:absolute;inset:0;background:var(--stage);padding:52px 64px 44px;display:none;flex-direction:column;overflow:hidden}
+.slide.on{display:flex}
+.slide::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:var(--accent,var(--blue))}
+
+/* ---- type ---- */
+h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:116px;line-height:.92;letter-spacing:-3px}
+h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:52px;line-height:1.02;letter-spacing:-1px;text-wrap:balance}
+h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:23px;line-height:1.1}
+p{font-size:21px;line-height:1.42}
+.eyebrow{font-weight:700;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;color:var(--accentD,var(--blueD))}
+.lede{font-size:26px;line-height:1.35;color:var(--ink2);max-width:980px}
+.muted{color:var(--ink2)}
+.small{font-size:16px;line-height:1.4}
+.pill{position:absolute;top:30px;right:40px;font-weight:700;font-size:14px;letter-spacing:1px;color:#fff;background:var(--accent,var(--blue));padding:7px 16px;border-radius:999px}
+.head{display:flex;flex-direction:column;gap:7px;margin-bottom:18px}
+.spacer{flex:1}
+.foot{display:flex;justify-content:space-between;align-items:center;color:#9B9FB2;font-size:13px;border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+
+/* ---- layout helpers ---- */
+.grid{display:grid;gap:20px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.row{display:flex;gap:16px;align-items:center}
+.wrap{display:flex;flex-wrap:wrap;gap:12px}
+
+/* solid colored card */
+.sc{border-radius:18px;padding:22px 24px;color:#0d1020;display:flex;flex-direction:column;gap:8px}
+.sc h3{color:#0d1020}.sc p{color:rgba(13,16,32,.82);font-size:18px}
+.sc.blue{background:var(--blue)}.sc.green{background:var(--green)}.sc.pink{background:var(--pink)}
+.sc.orange{background:var(--orange)}.sc.purple{background:var(--purple)}
+.sc.pink,.sc.purple{color:#fff}.sc.pink h3,.sc.purple h3{color:#fff}
+.sc.pink p,.sc.purple p{color:rgba(255,255,255,.9)}
+
+/* white card with colored top rule */
+.wc{background:#fff;border-radius:16px;padding:20px 22px;display:flex;flex-direction:column;gap:7px;border-top:5px solid var(--c,var(--blue));box-shadow:0 2px 10px rgba(17,23,51,.05)}
+.wc h3{font-size:21px}.wc p{font-size:17px;color:var(--ink2)}
+
+/* stat tile */
+.stat{background:#fff;border-radius:16px;padding:20px 22px;border-top:5px solid var(--c,var(--blue));box-shadow:0 2px 10px rgba(17,23,51,.05)}
+.stat .n{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:54px;line-height:1;color:var(--cD,var(--blueD));letter-spacing:-2px}
+.stat p{font-size:17px;color:var(--ink2);margin-top:6px}
+
+.tag{display:inline-block;font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px;background:#EEECFB;color:var(--purpleD)}
+.tag.b{background:#E2F1FD;color:var(--blueD)}.tag.g{background:#E0F6EE;color:var(--greenD)}
+.tag.o{background:#FDF0DC;color:var(--orangeD)}.tag.p{background:#FDE3E9;color:var(--pinkD)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+.arrow{color:#B6B9CC;font-weight:700;font-size:18px}
+
+.banner{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:16px 22px}
+.banner.ink{background:var(--ink);border-color:var(--ink)}.banner.ink p{color:#fff}
+.banner p{font-size:22px;font-weight:600}
+.banner b{color:var(--accentD,var(--blueD))}
+
+.bubble{border-radius:16px;padding:16px 20px}
+.bubble p{font-size:20px}
+.src{font-weight:700;font-size:13px;letter-spacing:.5px;color:#9B9FB2;text-transform:uppercase}
+
+/* steps row */
+.steps{display:flex;gap:12px}
+.step{flex:1;border-radius:14px;padding:16px;color:#0d1020}
+.step .k{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px}
+.step h3{font-size:18px;margin-top:2px}
+.step p{font-size:14px;color:rgba(13,16,32,.8);margin-top:4px}
+.step.blue{background:var(--blue)}.step.green{background:var(--green)}.step.orange{background:var(--orange)}
+.step.pink{background:var(--pink)}.step.purple{background:var(--purple)}
+.step.pink,.step.purple{color:#fff}.step.pink p,.step.purple p{color:rgba(255,255,255,.88)}
+
+/* accent classes per slide */
+.a-blue{--accent:var(--blue);--accentD:var(--blueD)}
+.a-green{--accent:var(--green);--accentD:var(--greenD)}
+.a-pink{--accent:var(--pink);--accentD:var(--pinkD)}
+.a-orange{--accent:var(--orange);--accentD:var(--orangeD)}
+.a-purple{--accent:var(--purple);--accentD:var(--purpleD)}
+.a-ink{--accent:var(--ink);--accentD:var(--ink)}
+
+/* cover */
+.cover{background:linear-gradient(135deg,#0c5c63 0%,#13807a 55%,#c98a18 140%);color:#fff;justify-content:center;gap:26px}
+.cover::before{display:none}
+.cover h1{font-size:132px;color:#fff}
+.cover .lede{color:rgba(255,255,255,.92);max-width:860px;font-size:30px}
+.cover .foot{border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.8)}
+.langpill{font-weight:700;font-size:17px;padding:8px 18px;border-radius:999px}
+
+/* nav */
+#nav{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--ink2);z-index:20;box-shadow:0 2px 12px rgba(17,23,51,.1)}
+#nav button{border:none;background:none;cursor:pointer;font-size:18px;color:var(--ink);padding:0 6px}
+#nav button:hover{color:var(--blueD)}
+.rise{animation:rise .5s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+@media print{
+  @page{size:1280px 720px;margin:0}
+  body{overflow:visible}
+  #viewport{position:static}#stage{transform:none!important;width:1280px;height:auto}
+  #nav{display:none}
+  .slide{display:flex!important;position:relative;height:720px;page-break-after:always;break-after:page}
+  .slide:last-of-type{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- 1 · COVER -->
+<section class="slide cover on">
+  <p class="eyebrow" style="color:rgba(255,255,255,.85)">Tech4Bharat 2026 · Problem 3.2 with 3.1</p>
+  <h1>Saral<span style="font-weight:500">credit</span>AI</h1>
+  <p class="lede">Small-business owners can now see which loan they qualify for, and hand the bank a verifiable file — in their own language.</p>
+  <div class="wrap" style="margin-top:4px">
+    <span class="langpill" style="background:#3BA7F0;color:#06243b">English</span>
+    <span class="langpill hi" style="background:#2ECB8E;color:#07321f">हिन्दी</span>
+    <span class="langpill kn" style="background:#F6A62C;color:#3a2807">ಕನ್ನಡ</span>
+  </div>
+  <div class="foot"><span>Team BharatStack</span><span>Agentic AI · consent-first · the owner decides every step</span></div>
+</section>
+
+<!-- 2 · 30-SECOND VERSION -->
+<section class="slide a-purple">
+  <span class="pill">30-SECOND VERSION</span>
+  <div class="head"><h2>Four lines to remember</h2></div>
+  <div class="grid g2" style="flex:1;align-content:center">
+    <div class="sc pink"><h3>01 · Problem</h3><p>70–80% of qualifying schemes are missed by the owners who need them.</p></div>
+    <div class="sc blue"><h3>02 · Product</h3><p>Voice and text in three languages, cited scheme answers, a sealed bank file.</p></div>
+    <div class="sc green"><h3>03 · Proof</h3><p>A live app, 156 passing tests, and videos recorded from it.</p></div>
+    <div class="sc orange"><h3>04 · Ask</h3><p>A Bazaar provider slot, one lender, and a pilot district.</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 3 · PROBLEM STATS -->
+<section class="slide a-pink">
+  <span class="pill">01 · PROBLEM</span>
+  <div class="head"><p class="eyebrow">The problem</p><h2>Viable businesses stay invisible to banks</h2></div>
+  <div class="grid g4" style="flex:1;align-content:center">
+    <div class="stat" style="--c:var(--pink);--cD:var(--pinkD)"><div class="n">70–80%</div><p>of qualifying schemes missed</p></div>
+    <div class="stat" style="--c:var(--blue);--cD:var(--blueD)"><div class="n">15–20</div><p>documents needed per loan</p></div>
+    <div class="stat" style="--c:var(--orange);--cD:var(--orangeD)"><div class="n">10–15%</div><p>of the loan lost to middlemen</p></div>
+    <div class="stat" style="--c:var(--purple);--cD:var(--purpleD)"><div class="n">24–36%</div><p>moneylender interest when a file stalls</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 4 · THE TAILOR -->
+<section class="slide a-pink">
+  <span class="pill">01 · PROBLEM</span>
+  <div class="head"><p class="eyebrow">Why it hurts</p><h2>One tailor’s eleven weeks</h2></div>
+  <div class="grid g4" style="margin-top:6px">
+    <div class="wc" style="--c:var(--blue)"><span class="tag b">Week 1</span><p>Branch asks for ITR and audited books</p></div>
+    <div class="wc" style="--c:var(--orange)"><span class="tag o">Week 6</span><p>An agent offers to push the file for 12%</p></div>
+    <div class="wc" style="--c:var(--purple)"><span class="tag">Week 10</span><p>File stalls on a missing Udyam certificate</p></div>
+    <div class="wc" style="--c:var(--pink)"><span class="tag p">Week 11</span><p>Moneylender at 30%. The season is missed</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>She wanted ₹3 lakh for four more machines — and the three jobs they would have created.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 · INSIGHT -->
+<section class="slide a-pink">
+  <span class="pill">01 · PROBLEM</span>
+  <div class="head"><p class="eyebrow">The insight</p><h2>Compliance is how a small business becomes bankable</h2></div>
+  <div class="row" style="flex:1;gap:40px">
+    <div class="grid g3" style="flex:1;gap:14px">
+      <div class="sc blue"><h3>Bill</h3><p>One photo or UPI entry</p></div>
+      <div class="sc green"><h3>Books</h3><p>Tidy ledger, by itself</p></div>
+      <div class="sc orange"><h3>GST draft</h3><p>Return prepared</p></div>
+      <div class="sc pink"><h3>Readiness</h3><p>How loan-ready you are</p></div>
+      <div class="sc purple"><h3>Sealed file</h3><p>Proof the bank can check</p></div>
+      <div class="wc" style="--c:var(--ink);justify-content:center"><h3>One bill,<br>five outputs</h3></div>
+    </div>
+    <div style="width:360px">
+      <p class="lede">The same bill feeds the books, the GST draft, the readiness score and the bank file. The owner does the work once; SaralcreditAI turns it into everything a lender asks for.</p>
+    </div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 6 · SOLUTION -->
+<section class="slide a-blue">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">The solution</p><h2>Find your loan, prove your records, ask in your own language</h2></div>
+  <div class="grid g3" style="flex:1;align-content:center">
+    <div class="sc blue"><h3>Speak</h3><p>Voice and text in Kannada, Hindi and English.</p></div>
+    <div class="sc green"><h3>Prove</h3><p>Books, a GST draft and a sealed bank file.</p></div>
+    <div class="sc orange"><h3>Guide</h3><p>Cited scheme answers, and what would change a “no”.</p></div>
+  </div>
+  <div class="banner"><p><b>SaralcreditAI prepares.</b> The owner reviews, signs and decides.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 7 · MEET YOUR MUNIM (agents by owner job) -->
+<section class="slide a-green">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">Your agents</p><h2>Meet your munim — eleven agents, one conversation</h2></div>
+  <div class="grid g4" style="gap:12px;margin-top:4px">
+    <div class="wc" style="--c:var(--green)"><h3>Bookkeeper</h3><p>Turns your bills and UPI into tidy books.</p></div>
+    <div class="wc" style="--c:var(--green)"><h3>GST helper</h3><p>Prepares your return — you approve it.</p></div>
+    <div class="wc" style="--c:var(--blue)"><h3>Scheme finder</h3><p>Finds the schemes you actually qualify for.</p></div>
+    <div class="wc" style="--c:var(--blue)"><h3>Eligibility coach</h3><p>Tells you what would turn a “no” into a “yes”.</p></div>
+    <div class="wc" style="--c:var(--orange)"><h3>Affordability</h3><p>Shows the EMI your cash flow can carry.</p></div>
+    <div class="wc" style="--c:var(--orange)"><h3>Readiness</h3><p>Scores how loan-ready your books are.</p></div>
+    <div class="wc" style="--c:var(--purple)"><h3>Document answers</h3><p>Answers questions from your own papers.</p></div>
+    <div class="wc" style="--c:var(--purple)"><h3>File builder</h3><p>Builds the bank-ready file and the loan draft.</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner"><p>You talk to one. They prepare — <b>and the checker blocks any claim that isn’t proven.</b></p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 8 · A DAY WITH THE AGENTS — OWNER SIDE (NEW) -->
+<section class="slide a-green">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">The agents, working · owner’s side</p><h2>One voice note. The whole back office responds.</h2></div>
+  <div class="bubble" style="background:#E0F6EE;align-self:flex-start;max-width:880px">
+    <p><span class="kn">“ಈ ಬಿಲ್ ಸೇರಿಸಿ — ನನಗೆ ಮುದ್ರಾ ಸಾಲ ಸಿಗುತ್ತದೆಯೇ?”</span><br><span class="muted small">Kavitha, 8:40 am — a supplier bill photo and a question, in Kannada.</span></p>
+  </div>
+  <div class="wrap" style="margin:14px 0">
+    <span class="chip">Bookkeeper files the bill</span><span class="arrow">→</span>
+    <span class="chip">GST helper updates the draft</span><span class="arrow">→</span>
+    <span class="chip">Readiness re-scores</span><span class="arrow">→</span>
+    <span class="chip">Scheme finder checks MUDRA</span><span class="arrow">→</span>
+    <span class="chip">Checker verifies every claim</span>
+  </div>
+  <div class="grid g3" style="gap:14px">
+    <div class="sc green"><p>“Bill added. ₹900 input credit captured.”</p></div>
+    <div class="sc blue"><p>“Books score 98/100 — ready for a lender.”</p></div>
+    <div class="sc orange"><p>“MUDRA Kishore fits. One gap: upload your Udyam certificate.”</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>Spoken back in Kannada. No forms, no English, no agent’s 12% cut.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 9 · THE AGENTS ON THE BANK'S SIDE (NEW) -->
+<section class="slide a-purple">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">The agents, working · bank’s side</p><h2>The credit officer opens one file — and trusts it</h2></div>
+  <div class="row" style="gap:36px;flex:1">
+    <div class="grid" style="flex:1;gap:12px">
+      <div class="wc" style="--c:var(--purple)"><h3>A sealed PDF with a QR</h3><p>Scan it — the bank knows nothing was edited.</p></div>
+      <div class="wc" style="--c:var(--blue)"><h3>Every figure labelled</h3><p>Computed · From document · Stated by owner.</p></div>
+      <div class="wc" style="--c:var(--green)"><h3>Scheme fit with the clause</h3><p>Each condition met or not, and the exact rule behind it.</p></div>
+    </div>
+    <div class="grid" style="flex:1;gap:12px">
+      <div class="sc blue"><h3>Minutes, not weeks</h3><p>The numbers are already computed and sourced.</p></div>
+      <div class="sc green"><h3>Less risk</h3><p>Code computed every amount — nothing is the model’s guess.</p></div>
+      <div class="sc purple"><h3>More bankable borrowers</h3><p>Files arrive complete, not half-filled.</p></div>
+    </div>
+  </div>
+  <div class="banner"><p>We don’t lend, and we don’t decide. <b>We help the bank say yes, faster.</b></p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 10 · SPEAKS YOUR LANGUAGE -->
+<section class="slide a-blue">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">Speaks your language</p><h2>Ask in Kannada, Hindi or English</h2></div>
+  <div class="grid" style="gap:14px;flex:1;align-content:center;max-width:820px">
+    <div class="sc orange"><p class="kn" style="font-size:24px;color:#2a1c04">ನನಗೆ ಮುದ್ರಾ ಸಾಲ ಸಿಗುತ್ತದೆಯೇ?</p></div>
+    <div class="sc green"><p class="hi" style="font-size:24px;color:#06281a">क्या मुझे मुद्रा लोन मिल सकता है?</p></div>
+    <div class="sc blue"><p style="font-size:24px;color:#06243b">Can I get a MUDRA loan?</p></div>
+  </div>
+  <div class="banner"><p><b>Same cited answer</b>, spoken back in the language you asked in.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 11 · ELEVEN SCHEMES -->
+<section class="slide a-blue">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">Every scheme, one source of truth</p><h2>Eleven schemes, answered from clauses</h2></div>
+  <div class="grid g4" style="gap:12px">
+    <div class="sc blue"><h3>MUDRA</h3><p>Loans up to ₹20 lakh</p></div>
+    <div class="sc blue"><h3>CGTMSE</h3><p>Credit guarantee cover</p></div>
+    <div class="sc blue"><h3>SIDBI</h3><p>Small-business finance</p></div>
+    <div class="sc orange"><h3>PMEGP</h3><p>Subsidy-linked loans</p></div>
+    <div class="sc orange"><h3>NSIC</h3><p>Raw material support</p></div>
+    <div class="sc pink"><h3>PM SVANidhi</h3><p>Street vendors</p></div>
+    <div class="sc pink"><h3>Stand-Up India</h3><p>SC/ST and women</p></div>
+    <div class="sc pink"><h3>PM Vishwakarma</h3><p>Traditional artisans</p></div>
+    <div class="sc green"><h3>Startup India</h3><p>DPIIT recognition</p></div>
+    <div class="sc green"><h3>SISFS</h3><p>Seed funding</p></div>
+    <div class="sc green"><h3>Fund of Funds</h3><p>Startup playbook</p></div>
+    <div class="wc" style="--c:var(--purple);justify-content:center"><div class="n" style="font-family:'Bricolage Grotesque';font-weight:800;font-size:46px;color:var(--purpleD);letter-spacing:-2px">492</div><p>official clauses, dated and linked</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>No clause, no claim.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 12 · THREE SOURCES -->
+<section class="slide a-orange">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">When the scheme base has no answer</p><h2>Three sources, always labelled</h2></div>
+  <div class="grid" style="gap:14px;flex:1;align-content:center;max-width:980px">
+    <div class="row"><div class="sc green" style="flex:1"><h3>1 · Your documents</h3><p>Udyam certificate, bills, statements.</p></div><span class="tag g">From your file</span></div>
+    <div class="row"><div class="sc blue" style="flex:1"><h3>2 · Official web</h3><p>.gov.in sources first, with the link shown.</p></div><span class="tag b">Official source</span></div>
+    <div class="row"><div class="sc orange" style="flex:1"><h3>3 · Model knowledge</h3><p>A general answer, never a changing figure.</p></div><span class="tag o">Please verify</span></div>
+  </div>
+  <div class="banner"><p>Each step runs only if the one above has no answer. <b>The label tells the owner how far to trust it.</b></p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 13 · PROOF / FIT / READINESS -->
+<section class="slide a-green">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">Trust and guidance</p><h2>Proof, fit and readiness</h2></div>
+  <div class="grid g3" style="flex:1;align-content:center">
+    <div class="wc" style="--c:var(--green)"><h3>Sealed bank file</h3><p>A QR on the PDF. The bank can check it was not edited.</p></div>
+    <div class="wc" style="--c:var(--blue)"><h3>Scheme fit</h3><p>Each condition met or not, with the clause and the fix.</p></div>
+    <div class="wc" style="--c:var(--orange)"><h3>Readiness score</h3><p>One ledger feeds GST and credit. Consent first.</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 14 · TRUST ENFORCED -->
+<section class="slide a-pink">
+  <span class="pill">02 · SOLUTION</span>
+  <div class="head"><p class="eyebrow">Trust is enforced, not promised</p><h2>Four rules the code will not break</h2></div>
+  <div class="grid g4" style="gap:12px">
+    <div class="sc blue"><h3>Cite</h3><p>A scheme claim needs a real clause.</p></div>
+    <div class="sc green"><h3>Stay current</h3><p>Superseded rules are refused.</p></div>
+    <div class="sc orange"><h3>Consent</h3><p>Financial data needs a live, purpose-bound yes.</p></div>
+    <div class="sc pink"><h3>Prepare only</h3><p>Claims of filing or submitting are blocked.</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="grid g2" style="gap:12px">
+    <div class="banner"><p class="small" style="font-size:17px;font-weight:600">Aadhaar and PAN stay masked · Web text is fenced as untrusted data</p></div>
+    <div class="banner"><p class="small" style="font-size:17px;font-weight:600">Citations only from official domains · Every simulation is disclosed</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 15 · TECH 1 · ONE QUESTION ANSWERED -->
+<section class="slide a-purple">
+  <span class="pill">03 · HOW IT WORKS</span>
+  <div class="head"><p class="eyebrow">How it works · 1 of 5</p><h2>One question, six steps</h2></div>
+  <div class="banner" style="margin-bottom:14px"><p>Owner asks by voice: <b>“Am I eligible for PMEGP?”</b></p></div>
+  <div class="steps">
+    <div class="step blue"><div class="k">1</div><h3>Hear</h3><p>Speech → text in the owner’s language.</p><span class="src" style="color:rgba(13,16,32,.6)">Bhashini</span></div>
+    <div class="step purple"><div class="k">2</div><h3>Route</h3><p>Rules pick the right agent.</p><span class="src" style="color:rgba(255,255,255,.7)">Code</span></div>
+    <div class="step green"><div class="k">3</div><h3>Retrieve</h3><p>Finds the few clauses that matter.</p><span class="src" style="color:rgba(13,16,32,.6)">Code</span></div>
+    <div class="step orange"><div class="k">4</div><h3>Reason</h3><p>Answers from those clauses only.</p><span class="src" style="color:rgba(13,16,32,.6)">Model</span></div>
+    <div class="step pink"><div class="k">5</div><h3>Verify</h3><p>Blocks any uncited claim.</p><span class="src" style="color:rgba(255,255,255,.7)">Code</span></div>
+    <div class="step blue"><div class="k">6</div><h3>Speak</h3><p>Spoken back, trace saved.</p><span class="src" style="color:rgba(13,16,32,.6)">Bhashini</span></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>Four of six steps are plain code. The model is used only where language is needed.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 16 · TECH 2 · NO CLAUSE NO CLAIM -->
+<section class="slide a-purple">
+  <span class="pill">03 · HOW IT WORKS</span>
+  <div class="head"><p class="eyebrow">How it works · 2 of 5</p><h2>No clause, no claim</h2></div>
+  <div class="steps" style="margin-top:4px">
+    <div class="step blue"><div class="k">1</div><h3>Retrieve</h3><p>Relevance search over 492 clauses.</p></div>
+    <div class="step green"><div class="k">2</div><h3>Constrain</h3><p>The model sees only numbered clauses.</p></div>
+    <div class="step orange"><div class="k">3</div><h3>Cite</h3><p>It returns the answer and the clause ids.</p></div>
+    <div class="step pink"><div class="k">4</div><h3>Filter</h3><p>Code drops any id it was never shown.</p></div>
+    <div class="step purple"><div class="k">5</div><h3>Verify</h3><p>The gate checks each id exists and is current.</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner" style="margin-bottom:12px"><p class="muted" style="font-size:18px;font-weight:500">Example · <b style="color:var(--purpleD)">Am I eligible for PMEGP?</b> → clauses shown 1255 · 1256 · 1260 → cited from <span class="src" style="display:inline;text-transform:none;letter-spacing:0">faq.eligibility_conditions.2</span></p></div>
+  <div class="banner ink"><p>A clause the model invents cannot become a citation.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 17 · TECH 3 · AGENTIC BUT BOUNDED -->
+<section class="slide a-purple">
+  <span class="pill">03 · HOW IT WORKS</span>
+  <div class="head"><p class="eyebrow">How it works · 3 of 5</p><h2>Agentic where judgement helps — bounded where money is involved</h2></div>
+  <div class="row" style="gap:14px;align-items:stretch">
+    <div class="wc" style="--c:var(--line);flex:1;opacity:.75"><span class="tag" style="background:#ECECF3;color:#777">Level 1</span><h3>Chatbot</h3><p>Answers from memory. No tools, no checks.</p></div>
+    <div class="wc" style="--c:var(--blue);flex:1"><span class="tag b">Level 2</span><h3>Workflow</h3><p>Fixed steps, same path every time.</p></div>
+    <div class="sc green" style="flex:1.2"><span class="tag g" style="background:rgba(255,255,255,.3);color:#06321f">Level 3 · where we are</span><h3>Agentic system</h3><p>Understands the goal, picks the tool, acts, checks its own result, remembers — and stops to ask the owner.</p></div>
+  </div>
+  <div class="wrap" style="margin:16px 0">
+    <span class="chip">Uses tools</span><span class="chip">Many steps</span><span class="chip">Remembers</span><span class="chip">Checks itself</span><span class="chip">Hands off to a human</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>Agents prepare. The owner reviews and decides. <b style="color:var(--orange)">No agent can file a return or submit a loan.</b></p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 18 · TECH 4 · OWN HARDWARE -->
+<section class="slide a-purple">
+  <span class="pill">03 · HOW IT WORKS</span>
+  <div class="head"><p class="eyebrow">How it works · 4 of 5</p><h2>Runs on our own hardware — zero paid APIs</h2></div>
+  <div class="grid g2" style="gap:16px">
+    <div class="sc blue"><h3>Boss · on the GPU</h3><p style="font-size:19px"><b>Qwen2.5-7B</b> — reasoning, citations, replies. 4-bit on vLLM, under 9.4 of 17 GB.</p></div>
+    <div class="sc orange"><h3>Worker · on RAM</h3><p style="font-size:19px"><b>Gemma 3 4B</b> — reads bills and documents. No GPU, 10 GB cap.</p></div>
+  </div>
+  <div class="wc" style="--c:var(--green);margin-top:16px">
+    <h3>Boss speed after a kernel switch</h3>
+    <div class="row" style="gap:16px;margin-top:8px"><span style="width:160px" class="muted">14 tok/s before</span><div style="height:16px;width:60px;background:var(--pink);border-radius:8px"></div></div>
+    <div class="row" style="gap:16px;margin-top:8px"><span style="width:160px" class="muted">~100 tok/s after</span><div style="height:16px;width:430px;background:var(--green);border-radius:8px"></div></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>Trained on Param Shavak — the college supercomputer. No borrower data ever leaves our hardware.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 19 · TECH 5 · SELF IMPROVING -->
+<section class="slide a-purple">
+  <span class="pill">03 · HOW IT WORKS</span>
+  <div class="head"><p class="eyebrow">How it works · 5 of 5</p><h2>It can teach itself — but only promotes a better model</h2></div>
+  <div class="row" style="gap:12px;align-items:stretch">
+    <div class="sc orange" style="flex:1"><h3>Gemma invents</h3><p>Business names, items, bill layouts — never a single number.</p></div>
+    <span class="arrow" style="align-self:center">→</span>
+    <div class="sc blue" style="flex:1"><h3>Python grades</h3><p>Code picks every amount and GST. The answer key is exact.</p></div>
+    <span class="arrow" style="align-self:center">→</span>
+    <div class="sc green" style="flex:1"><h3>Qwen learns</h3><p>QLoRA fine-tune. Promoted only if strictly better.</p></div>
+  </div>
+  <div class="grid g3" style="gap:12px;margin-top:16px">
+    <div class="stat" style="--c:var(--green);--cD:var(--greenD)"><div class="n">0.976</div><p>base model — already strong</p></div>
+    <div class="stat" style="--c:var(--orange);--cD:var(--orangeD)"><div class="n">0.943</div><p>candidate A — rejected</p></div>
+    <div class="stat" style="--c:var(--pink);--cD:var(--pinkD)"><div class="n">0.679</div><p>candidate B — rejected</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner ink"><p>Training is paused because nothing beat the base. Honesty is the feature: no gain, no promotion.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 20 · CAPTURED FROM APP -->
+<section class="slide a-green">
+  <span class="pill">04 · PROOF</span>
+  <div class="head"><p class="eyebrow">Evidence · live capture</p><h2>Captured from the running app</h2></div>
+  <div class="grid g3" style="flex:1;align-content:center">
+    <div class="sc orange"><h3>Kannada reply, spoken</h3><p>Voice in, voice out, in her language.</p></div>
+    <div class="sc blue"><h3>Readiness, named fixes</h3><p>A score, and exactly what to fix next.</p></div>
+    <div class="sc green"><h3>Scheme fit, with clauses</h3><p>Each condition met or not, and why.</p></div>
+  </div>
+  <div class="banner ink"><p>Every screen in the demo is a capture of the running app — not a mock-up.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 21 · THE NUMBERS -->
+<section class="slide a-green">
+  <span class="pill">04 · PROOF</span>
+  <div class="head"><p class="eyebrow">The numbers</p><h2>Evidence, not adjectives</h2></div>
+  <div class="grid g3" style="gap:16px;flex:1;align-content:center">
+    <div class="stat" style="--c:var(--blue);--cD:var(--blueD)"><div class="n">156</div><p>tests passing, none failing</p></div>
+    <div class="stat" style="--c:var(--green);--cD:var(--greenD)"><div class="n">0.976</div><p>held-out benchmark</p></div>
+    <div class="stat" style="--c:var(--orange);--cD:var(--orangeD)"><div class="n">492</div><p>official clauses across 11 schemes</p></div>
+    <div class="stat" style="--c:var(--purple);--cD:var(--purpleD)"><div class="n">3</div><p>languages, by voice and text</p></div>
+    <div class="stat" style="--c:var(--pink);--cD:var(--pinkD)"><div class="n">9.4/17</div><p>GB of GPU used by the boss</p></div>
+    <div class="stat" style="--c:var(--blue);--cD:var(--blueD)"><div class="n">0</div><p>paid APIs — runs on our own hardware</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 22 · VIDEOS -->
+<section class="slide a-green">
+  <span class="pill">04 · PROOF</span>
+  <div class="head"><p class="eyebrow">Watch it</p><h2>Recorded from the live app</h2></div>
+  <div class="grid g3" style="flex:1;align-content:center">
+    <div class="wc" style="--c:var(--blue)"><span class="tag b">Demo video</span><h3>The whole product</h3><p>Kannada voice and English. Owner’s journey, end to end.</p></div>
+    <div class="wc" style="--c:var(--green)"><span class="tag g">Trust demo</span><h3>Proof, fit, readiness</h3><p>English, Hindi, Kannada. The three trust features.</p></div>
+    <div class="wc" style="--c:var(--purple)"><span class="tag">Explainer</span><h3>How the agents work</h3><p>For non-technical viewers. The team, in plain words.</p></div>
+  </div>
+  <div class="banner"><p class="muted" style="font-weight:500">Video links added at submission — the launch film is in final edit.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 23 · BUSINESS MODEL -->
+<section class="slide a-orange">
+  <span class="pill">05 · BUSINESS</span>
+  <div class="head"><p class="eyebrow">Business model</p><h2>The owner pays least. Lenders pay most.</h2></div>
+  <div class="row" style="gap:20px;flex:1;align-items:center">
+    <div class="grid" style="flex:1;gap:12px">
+      <div class="wc" style="--c:var(--blue)"><h3>Lenders & NBFCs</h3><p>Fee per scored, verifiable file.</p></div>
+      <div class="wc" style="--c:var(--orange)"><h3>Accountants</h3><p>Per client, per month.</p></div>
+      <div class="wc" style="--c:var(--pink)"><h3>JanAI Bazaar</h3><p>Paid on a completed outcome.</p></div>
+    </div>
+    <span class="arrow" style="font-size:28px">→</span>
+    <div class="sc purple" style="flex:1"><h3>SaralcreditAI</h3><p>Books, proof, scheme fit.</p></div>
+    <span class="arrow" style="font-size:28px">→</span>
+    <div class="sc green" style="flex:1"><h3>Owners</h3><p style="font-size:30px;font-weight:700;color:#06321f">₹0</p><p>for eligibility checks and books.</p></div>
+  </div>
+  <div class="banner"><p class="muted" style="font-weight:500">Prices are placeholders until pilot pricing is agreed.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 24 · DISTRIBUTION -->
+<section class="slide a-orange">
+  <span class="pill">05 · BUSINESS</span>
+  <div class="head"><p class="eyebrow">Distribution</p><h2>Reach owners through people they already trust</h2></div>
+  <div class="grid g3" style="gap:14px;flex:1;align-content:center">
+    <div class="sc blue"><h3>JanAI Bazaar</h3><p>A provider slot, paid on outcomes.</p></div>
+    <div class="sc green"><h3>SHG federations</h3><p>Groups of owners, already organised.</p></div>
+    <div class="sc orange"><h3>Bank mitras</h3><p>Local helpers who earn per file.</p></div>
+    <div class="sc pink"><h3>Accountants</h3><p>Take on more clients, less effort each.</p></div>
+    <div class="sc purple"><h3>Lenders</h3><p>Receive complete, verifiable files.</p></div>
+    <div class="wc" style="--c:var(--ink);justify-content:center"><h3>Pilot district → State → Multi-state</h3></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 25 · TARGETS -->
+<section class="slide a-orange">
+  <span class="pill">05 · BUSINESS</span>
+  <div class="head"><p class="eyebrow">Scale and jobs</p><h2>Three-year targets</h2></div>
+  <div class="grid g3" style="gap:16px">
+    <div class="stat" style="--c:var(--blue);--cD:var(--blueD)"><div class="n">1,000</div><p>Year 1 · pilot district</p></div>
+    <div class="stat" style="--c:var(--orange);--cD:var(--orangeD)"><div class="n">25,000</div><p>Year 2 · one state</p></div>
+    <div class="stat" style="--c:var(--green);--cD:var(--greenD)"><div class="n">2,00,000</div><p>Year 3 · multi-state</p></div>
+  </div>
+  <div class="grid g4" style="gap:12px;margin-top:16px">
+    <div class="wc" style="--c:var(--blue)"><h3>3 → 6 → 10+</h3><p>Languages</p></div>
+    <div class="wc" style="--c:var(--orange)"><h3>1–2 → 8 → 25</h3><p>Lender partners</p></div>
+    <div class="wc" style="--c:var(--green)"><h3>8 → 12 → 15</h3><p>Hours saved per owner, monthly</p></div>
+    <div class="wc" style="--c:var(--pink)"><h3>300 → 8k → 60k</h3><p>Applications completed</p></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="banner"><p class="muted" style="font-weight:500">Targets, not measured results. Local helpers and accountants earn per completed file.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 26 · ROADMAP -->
+<section class="slide a-purple">
+  <span class="pill">05 · NEXT</span>
+  <div class="head"><p class="eyebrow">Proposed plan to the finale</p><h2>The road to pilot</h2></div>
+  <div class="grid" style="gap:12px;flex:1;align-content:center;max-width:1040px">
+    <div class="row"><span class="tag b" style="width:150px">Field interviews</span><p>Owners, accountants, branch managers.</p></div>
+    <div class="row"><span class="tag o" style="width:150px">Fill scheme gaps</span><p>PMEGP rates, CLCSS, Jan Samarth, NIDHI.</p></div>
+    <div class="row"><span class="tag g" style="width:150px">WhatsApp live</span><p>Unlock the account, go live on the channel owners use.</p></div>
+    <div class="row"><span class="tag p" style="width:150px">GST sandbox</span><p>Simulated filing, clearly labelled.</p></div>
+    <div class="row"><span class="tag" style="width:150px">Demo & rehearsal</span><p>Videos, QR links, dry runs.</p></div>
+  </div>
+  <div class="banner ink"><p>After the finale: a 100-business pilot → fairness audit → more states.</p></div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+<!-- 27 · THE ASK -->
+<section class="slide a-blue">
+  <span class="pill">05 · THE ASK</span>
+  <div class="head"><p class="eyebrow">The ask</p><h2>Help the bank say yes — and take the frustration out of lending</h2></div>
+  <div class="grid" style="gap:14px;max-width:900px;margin-top:4px">
+    <div class="sc blue"><h3>1 · A provider slot on JanAI Bazaar</h3></div>
+    <div class="sc orange"><h3>2 · One lender to receive scored files</h3></div>
+    <div class="sc green"><h3>3 · A pilot district with local helpers</h3></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div><h2 style="color:var(--blueD);font-size:44px">Thank you</h2><p class="muted" style="margin-top:6px">github.com/sai20065/MunimAI</p></div>
+    <div style="text-align:right"><p class="small muted">Team BharatStack</p><p class="small" style="font-weight:600">P S Sai vikas Setty · Karthik S Rao</p></div>
+  </div>
+  <div class="foot"><span>SaralcreditAI · Tech4Bharat 2026</span><span class="pg"></span></div>
+</section>
+
+</div></div>
+
+<div id="nav">
+  <button id="prev" aria-label="Previous">‹</button>
+  <span id="count">1 / 27</span>
+  <button id="next" aria-label="Next">›</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var stage = document.getElementById('stage');
+  var i = 0;
+  // page numbers
+  slides.forEach(function(s,idx){
+    var pg = s.querySelector('.pg'); if(pg) pg.textContent = String(idx+1).padStart(2,'0');
+  });
+  function show(n){
+    i = Math.max(0, Math.min(slides.length-1, n));
+    slides.forEach(function(s,idx){ s.classList.toggle('on', idx===i); });
+    var cur = slides[i];
+    // replay rise animation on content
+    cur.querySelectorAll('.head, .grid, .steps, .banner, .row, .bubble, .wrap').forEach(function(el){
+      el.classList.remove('rise'); void el.offsetWidth; el.classList.add('rise');
+    });
+    document.getElementById('count').textContent = (i+1)+' / '+slides.length;
+    try{ location.hash = 's'+(i+1); }catch(e){}
+  }
+  function fit(){
+    var s = Math.min(window.innerWidth/1280, window.innerHeight/720);
+    stage.style.transform = 'scale('+s+')';
+  }
+  window.addEventListener('resize', fit); fit();
+  document.getElementById('next').onclick = function(){ show(i+1); };
+  document.getElementById('prev').onclick = function(){ show(i-1); };
+  document.addEventListener('keydown', function(e){
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){ show(i+1); e.preventDefault(); }
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){ show(i-1); e.preventDefault(); }
+    else if(e.key==='Home'){ show(0); } else if(e.key==='End'){ show(slides.length-1); }
+  });
+  document.getElementById('viewport').addEventListener('click', function(e){
+    if(e.target.closest('#nav')) return;
+    show(i+1);
+  });
+  window.addEventListener('hashchange', function(){
+    var h = location.hash.match(/^#s(\d+)$/); if(h){ show(parseInt(h[1],10)-1); }
+  });
+  var m = (location.hash.match(/^#s(\d+)$/)); if(m){ show(parseInt(m[1],10)-1); } else { show(0); }
+})();
+</script>
+</body>
+</html>

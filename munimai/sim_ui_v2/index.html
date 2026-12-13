@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-skin="owner">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A75">
+<meta name="description" content="SaralcreditAI: ask about loans, bills and GST in Kannada, Hindi or English. Every answer names the official clause it comes from.">
+<title>SaralcreditAI</title>
+<link rel="icon" type="image/svg+xml" href="/ui2/brand/logo-mark.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/ui2/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/ui2/brand/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SaralcreditAI">
+<meta property="og:description" content="Ask about loans, bills and GST in Kannada, Hindi or English. Every answer names the official clause it comes from.">
+<meta property="og:image" content="/ui2/brand/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/ui2/vendor/fonts.css">
+<link rel="stylesheet" href="/ui2/vendor/scai-core.css">
+<link rel="stylesheet" href="/ui2/app.css">
+<script src="/ui2/vendor/lucide.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="pubbar" id="pubbar" role="note" hidden><i data-lucide="info"></i><span data-i="pubNote">Public demo with made-up business data. Please do not enter real personal or financial details.</span></div>
+<div class="app" id="app" data-route="chat">
+  <header class="top">
+    <div class="logo"><span class="mark"><img src="/ui2/brand/logo-mark.svg" alt="" width="32" height="32"></span><span class="t">SaralcreditAI<small class="tagline">A UPI for lending</small></span></div>
+    <button class="biz" id="bizBtn" aria-label="Edit business details"><i data-lucide="store"></i><span id="bizName">My business</span><i data-lucide="pencil" style="width:15px;height:15px"></i></button>
+    <div class="tabs" role="tablist" aria-label="Main sections" id="tabs">
+      <button role="tab" data-route="chat" aria-selected="true"><i data-lucide="message-circle"></i><span data-i="nChat">Chat</span></button>
+      <button role="tab" data-route="portfolio" aria-selected="false"><i data-lucide="chart-no-axes-combined"></i><span data-i="nPortfolio">Business Portfolio</span></button>
+      <button role="tab" data-route="myfile" aria-selected="false"><i data-lucide="file-lock-2"></i><span data-i="nFile">My loan file</span></button>
+    </div>
+    <div class="right">
+      <div class="seg" role="group" aria-label="Language">
+        <button data-l="kn" aria-pressed="false" lang="kn">ಕನ್ನಡ</button><button data-l="hi" aria-pressed="false" lang="hi">हिन्दी</button><button data-l="en" aria-pressed="false">English</button>
+      </div>
+      <button class="iconbtn" id="themeBtn" aria-label="Switch light or dark theme"><i data-lucide="moon"></i></button>
+      <button class="iconbtn" id="sideBtn" aria-label="Show books, readiness and files" aria-expanded="false"><i data-lucide="panel-right"></i></button>
+    </div>
+  </header>
+
+  <div class="views" id="main" tabindex="-1">
+    <section class="view on" id="v-chat" aria-label="Chat">
+      <div class="feed" id="feed" aria-live="polite" tabindex="0" role="region" aria-label="Conversation"><div class="col" id="col"></div></div>
+      <div class="dock">
+        <div class="dockin">
+          <div class="status" id="status" aria-live="polite"></div>
+          <div class="bar">
+            <button class="tool" id="attach" aria-label="Attach a bill (photo, PNG, JPEG, PDF) or audio"><i data-lucide="paperclip"></i></button>
+            <textarea id="msg" rows="1" aria-label="Your message"></textarea>
+            <button class="tool" id="dictate" aria-label="Dictate: speak and the words appear here"><i data-lucide="audio-lines"></i></button>
+            <button class="tool" id="optBtn" aria-label="Voice options" aria-expanded="false" aria-controls="dockopts"><i data-lucide="sliders-horizontal"></i></button>
+            <button class="send" id="send" aria-label="Send" disabled><i data-lucide="arrow-up"></i></button>
+            <button class="orb" id="orb" data-s="idle" aria-label="Speak"><i data-lucide="mic"></i></button>
+          </div>
+        </div>
+        <div class="dockopts" id="dockopts">
+          <label class="conv"><input type="checkbox" id="conv"><span id="convLbl"></span></label>
+          <label><input type="checkbox" id="reviewVoice" checked><span id="reviewLbl"></span></label>
+        </div>
+        <input type="file" id="file" accept="image/*,application/pdf,audio/*" multiple hidden>
+      </div>
+      <div class="drop" id="drop"><div id="dropT"></div></div>
+    </section>
+
+    <section class="view" id="v-portfolio" aria-label="Business Portfolio"><div class="workspace" tabindex="0" role="region" aria-label="Business Portfolio">
+      <nav class="bp-sub" id="bpSub" aria-label="Portfolio sections">
+        <a href="#" data-go="pf-close"><i data-lucide="calendar-check"></i><span data-i="nClose">Close the month</span></a>
+        <a href="#" data-go="pf-ins"><i data-lucide="chart-line"></i><span data-i="nIns">Cashflow &amp; insights</span></a>
+        <a href="#" data-go="pf-intel"><i data-lucide="brain-circuit"></i><span data-i="nIntel">Intelligence</span></a>
+      </nav>
+      <div class="bp-sec" id="pf-close"><div class="wrap" id="closeRoot"></div></div>
+      <div class="bp-sec" id="pf-ins"><div class="wrap" id="insRoot"></div></div>
+      <div class="bp-sec" id="pf-intel"><div class="wrap" id="intelRoot"></div></div>
+    </div></section>
+    <section class="view" id="v-myfile" aria-label="My loan file"><div class="workspace" tabindex="0" role="region" aria-label="My loan file"><div class="wrap" id="myfileRoot"></div></div></section>
+  </div>
+
+  <aside class="side" id="side" aria-label="Books, readiness, files and trace">
+    <button class="iconbtn" id="sideClose" aria-label="Close this panel" style="align-self:flex-end;flex:none;margin:8px 8px 0"><i data-lucide="x"></i></button>
+    <div class="ptabs" role="tablist" id="ptabs">
+      <button role="tab" data-p="books" aria-selected="true" data-i="pBooks">Books</button>
+      <button role="tab" data-p="plan" aria-selected="false" data-i="pPlan">Plan</button>
+      <button role="tab" data-p="ready" aria-selected="false" data-i="pReady">Readiness</button>
+      <button role="tab" data-p="files" aria-selected="false" data-i="pFiles">Files</button>
+      <button role="tab" data-p="trace" aria-selected="false" data-i="pTrace">Trace</button>
+    </div>
+    <div class="pbody" tabindex="0" role="region" aria-label="Side panel">
+      <div class="pane on" id="p-books"><section class="recv mini" id="recvPane" aria-labelledby="recvPaneH"></section><div id="books"><p class="empty">Nothing here yet. Send a bill to add it.</p></div></div>
+      <div class="pane" id="p-plan"><div id="plan"><p class="empty">Loading…</p></div></div>
+      <div class="pane" id="p-ready">
+        <div id="ready"><p class="empty">Turn on the switch below to see how ready your books look to a lender.</p></div>
+        <label class="sw" id="consentRow"><input type="checkbox" id="consent"><span>Let SaralcreditAI read my books for loan checks. You can switch this off any time.</span></label>
+        <div class="acts"><button class="primary sm" id="fitBtn">Scheme fit</button><button class="ghost sm" id="readyBtn">Refresh</button></div>
+        <section class="regs mini" id="comp" aria-labelledby="compH"></section>
+      </div>
+      <div class="pane" id="p-files">
+        <div id="docs"><p class="empty">Upload a certificate, ID or bank statement and it appears here.</p></div>
+        <div class="acts"><button class="primary sm" id="bankBtn">Download bank file (PDF)</button><button class="ghost sm" id="appBtn">Loan application</button><button class="ghost sm" id="dprBtn" data-i="dprBtn">Project report</button><button class="ghost sm" id="shareBtn">Share with bank</button></div>
+        <div id="links"></div>
+        <section class="gen" id="genSec" aria-labelledby="genH" hidden>
+          <h3 id="genH" data-i="genH">Generate a document</h3>
+          <label for="genText" data-i="genL">Describe the document you want</label>
+          <textarea id="genText" class="field" rows="3" maxlength="600" data-iph="genPh"></textarea>
+          <div class="acts"><button class="primary sm" id="genGo" data-i="genGo">Generate</button><button class="ghost sm" id="genPick" data-i="genPick">Choose the kind myself</button></div>
+          <div id="genOut" aria-live="polite"></div>
+          <h3 data-i="myDocsH">My documents</h3>
+          <div id="myDocs"></div>
+        </section>
+      </div>
+      <div class="pane" id="p-trace">
+        <div><h3>This turn</h3><ol class="steps" id="steps"><li><span class="tick"></span>Waiting for your question</li></ol></div>
+        <div><h3>Assistant</h3><div class="sys">
+          <div><span class="dot" id="dBoss"></span>Main model <span id="tBoss" class="empty"></span></div>
+          <div><span class="dot" id="dWork"></span>Helper model <span id="tWork" class="empty"></span></div>
+          <div><span class="dot" id="dStt"></span>Voice (Whisper) <span id="tStt" class="empty"></span></div></div></div>
+        <div><h3 data-i="sysH">Resources</h3><div id="res"></div></div>
+        <div><h3 data-i="memH">What I remember</h3><div id="mem"></div></div>
+        <div><h3>Agent trace</h3><div id="trace"><p class="empty">Appears after your first question.</p></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <nav class="bnav" aria-label="Main sections" id="bnav">
+    <button data-route="chat" aria-current="page"><i data-lucide="message-circle"></i><span data-i="nChat">Chat</span></button>
+    <button data-route="portfolio"><i data-lucide="chart-no-axes-combined"></i><span data-i="nPortfolioShort">Portfolio</span></button>
+    <button data-route="myfile"><i data-lucide="file-lock-2"></i><span data-i="nFile">My file</span></button>
+    <button data-route="panel"><i data-lucide="layout-list"></i><span data-i="pBooks">Books</span></button>
+  </nav>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<div class="scrim" id="cfm" role="dialog" aria-modal="true" aria-labelledby="cfmH"><div class="dlg">
+  <h2 id="cfmH"></h2><p id="cfmP"></p>
+  <div class="row"><button type="button" class="ghost" id="cfmNo"></button><button type="button" class="btn danger" id="cfmYes"></button></div>
+</div></div>
+
+<div class="scrim" id="appDlg" role="dialog" aria-modal="true" aria-labelledby="appH"><form class="dlg" id="appForm">
+  <h2 id="appH">Loan application</h2><p>I will draft the covering letter, the application and a document checklist. Nothing is submitted.</p>
+  <label for="aBank">Bank</label><select id="aBank"></select>
+  <label for="aScheme">Scheme</label><select id="aScheme"></select>
+  <label for="aAmt">Amount (Rs)</label><input id="aAmt" inputmode="numeric" required placeholder="300000">
+  <label for="aPur">What is the loan for?</label><input id="aPur" maxlength="300" required placeholder="Buy two sewing machines and cloth stock">
+  <label for="aTen">Months to repay</label><input id="aTen" inputmode="numeric" value="36">
+  <label for="aPhone">Mobile (optional)</label><input id="aPhone" inputmode="tel" maxlength="20">
+  <label for="aAddr">Business address (optional)</label><input id="aAddr" maxlength="200">
+  <div class="hint" id="aErr" style="color:var(--alert)"></div>
+  <div class="row"><button type="button" class="ghost" id="aCancel">Cancel</button><button class="primary" id="aGo">Draft it</button></div>
+</form></div>
+
+<div class="scrim" id="dprDlg" role="dialog" aria-modal="true" aria-labelledby="dprH"><form class="dlg wide" id="dprForm">
+  <h2 id="dprH" data-i="dprH">Project report</h2><p data-i="dprP">I will draft a project report (DPR) from your books and the facts below. It is a draft for you to review. Nothing is submitted.</p>
+  <div class="grid">
+    <div><label for="dScheme" data-i="dprScheme">Scheme</label><select id="dScheme"></select></div>
+    <div><label for="dAct" data-i="dprAct">Type of activity</label><select id="dAct" required aria-describedby="dActH"></select></div>
+  </div>
+  <div class="hint" id="dActH" data-i="dprActH">Choosing trading or manufacturing wrongly is a common reason for rejection. Please confirm this one.</div>
+  <label for="dProd" data-i="dprProd">What will you make, sell or offer?</label><input id="dProd" maxlength="200" data-iph="dprProdPh">
+  <div class="grid">
+    <div><label for="dCost" data-i="dprCost">Project cost (Rs)</label><input id="dCost" inputmode="numeric" placeholder="500000"></div>
+    <div><label for="dOwn" data-i="dprOwn">Your own money in it (Rs)</label><input id="dOwn" inputmode="numeric" placeholder="50000"></div>
+    <div><label for="dEmp" data-i="dprEmp">People you will employ</label><input id="dEmp" inputmode="numeric" placeholder="3"></div>
+    <div><label for="dTen" data-i="dprTen">Months to repay</label><input id="dTen" inputmode="numeric" value="60"></div>
+    <div><label for="dRate" data-i="dprRate">Interest rate (% a year, optional)</label><input id="dRate" inputmode="decimal" aria-describedby="dRateH"></div>
+    <div><label for="dGrow" data-i="dprGrow">Yearly sales growth you expect (%, optional)</label><input id="dGrow" inputmode="decimal" placeholder="0" aria-describedby="dGrowH"></div>
+  </div>
+  <div class="hint" id="dRateH" data-i="dprRateH">Leave blank until your bank tells you the rate.</div>
+  <div class="hint" id="dGrowH" data-i="dprGrowH">Leave blank to keep sales flat. This is your own assumption, not a forecast.</div>
+  <div class="hint" id="dLoan" aria-live="polite"></div>
+  <div class="hint err" id="dErr" role="alert"></div>
+  <div id="dprOut" aria-live="polite"></div>
+  <div class="row"><button type="button" class="ghost" id="dCancel" data-i="close">Close</button><button class="primary" id="dGo" data-i="dprGo">Draft it</button></div>
+</form></div>
+
+<div class="scrim" id="genDlg" role="dialog" aria-modal="true" aria-labelledby="gdH"><form class="dlg wide" id="genForm">
+  <h2 id="gdH" data-i="gdH">Choose a document</h2><p data-i="gdP">Pick the kind of document and fill in only what it asks for.</p>
+  <label for="gdKind" data-i="gdKind">Kind of document</label><select id="gdKind"></select>
+  <div class="hint" id="gdDesc" aria-live="polite"></div>
+  <div class="grid" id="gdCtx"></div>
+  <label for="gdFmt" data-i="gdFmt">File type</label><select id="gdFmt"></select>
+  <div class="hint err" id="gdErr" role="alert"></div>
+  <div class="row"><button type="button" class="ghost" id="gdCancel" data-i="cancel">Cancel</button><button class="primary" id="gdGo" data-i="genGo">Generate</button></div>
+</form></div>
+
+<div class="scrim" id="fitDlg" role="dialog" aria-modal="true" aria-labelledby="fitH"><div class="dlg wide">
+  <h2 id="fitH">Scheme fit</h2><p>Answer what you can. I check each scheme's published conditions, show the official clause, and tell you what would change a no. Leave a question blank if you are not sure.</p>
+  <form id="fitForm"><div class="grid" id="fitFields"></div>
+    <div class="row"><button type="button" class="ghost" id="fitClose">Close</button><button class="primary" id="fitGo">Check my fit</button></div></form>
+  <div id="fitOut"></div>
+</div></div>
+
+<div class="scrim" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupH"><form class="dlg" id="setupForm">
+  <h2 id="setupH"></h2><p id="setupP"></p>
+  <label for="bName" id="bNameL"></label><input id="bName" maxlength="80" required autocomplete="organization">
+  <label for="bGst" id="bGstL"></label><input id="bGst" maxlength="15" autocomplete="off"><div class="hint" id="bGstH"></div>
+  <div class="row"><button type="button" class="ghost" id="setupSkip"></button><button class="primary" id="setupSave"></button></div>
+</form></div>
+
+<script src="/ui2/i18n.js"></script>
+<script src="/ui2/i18n_v2.js"></script>
+<script src="/ui2/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "bank_id": "BNK-HMP-01",
+  "name": "Hampi Commercial Bank",
+  "kind": "Scheduled commercial bank (fictional)",
+  "synthetic": true,
+  "fictional_institution": true,
+  "appetite": {
+    "band": "1-10L",
+    "ticket_min_inr": 100000,
+    "ticket_max_inr": 1000000,
+    "trades": [
+      "tailoring",
+      "kirana",
+      "services"
+    ],
+    "rate_band": "11.5-14.0%",
+    "turnaround": "7 working days",
+    "min_bureau_score": 650
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

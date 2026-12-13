@@ -1,0 +1,13 @@
+loan_id,trade,sanctioned_inr,status,disbursed_month
+LN-01-200,tailoring,550000,current,2026-04
+LN-01-201,services,825000,current,2026-04
+LN-01-202,kirana,775000,current,2026-04
+LN-01-203,tailoring,525000,npa,2026-06
+LN-01-204,services,500000,npa,2026-09
+LN-01-205,services,650000,current,2026-08
+LN-01-206,kirana,625000,current,2026-05
+LN-01-207,tailoring,850000,current,2026-04
+LN-01-208,kirana,375000,current,2026-01
+LN-01-209,kirana,875000,npa,2026-07
+LN-01-210,kirana,400000,watch,2026-07
+LN-01-211,tailoring,675000,current,2026-08

@@ -1,0 +1,95 @@
+1
+00:00:00,000 --> 00:00:09,529
+This is Saral Credit A I — credit access that speaks your language. Here is the whole product, feature by feature.
+
+2
+00:00:10,029 --> 00:00:21,189
+Meet Kavitha Garments, a small garment unit in Hubballi. The app speaks Kannada, Hindi and English, in light or dark — her choice.
+
+3
+00:00:21,689 --> 00:00:31,939
+Twelve months of her books are already loaded. Every sale and purchase is read, categorised, and tagged with its G S T rate.
+
+4
+00:00:32,439 --> 00:00:44,509
+She adds new paperwork just by photographing it. A supplier bill, a sales invoice — the model reads each one and turns it into a clean book entry.
+
+5
+00:00:45,009 --> 00:01:07,069
+She simply talks to it, in whichever language is easiest. In Kannada, she asks whether she qualifies for a MUDRA loan — and it replies in Kannada, citing the exact government clause. Then, switching to Hindi, she asks who still owes her money, and it answers straight from her own books.
+
+6
+00:01:07,569 --> 00:01:27,899
+In English, she asks which schemes she is eligible for — and every claim is tied to an official clause. No clause, no claim. Then, back in Hindi, she asks how much G S T she owes this month, and the figure comes back reconciled, not guessed.
+
+7
+00:01:28,399 --> 00:01:46,929
+In English, she asks, in plain words, for a bank-ready file to submit for a loan — and the app assembles it for her in the Documents tab. Finally, in Kannada again, she asks the question that really matters: am I ready to borrow for two more machines?
+
+8
+00:01:47,429 --> 00:01:57,269
+Close the month the way a chartered accountant would. It prepares the books, audits them, and finds duplicates and mismatches.
+
+9
+00:01:57,769 --> 00:02:09,719
+But it never approves on its own. The owner signs off with a one time code — and even then, nothing is filed for real. It is a safe simulation.
+
+10
+00:02:10,219 --> 00:02:16,870
+Insights show her cash position, and exactly who owes her money, and for how long.
+
+11
+00:02:17,370 --> 00:02:28,599
+The intelligence view brings Wall Street mathematics to a tailor's ledger — Benford's Law, entropy, confidence intervals, with every uncertainty shown.
+
+12
+00:02:29,099 --> 00:02:38,719
+It checks which schemes she is ready for, her document readiness, and her consent. She stays in control of her own data.
+
+13
+00:02:39,219 --> 00:02:49,419
+And every answer is traceable: a plan of what to do next, a full trace of every agent step, and a memory of what matters to her business.
+
+14
+00:02:49,919 --> 00:03:02,619
+From here she creates lender-ready documents — a bank file, a loan application pack, even a detailed project report. Watch each one being generated, for real.
+
+15
+00:03:03,119 --> 00:03:46,099
+So what happens when this file reaches the bank? The loan officer does not re-enter a single number. Every figure arrives verified, with its source attached. The G S T and the bank statement already reconcile. Five security checks and a scan code prove nothing was changed, so a decision that once took weeks can be made in minutes. And there is a second winner — the government. Each sealed file turns an informal business into a visible, formal one: real data on who is using MUDRA and other schemes, delivery that can be targeted, and far less leakage along the way.
+
+16
+00:03:46,599 --> 00:04:01,719
+Take the business profile the bank receives. Several pages — identity, books and ratios — and every figure is computed in code, never written by the model. Let us read through it slowly.
+
+17
+00:04:02,219 --> 00:04:10,669
+The credit summary gives the officer a clean cash-flow view, with the reason behind every number set out right beside it.
+
+18
+00:04:11,169 --> 00:04:19,619
+A G S T summary, fully reconciled — output tax, input credit, and the exact net payable.
+
+19
+00:04:20,119 --> 00:04:28,299
+The monthly report puts the whole month on a single page — sales, purchases, tax and cash, at a glance.
+
+20
+00:04:28,799 --> 00:05:30,219
+And this is the one that matters most — the sealed, bank-ready file. This is what lets a bank lend with confidence. Page by page, it shows the officer a verified record of income and expenses, so repayment capacity is real, not merely claimed. It shows G S T and bank balances that reconcile, proof that the business is genuinely trading. Every figure is labelled with where it came from — computed, taken from a document, or stated by the owner — so nothing has to be taken on trust. Five independent checks and a scan code guarantee the file was never edited after it was sealed. With this in hand, a loan officer can size the loan, price the risk fairly, and approve it quickly — even for an owner who has never had a formal credit score before. That is how a photographed bill in Hubballi becomes a loan the bank is glad to give.
+
+21
+00:05:30,719 --> 00:05:39,669
+The bank opens a short code, and the file verifies as genuine and unchanged. Trust, built in.
+
+22
+00:05:40,169 --> 00:06:13,479
+Now imagine this across the country. The friction simply falls away. No thirty-three days lost to a single application. No agent fee of eight to twenty-five thousand rupees. Schemes matched automatically, in the owner's own language. And when formal credit finally flows, a small business can do what it never could before — buy new machines, launch new products, try new designs, and reach markets far beyond its own street.
+
+23
+00:06:13,979 --> 00:06:37,999
+This is the multiplier. Sixty-three million small businesses. Thirty percent of India's G D P. A hundred and ten million jobs. Every loan that clears funds a hire, a machine, a new line — and pulls one more business into the formal economy the government can finally see, support, and grow.
+
+24
+00:06:38,499 --> 00:06:55,849
+One app. Every step, from a photographed bill to a sealed bank file, in the language she speaks. A bridge between India's smallest businesses and the market they have always deserved. This is Saral Credit A I.

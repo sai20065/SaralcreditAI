@@ -1,0 +1,607 @@
+[
+  {
+    "kind": "business_profile",
+    "file": "business_profile.pdf",
+    "bytes": 618403,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No sales are marked as unpaid yet, so there is nothing to age. Mark which sales are still waiting for payment and this section will fill in.",
+        "section": "receivables"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No documents have been uploaded yet.",
+        "section": "documents_on_file"
+      }
+    ],
+    "passport": {
+      "token": "9f81985955a4d1dd13d7",
+      "code": "9F819859",
+      "url": "http://127.0.0.1:8088/verify/d/9f81985955a4d1dd13d7",
+      "path": "/verify/d/9f81985955a4d1dd13d7",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "credit_summary",
+    "file": "credit_summary.pdf",
+    "bytes": 617147,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      }
+    ],
+    "passport": {
+      "token": "b0817c74bb0c9b556fe5",
+      "code": "B0817C74",
+      "url": "http://127.0.0.1:8088/verify/d/b0817c74bb0c9b556fe5",
+      "path": "/verify/d/b0817c74bb0c9b556fe5",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "scheme_eligibility",
+    "file": "scheme_eligibility.pdf",
+    "bytes": 596886,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "needs_owner_input",
+        "message": "Fill in the scheme profile questions, then ask again.",
+        "section": "schemes_fit"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No profile answers are on file yet (what the business does, the loan amount, age, category and so on), so no scheme can be checked.",
+        "section": "schemes_fit"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No documents have been uploaded yet.",
+        "section": "documents_on_file"
+      }
+    ],
+    "passport": {
+      "token": "d0b0c86e5666d58958d4",
+      "code": "D0B0C86E",
+      "url": "http://127.0.0.1:8088/verify/d/d0b0c86e5666d58958d4",
+      "path": "/verify/d/d0b0c86e5666d58958d4",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "compliance_checklist",
+    "file": "compliance_checklist.pdf",
+    "bytes": 605032,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "needs_owner_input",
+        "message": "What does the business make or sell? (for FSSAI registration or licence)",
+        "section": "compliance_checklist"
+      },
+      {
+        "code": "needs_owner_input",
+        "message": "Does the business make things, provide a service, or buy and sell? (for Factory licence under the Factories Act, Shops and Establishments registration, Pollution control consent (consent to establish and to operate), Trade licence from the local body)",
+        "section": "compliance_checklist"
+      },
+      {
+        "code": "needs_owner_input",
+        "message": "How many people work in the business, including family members who are paid? (for EPF (Employees' Provident Fund) registration, ESI (Employees' State Insurance) registration)",
+        "section": "compliance_checklist"
+      },
+      {
+        "code": "needs_owner_input",
+        "message": "Which state is the business in? (for Professional tax registration)",
+        "section": "compliance_checklist"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "I do not yet know the business's sector, state or number of employees.",
+        "section": "compliance_checklist"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No documents have been uploaded yet.",
+        "section": "documents_on_file"
+      }
+    ],
+    "passport": {
+      "token": "34c291e7d5921f2f0694",
+      "code": "34C291E7",
+      "url": "http://127.0.0.1:8088/verify/d/34c291e7d5921f2f0694",
+      "path": "/verify/d/34c291e7d5921f2f0694",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "receivables_report",
+    "file": "receivables_report.pdf",
+    "bytes": 596751,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No sales are marked as unpaid yet, so there is nothing to age. Mark which sales are still waiting for payment and this section will fill in.",
+        "section": "receivables"
+      }
+    ],
+    "passport": {
+      "token": "333a62ad17004f02122a",
+      "code": "333A62AD",
+      "url": "http://127.0.0.1:8088/verify/d/333a62ad17004f02122a",
+      "path": "/verify/d/333a62ad17004f02122a",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "gst_summary",
+    "file": "gst_summary.pdf",
+    "bytes": 600469,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "The books check has not been run yet, so there is nothing to report. Run the month-close review to check for duplicates, GST mismatches and similar problems.",
+        "section": "findings"
+      }
+    ],
+    "passport": {
+      "token": "4ccaf9e2d2f3ec782b4d",
+      "code": "4CCAF9E2",
+      "url": "http://127.0.0.1:8088/verify/d/4ccaf9e2d2f3ec782b4d",
+      "path": "/verify/d/4ccaf9e2d2f3ec782b4d",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "monthly_report",
+    "file": "monthly_report.pdf",
+    "bytes": 613018,
+    "status": "draft",
+    "flags": [
+      {
+        "code": "missing_field",
+        "message": "Udyam number is not on file. Add it in your profile.",
+        "section": "identity"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "No sales are marked as unpaid yet, so there is nothing to age. Mark which sales are still waiting for payment and this section will fill in.",
+        "section": "receivables"
+      },
+      {
+        "code": "insufficient_data",
+        "message": "The books check has not been run yet, so there is nothing to report. Run the month-close review to check for duplicates, GST mismatches and similar problems.",
+        "section": "findings"
+      }
+    ],
+    "passport": {
+      "token": "6aae28024fca565117ad",
+      "code": "6AAE2802",
+      "url": "http://127.0.0.1:8088/verify/d/6aae28024fca565117ad",
+      "path": "/verify/d/6aae28024fca565117ad",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source and adds up",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  },
+  {
+    "kind": "bank_ready_pack",
+    "file": "bank_ready_pack.pdf",
+    "bytes": 595981,
+    "status": "draft",
+    "flags": [],
+    "passport": {
+      "token": "3e0766987193366af7bf",
+      "code": "3E076698",
+      "url": "http://127.0.0.1:8088/verify/d/3e0766987193366af7bf",
+      "path": "/verify/d/3e0766987193366af7bf",
+      "security": {
+        "passed": true,
+        "checks": [
+          {
+            "code": "identity_masked",
+            "label": "Aadhaar and PAN numbers are masked",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_secrets",
+            "label": "No keys, tokens or passwords",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "no_internal_details",
+            "label": "No file paths, server addresses or error traces",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "owner_scope",
+            "label": "Only this business's identifiers appear",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "active_content_free",
+            "label": "Nothing in the file can run or phone home",
+            "passed": true,
+            "hard": true,
+            "detail": ""
+          },
+          {
+            "code": "figures_sourced",
+            "label": "Every figure has a source (built by an existing agent)",
+            "passed": true,
+            "hard": false,
+            "detail": ""
+          }
+        ]
+      },
+      "summary": "5 of 5 security checks passed"
+    }
+  }
+]

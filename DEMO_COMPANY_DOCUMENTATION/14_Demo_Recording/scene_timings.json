@@ -1,0 +1,72 @@
+[
+  {
+    "scene": "S2",
+    "label": "Business identity + languages",
+    "t": 0.0
+  },
+  {
+    "scene": "S3",
+    "label": "Books, read automatically",
+    "t": 12.3
+  },
+  {
+    "scene": "S4",
+    "label": "Photograph a bill -> OCR",
+    "t": 16.76
+  },
+  {
+    "scene": "S5",
+    "label": "Ask in your language, cited",
+    "t": 49.94
+  },
+  {
+    "scene": "S6",
+    "label": "Schemes & GST, reconciled",
+    "t": 104.77
+  },
+  {
+    "scene": "S6B",
+    "label": "Ask for your bank file",
+    "t": 139.43
+  },
+  {
+    "scene": "S7",
+    "label": "Close the month — Virtual CA",
+    "t": 185.87
+  },
+  {
+    "scene": "S8",
+    "label": "Owner approves with a one-time code",
+    "t": 199.77
+  },
+  {
+    "scene": "S9",
+    "label": "Insights",
+    "t": 204.8
+  },
+  {
+    "scene": "S10",
+    "label": "Intelligence: the maths",
+    "t": 213.47
+  },
+  {
+    "scene": "S11",
+    "label": "Scheme fit & readiness",
+    "t": 223.55
+  },
+  {
+    "scene": "S12",
+    "label": "Plan, trace & memory",
+    "t": 233.32
+  },
+  {
+    "scene": "S13",
+    "label": "Documents, bank file, loan pack",
+    "t": 243.85
+  },
+  {
+    "scene": "END",
+    "label": "tour complete",
+    "t": 256.66
+  }
+]

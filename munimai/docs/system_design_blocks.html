@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaralcreditAI System Blocks</title>
+<style>
+:root{--bg:#F6F9F8;--card:#fff;--ink:#0E2A33;--ink2:#52696F;--line:#CFDFDB;--teal:#0B7A75;--teal-s:#DDF1EE;--gold:#B7791F;--gold-s:#FFF1D6;--red:#B3380A;--red-s:#FBE3D6;--blue:#1D5F8F;--blue-s:#DCEBF7;--grn:#1F7A44;--grn-s:#DFF3E7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Segoe UI',system-ui,sans-serif;padding-block:28px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}
+.sub{color:var(--ink2);margin:0 0 18px;max-width:80ch}
+.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.tabs button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:9px 18px;font:600 14px inherit;color:var(--ink2);cursor:pointer;min-height:44px}
+.tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:0 0 16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.stack{display:flex;flex-direction:column;gap:0;max-width:1180px}
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.lname{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding-top:6px}
+.lname small{display:block;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink2);margin-top:4px;font-size:12.5px}
+.blocks{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.b{border:1.5px solid var(--line);border-radius:12px;padding:9px 13px;background:var(--bg);min-width:0;flex:1 1 200px}
+.b b{display:block;font-size:14.5px}
+.b span{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px}
+.b.new{border-color:var(--gold);background:var(--gold-s)}
+.b.chg{border-color:var(--blue);background:var(--blue-s)}
+.b.warn{border-color:var(--red);background:var(--red-s)}
+.b.ok{border-color:var(--grn);background:var(--grn-s)}
+.b.later{border-color:#7f908d;border-style:dashed;background:#fff}
+.tag.l{background:#6b7f7c}
+.b.off{opacity:.6;border-style:dashed}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.08em;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px;color:#fff;background:var(--gold)}
+.tag.c{background:var(--blue)}.tag.w{background:var(--red)}
+.arrow{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink2);font-size:12.5px;height:34px}
+.arrow:before{content:"▼";color:var(--teal)}
+.note{margin-top:18px;max-width:1180px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:14px}
+.note h2{font-size:15px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:20px}
+@media(max-width:760px){.layer{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<h1>SaralcreditAI — system blocks</h1>
+<p class="sub">Current state is read from the code (<code>backend/gateway.py</code>, <code>docs/ARCHITECTURE.md</code>). The proposed view marks every change; nothing marked has been built yet.</p>
+<div class="tabs" role="group" aria-label="View">
+  <button data-v="cur" aria-pressed="true">Current system</button>
+  <button data-v="new" aria-pressed="false">Proposed changes</button>
+</div>
+<div class="legend" id="legend"></div>
+<div class="stack" id="stack"></div>
+<div class="note" id="note"></div>
+
+<script>
+// kind: '' normal | new | chg | warn | ok | off
+const L = (name, sub, blocks) => ({name, sub, blocks});
+const B = (t, d, kind='', tag='') => ({t, d, kind, tag});
+
+const CURRENT = [
+ L('Channels','Who talks to it',[
+  B('Browser app','Chat · Close the month · Insights · Intelligence · side panel (Books, Plan, Readiness, Files, Trace). Vanilla JS, 3 languages.'),
+  B('Guide extension','Chrome side panel “SaralCredit Guide”: explains the portal page'),
+  B('WhatsApp webhook','Code present, channel paused','off')]),
+ 'Identity: browser id in header X-Munim-Id — no login, no session signing',
+ L('Gateway','FastAPI, one file, 67 routes',[
+  B('Language','Whisper (local) for English speech; Bhashini for Hindi/Kannada speech, translation, voice'),
+  B('Router','Keyword and regex intent classifier — no model'),
+  B('Deliverables branch','Dossier, loan application, project report, documents, export, scheme fit, readiness — handled before general questions'),
+  B('Streaming (SSE)','start → understood → stage → reply → clip → done')]),
+ L('Agents','Models write text; code does numbers and rules',[
+  B('Local-LLM agents','Scheme · Ledger · Doc Q&A · General · Application · Math'),
+  B('Deterministic agents','Fit · Readiness · Credit · Auditor · Coordinator · Journey · Receivables · Compliance check · Behaviour · Profile · Recommendations'),
+  B('Lyzr agents','Opt-in hosted track; demo business only; answers still pass the gate','off')]),
+ L('Verifier gate','Nothing reaches the owner unchecked',[
+  B('Checks','Citation · rule version · consent · no-filing · number grounding · faithfulness'),
+  B('On failure','Revise once, then show the clause verbatim or “I can’t confirm that yet”')]),
+ L('Outputs','What the owner and the bank get',[
+  B('Reply','Text (cited) + spoken clip'),
+  B('Document system','plan → sections → validate → render (PDF, Word, Excel, JSON); passport security check + QR'),
+  B('Sealed bank file','SHA-256 hash chain; revocable bank link valid 7 days; QR verify'),
+  B('Filing (sandbox)','One-time code → approval → SIMULATED receipt. Real filing disabled')]),
+ L('Data','Postgres + pgvector (remote, over Tailscale)',[
+  B('Postgres','businesses, ledger, clauses (1,283 live), claims, seals, approvals, findings, insights, messages…'),
+  B('Files','traces/ (one JSONL per turn), uploads/ originals')]),
+ L('Lab box','Self-hosted models, no paid APIs',[
+  B('Boss','Qwen2.5-7B, vLLM, GPU'),
+  B('Worker','Gemma 3 4B, CPU'),
+  B('Math','Gemma 3n, RAM'),
+  B('Embeddings','BGE-M3, CPU'),
+  B('OCR','EasyOCR over SSH')])
+];
+
+const PROPOSED = [
+ L('Channels','Who talks to it',[
+  B('New front end /ui2','Role-based colour scale, voice-first first screen, answer card with source chips, compact phone composer. /ui stays until approved','new','NEW'),
+  B('Guide extension','Unchanged'),
+  B('WhatsApp webhook','Unchanged (paused)','off')]),
+ 'Identity today: header only. Proposed: signed session token, no anonymous fallback outside tests (after the deadline)',
+ L('Edge guard','New thin layer in front of the routes',[
+  B('Upload cap','413 with a clear message on all 5 file-read sites — small, do now','new','NEW'),
+  B('Session token','Server-signed token replaces the bare header; shared demo fallback removed from production','later','LATER'),
+  B('Rate limits','Per-id limits on chat and upload','later','LATER')]),
+ L('Gateway','Split by area instead of one 1,893-line file',[
+  B('Language · Router · Deliverables','Unchanged behaviour'),
+  B('Reply contract','SSE reply gains citations[] = {scheme, clause_ref, page, source_url}; text tail kept for old clients','chg','CHANGE'),
+  B('Route modules','chat, books, close, intel, docs, bank, admin in separate files','later','LATER')]),
+ L('Agents','No new models',[
+  B('Local-LLM · Deterministic · Lyzr','Unchanged'),
+  B('Verifier gate','Unchanged. Its pass/fail result is now shown in the UI as a visible “Checked against official clause” badge','chg','CHANGE')]),
+ L('Outputs','',[
+  B('Answer card','Verdict → key facts → source chips → next actions (Save PDF, follow-ups). Raw clause moves into the source card','chg','CHANGE'),
+  B('Documents · Bank file · Filing','Unchanged')]),
+ L('Data access','',[
+  B('Connection pool','One pooled connection set instead of a new TCP connection per request (59 call sites)','later','LATER'),
+  B('Migrations at startup','Table creation moved from 9 modules to one startup step guarded by an advisory lock; removes the observed deadlock','later','LATER'),
+  B('Separate test database','Tests stop writing to the demo database','later','LATER')]),
+ L('Static assets','',[
+  B('Local fonts and icons','Lucide and fonts bundled; no unpkg / Google Fonts at runtime','new','NEW')]),
+ L('Data · Lab box','',[
+  B('Postgres · Files · Boss · Worker · Math · Embeddings · OCR','Unchanged')])
+];
+
+const NOTES = {
+ cur: ['<h2>Reading this</h2><ul><li><b>Trust path:</b> request → language → router → agent → verifier gate → reply. A blocked claim goes back to the agent once.</li><li><b>Rule:</b> models propose text; code computes every number, applies every rule and decides what is shown.</li><li><b>Known gaps:</b> no login on the HTTP API, no outside timestamping of seals, real filing intentionally disabled.</li></ul>'],
+ new: ['<h2>Scope by date</h2><ul><li><span class="tag">NEW</span> <b>Do by 9 Dec:</b> /ui2 front end, local fonts and icons, upload cap.</li><li><span class="tag c">CHANGE</span> <b>Do by 9 Dec:</b> additive <code>citations[]</code> field, answer card, verified badge.</li><li><span class="tag l">LATER</span> <b>After selection:</b> session tokens, rate limits, route split, connection pool, startup migrations, test database.</li></ul>']
+};
+const LEG = {
+ cur: '<span><i style="background:var(--bg);border:1.5px solid var(--line)"></i>Built</span><span><i style="background:var(--bg);border:1.5px dashed var(--line)"></i>Present but off or paused</span>',
+ new: '<span><i style="background:var(--gold-s);border:1.5px solid var(--gold)"></i>New</span><span><i style="background:var(--blue-s);border:1.5px solid var(--blue)"></i>Changed</span><span><i style="background:#fff;border:1.5px dashed #7f908d"></i>Later (after selection)</span><span><i style="background:var(--bg);border:1.5px solid var(--line)"></i>Unchanged</span>'
+};
+
+function render(v){
+  const data = v === 'cur' ? CURRENT : PROPOSED;
+  const stack = document.getElementById('stack'); stack.textContent = '';
+  data.forEach(item => {
+    if (typeof item === 'string') {
+      const a = document.createElement('div'); a.className = 'arrow'; a.textContent = item; stack.appendChild(a); return;
+    }
+    const layer = document.createElement('div'); layer.className = 'layer';
+    const n = document.createElement('div'); n.className = 'lname'; n.textContent = item.name;
+    if (item.sub) { const s = document.createElement('small'); s.textContent = item.sub; n.appendChild(s); }
+    const bl = document.createElement('div'); bl.className = 'blocks';
+    item.blocks.forEach(b => {
+      const d = document.createElement('div'); d.className = 'b ' + b.kind;
+      const t = document.createElement('b'); t.textContent = b.t;
+      if (b.tag) { const g = document.createElement('span'); g.className = 'tag ' + (b.kind === 'chg' ? 'c' : b.kind === 'later' ? 'l' : ''); g.textContent = b.tag; g.style.display = 'inline-block'; g.style.color = '#fff'; t.appendChild(g); }
+      const s = document.createElement('span'); s.textContent = b.d;
+      d.append(t, s); bl.appendChild(d);
+    });
+    layer.append(n, bl); stack.appendChild(layer);
+    if (data.indexOf(item) < data.length - 1 && typeof data[data.indexOf(item) + 1] !== 'string') {
+      const a = document.createElement('div'); a.className = 'arrow'; stack.appendChild(a);
+    }
+  });
+  document.getElementById('legend').innerHTML = LEG[v];
+  document.getElementById('note').innerHTML = NOTES[v][0];
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v));
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => render(b.dataset.v)));
+render(location.hash === '#proposed' ? 'new' : 'cur');
+</script>
+</body>
+</html>

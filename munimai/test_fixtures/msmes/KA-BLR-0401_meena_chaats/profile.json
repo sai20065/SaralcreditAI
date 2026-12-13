@@ -1,0 +1,25 @@
+{
+  "file_id": "KA-BLR-0401",
+  "owner": "Meena Chaats",
+  "proprietor": "Meena S.",
+  "trade": "Food cart",
+  "area": "Jayanagar",
+  "district": "Bengaluru",
+  "synthetic": true,
+  "identity": {
+    "udyam": "UDYAM-KR-03-0032345",
+    "pan": "EFGHI9012H",
+    "gstin": "29EFGHI9012H1ZS"
+  },
+  "ask": {
+    "amount_inr": 90000,
+    "purpose": "equipment"
+  },
+  "financials": {
+    "avg_monthly_inflow_inr": 96000,
+    "avg_margin_pct": 31,
+    "existing_emi_inr": 0,
+    "bureau_score": null
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

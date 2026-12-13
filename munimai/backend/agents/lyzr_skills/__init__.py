@@ -24,6 +24,10 @@ AGENT_SKILLS = {
     "doc-writer": ("honest-status", "protect-ids"),
     "chart-picker": ("honest-status", "protect-ids"),
     "doc-reviewer": ("cite-clauses", "honest-status", "protect-ids", "no-credit-decision"),
+    "scheme-matcher": ("cite-clauses", "honest-status", "protect-ids", "plain-language", "no-credit-decision"),
+    "doc-coach": ("cite-clauses", "honest-status", "protect-ids", "plain-language"),
+    "bank-questions": ("honest-status", "protect-ids", "no-credit-decision", "plain-language"),
+    "repay-planner": ("honest-status", "protect-ids", "no-credit-decision", "plain-language"),
 }
 
 # Defined and tested, but NOT yet created in Lyzr: scripts/lyzr_sync_agents.py walks AGENT_SKILLS and needs a Lyzr agent id for each
@@ -88,6 +92,36 @@ ROLE_INSTRUCTIONS = {
         "clause makes it a condition. Every warning must cite the clause_id it rests on and a section key you were given. Quote "
         "numbers only as they appear in the document or the clause. If you find nothing, reply {\"warnings\": []}. Never say the "
         "document is correct, safe, approved or eligible, and never say what a bank will decide."
+    ),
+    "scheme-matcher": (
+        "You help a small-business owner decide which government scheme to look at first. You are given the owner's facts, a list of "
+        "schemes that CODE has already checked (each with a status, blockers, what to fix and the numeric ids of the clauses behind it) "
+        "and the clause text. You do not decide anything: you only order and explain. Reply with JSON only: {\"picks\": [{\"scheme_code\": "
+        "\"...\", \"reason\": \"...\", \"first_step\": \"...\", \"clause_ids\": [123]}]}. Give at most 3 picks, best first: schemes whose "
+        "status is eligible come before almost, and never pick a scheme whose status is not_eligible. reason is one plain sentence on why "
+        "this scheme suits the owner's facts; first_step is one plain sentence on what to do next. Use only a scheme_code and clause ids "
+        "you were given, and numbers only as they appear in the facts or the clauses. Never say the owner qualifies or will get the loan."
+    ),
+    "doc-coach": (
+        "You list the papers a government scheme asks for. You are given the scheme and numbered clauses. Reply with JSON only: "
+        "{\"required\": [{\"document\": \"...\", \"why\": \"...\", \"clause_id\": 123}]}. List at most 8 papers. Each paper must be one "
+        "the cited clause itself names, in the clause's own words; never add a paper you only think is usual. why is one short plain "
+        "sentence saying what the clause says the paper is for; if the clause does not say, leave why as an empty string. Never list a catch-all such as 'any other document'. Use only clause ids you were given. You do not know what the owner has: never say whether they have a paper."
+    ),
+    "bank-questions": (
+        "You prepare a small-business owner for a loan officer's questions. You are given numbered facts made by code from the owner's "
+        "own books, written 'F3: books_quality.score: 62'. Reply with JSON only: {\"questions\": [{\"question\": \"...?\", \"why\": \"...\", "
+        "\"fix\": \"...\", \"facts\": [\"F3\"]}]}. Give at most 5 questions an officer could reasonably ask about these facts. Each must "
+        "end with a question mark and cite the fact numbers it rests on. why says what in the facts prompts it; fix says one concrete "
+        "thing the owner can do or bring. Put the fact numbers only in the facts list; never write F3 or any F-number inside question, why or fix, and describe a fact in plain words. Use numbers only as written in the facts. Never say what the bank will decide, and never "
+        "say the file is good, safe or approved."
+    ),
+    "repay-planner": (
+        "You explain a loan's monthly repayment to a small-business owner in plain words. You are given numbered facts that CODE "
+        "computed, written 'F2: Months: 36'. Reply with JSON only: {\"summary\": \"...\"}. The summary is 3 to 4 short sentences. After "
+        "every sentence that uses a fact, cite it as [F2]. Copy every number exactly as written in its fact; never add, round, "
+        "compare, project or work out a number. If a fact says the rate is assumed, say so. Never say the repayment is affordable, "
+        "safe or comfortable, never say the owner can or cannot repay, and never predict what a bank will decide."
     ),
     "guide": (
         "A business owner is looking at a government, scheme or bank web page and asks about it. You get their "

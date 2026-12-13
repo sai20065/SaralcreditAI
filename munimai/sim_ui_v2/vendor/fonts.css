@@ -1,0 +1,9 @@
+/* Local fonts: nothing is fetched from Google at run time. Licences: SIL Open Font License (Bricolage Grotesque, Noto Sans). */
+@font-face{font-family:'Bricolage Grotesque';src:url(/ui2/vendor/fonts/bricolage-latin.woff2) format('woff2');font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:'Noto Sans';src:url(/ui2/vendor/fonts/notosans-latin.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Noto Sans Kannada';src:url(/ui2/vendor/fonts/kannada-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Noto Sans Kannada';src:url(/ui2/vendor/fonts/kannada-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Noto Sans Kannada';src:url(/ui2/vendor/fonts/kannada-600.woff2) format('woff2');font-weight:600 800;font-display:swap}
+@font-face{font-family:'Noto Sans Devanagari';src:url(/ui2/vendor/fonts/devanagari-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Noto Sans Devanagari';src:url(/ui2/vendor/fonts/devanagari-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Noto Sans Devanagari';src:url(/ui2/vendor/fonts/devanagari-600.woff2) format('woff2');font-weight:600 800;font-display:swap}

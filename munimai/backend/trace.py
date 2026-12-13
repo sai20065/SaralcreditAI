@@ -58,6 +58,9 @@ class Trace:
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _conn: Any = field(default=None, repr=False)
     _path: Optional[Path] = field(default=None, repr=False)
+    # Optional observer: called as listener(agent, event_type, tool_name, payload) after each event
+    # is written. The live "which agent is working" strip uses it. It can never break a request.
+    listener: Any = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         TRACE_DIR.mkdir(parents=True, exist_ok=True)
@@ -125,6 +128,12 @@ class Trace:
             except Exception as exc:  # the trace must never break the request
                 print(f"[trace] db write failed (file sink still ok): {exc}",
                       file=sys.stderr)
+
+        if self.listener is not None:
+            try:
+                self.listener(agent, event_type, tool_name, record["payload"])
+            except Exception as exc:  # an observer must never break the run
+                print(f"[trace] listener failed: {exc}", file=sys.stderr)
 
         return seq
 

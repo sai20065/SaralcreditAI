@@ -1,0 +1,21 @@
+{
+  "bank_id": "BNK-SHY-02",
+  "name": "Sahyadri Co-operative Bank",
+  "kind": "Urban co-operative bank (fictional)",
+  "synthetic": true,
+  "fictional_institution": true,
+  "appetite": {
+    "band": "<1L",
+    "ticket_min_inr": 25000,
+    "ticket_max_inr": 200000,
+    "trades": [
+      "food",
+      "street vending",
+      "micro-retail"
+    ],
+    "rate_band": "13.0-16.5%",
+    "turnaround": "4 working days",
+    "min_bureau_score": 650
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

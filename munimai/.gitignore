@@ -1,0 +1,4 @@
+
+# Attestation private key — never commit
+backend/keys/
+backend/data/

@@ -1,0 +1,133 @@
+{
+ "required": [
+  "bank",
+  "loan_size",
+  "purpose"
+ ],
+ "optional": [
+  "scheme"
+ ],
+ "questions": {
+  "bank": {
+   "en": "Which bank is this for?",
+   "hi": "यह किस बैंक के लिए है?",
+   "kn": "ಇದು ಯಾವ ಬ್ಯಾಂಕ್‌ಗಾಗಿ?"
+  },
+  "loan_size": {
+   "en": "About how much do you want to borrow?",
+   "hi": "आप लगभग कितना उधार लेना चाहते हैं?",
+   "kn": "ನೀವು ಸುಮಾರು ಎಷ್ಟು ಸಾಲ ಪಡೆಯಲು ಬಯಸುತ್ತೀರಿ?"
+  },
+  "purpose": {
+   "en": "What will the loan be used for?",
+   "hi": "लोन का उपयोग किसलिए होगा?",
+   "kn": "ಸಾಲವನ್ನು ಯಾವುದಕ್ಕೆ ಬಳಸುತ್ತೀರಿ?"
+  }
+ },
+ "options": {
+  "bank": [
+   {
+    "id": "sbi",
+    "label": {
+     "en": "State Bank of India",
+     "hi": "भारतीय स्टेट बैंक",
+     "kn": "ಭಾರತೀಯ ಸ್ಟೇಟ್ ಬ್ಯಾಂಕ್"
+    },
+    "value": "State Bank of India"
+   },
+   {
+    "id": "canara",
+    "label": {
+     "en": "Canara Bank",
+     "hi": "केनरा बैंक",
+     "kn": "ಕೆನರಾ ಬ್ಯಾಂಕ್"
+    },
+    "value": "Canara Bank"
+   },
+   {
+    "id": "bob",
+    "label": {
+     "en": "Bank of Baroda",
+     "hi": "बैंक ऑफ़ बड़ौदा",
+     "kn": "ಬ್ಯಾಂಕ್ ಆಫ್ ಬರೋಡಾ"
+    },
+    "value": "Bank of Baroda"
+   },
+   {
+    "id": "union",
+    "label": {
+     "en": "Union Bank of India",
+     "hi": "यूनियन बैंक ऑफ़ इंडिया",
+     "kn": "ಯೂನಿಯನ್ ಬ್ಯಾಂಕ್ ಆಫ್ ಇಂಡಿಯಾ"
+    },
+    "value": "Union Bank of India"
+   }
+  ],
+  "loan_size": [
+   {
+    "id": "s50k",
+    "label": {
+     "en": "Up to Rs 50,000",
+     "hi": "50,000 रुपये तक",
+     "kn": "₹50,000 ವರೆಗೆ"
+    },
+    "value": 50000
+   },
+   {
+    "id": "s5l",
+    "label": {
+     "en": "Up to Rs 5 lakh",
+     "hi": "5 लाख रुपये तक",
+     "kn": "₹5 ಲಕ್ಷದವರೆಗೆ"
+    },
+    "value": 500000
+   },
+   {
+    "id": "s10l",
+    "label": {
+     "en": "Up to Rs 10 lakh",
+     "hi": "10 लाख रुपये तक",
+     "kn": "₹10 ಲಕ್ಷದವರೆಗೆ"
+    },
+    "value": 1000000
+   }
+  ],
+  "purpose": [
+   {
+    "id": "working_capital",
+    "label": {
+     "en": "Working capital",
+     "hi": "कार्यशील पूँजी",
+     "kn": "ಕಾರ್ಯನಿರತ ಬಂಡವಾಳ"
+    },
+    "value": "Working capital"
+   },
+   {
+    "id": "equipment",
+    "label": {
+     "en": "Buy equipment or machinery",
+     "hi": "उपकरण या मशीन खरीदना",
+     "kn": "ಉಪಕರಣ ಅಥವಾ ಯಂತ್ರ ಖರೀದಿ"
+    },
+    "value": "Purchase of equipment or machinery"
+   },
+   {
+    "id": "expansion",
+    "label": {
+     "en": "Expand the business",
+     "hi": "व्यापार बढ़ाना",
+     "kn": "ವ್ಯಾಪಾರ ವಿಸ್ತರಣೆ"
+    },
+    "value": "Business expansion"
+   }
+  ]
+ },
+ "defaults": {
+  "bank": "sbi",
+  "loan_size": "s5l",
+  "purpose": "working_capital"
+ },
+ "context_keys": {
+  "loan_size": "amount_rupees"
+ }
+}

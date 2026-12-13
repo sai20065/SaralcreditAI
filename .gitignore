@@ -70,3 +70,44 @@ launch_film/hyperframes/
 launch_film/output/
 launch_film/**/*.mp4
 launch_film/**/*.webm
+
+# answer cache (per-business answers; may quote an owner's books)
+munimai/backend/cache/
+
+# Node dependencies (reinstall with npm i) and build scratch
+**/node_modules/
+launch_film/_verify/
+
+# Process scratch logs (stdout/stderr dumps from background runs)
+*.err
+*.out
+
+# Generated demo media — heavy, regenerable from scripts
+munimai/demo_video/**/*.mp4
+munimai/demo_video/**/*.webm
+munimai/demo_video/**/*.mp3
+munimai/demo_video/**/*.wav
+
+# Heavy media anywhere — renders, stock footage, regenerable. Keep repo lean.
+# (*.wav and *.mp3 are already ignored globally above)
+*.mp4
+*.webm
+*.mov
+*.mkv
+*.m4a
+*.aac
+
+# Local tool config and the live public link to a developer machine
+.claude/
+.mcp.json
+public_url.txt
+
+# Screenshots and build scratch (regenerable)
+**/_build/
+**/_pdftmp/
+launch_film_v2/qa/
+launch_film_v2/stills/
+munimai/demo_video/launch/raw/
+munimai/demo_video/launch/seg/
+munimai/uitest/baseline_v1/*.png
+munimai/uitest/v2/*.png

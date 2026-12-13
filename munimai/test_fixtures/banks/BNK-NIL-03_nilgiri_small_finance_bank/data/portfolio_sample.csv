@@ -1,0 +1,13 @@
+loan_id,trade,sanctioned_inr,status,disbursed_month
+LN-03-200,handloom,1925000,current,2026-12
+LN-03-201,manufacturing,525000,current,2026-02
+LN-03-202,handloom,650000,npa,2026-07
+LN-03-203,carpentry,1550000,current,2026-09
+LN-03-204,manufacturing,1525000,current,2026-08
+LN-03-205,manufacturing,1425000,current,2026-08
+LN-03-206,handloom,250000,current,2026-01
+LN-03-207,manufacturing,375000,npa,2026-04
+LN-03-208,carpentry,1775000,watch,2026-09
+LN-03-209,carpentry,1525000,npa,2026-01
+LN-03-210,handloom,1250000,current,2026-11
+LN-03-211,carpentry,1000000,current,2026-03

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaralcreditAI Technical Explainer</title>
+<meta name="claude:search" content="A technical explainer deck for SaralcreditAI, an agentic MSME credit system for Tech4Bharat 2026. Page through 16:9 slides on how it works: the agentic loop built as plain Python, a rule router, a boss model on GPU and a worker model on RAM, RAG over 492 official scheme clauses, a verifier gate, grounded cited answers, voice in and out via Bhashini, a self-training loop on the Param Shavak supercomputer, and five commands to reproduce it. Soft lavender slides with a blue-to-purple-to-pink gradient wordmark and a five-colour accent system.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Noto+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#E9E9F6; --slide:#F3F3FB; --card:#FFFFFF;
+  --ink:#101436; --ink2:#5A5E80; --ink3:#8A8DA8;
+  --line:#E4E4F0;
+  --blue:#3BA7F5; --mint:#2FD18A; --amber:#F7A823; --rose:#FB4C6B; --purple:#7C5CFC;
+  --blue-d:#1C6FB8; --mint-d:#148a5a; --amber-d:#9a6600; --rose-d:#c01f41; --purple-d:#5b3fd6;
+  --grad:linear-gradient(100deg,#3BA7F5 0%,#7C5CFC 52%,#FB4C6B 100%);
+  --grad-soft:linear-gradient(135deg,#eaf4ff 0%,#f1ecff 50%,#ffeef3 100%);
+  --r:20px; --r-s:13px;
+  --shadow:0 1px 2px rgba(16,20,54,.04),0 10px 30px rgba(16,20,54,.07);
+  --shadow-s:0 1px 2px rgba(16,20,54,.05),0 4px 14px rgba(16,20,54,.05);
+  color-scheme:light;
+  --dsp:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Noto Sans",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+.deck{height:100dvh;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth}
+.slide{scroll-snap-align:center;scroll-snap-stop:always;min-height:100dvh;display:grid;place-items:center;
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 18px max(18px,env(safe-area-inset-left))}
+.frame{width:min(100%,1180px);aspect-ratio:16/9;background:var(--slide);border-radius:24px;box-shadow:var(--shadow);
+  position:relative;overflow:hidden;display:flex;flex-direction:column;padding:clamp(22px,3.4vw,52px)}
+@media (max-aspect-ratio:16/9){.frame{width:auto;height:min(100%,calc(1180px*9/16))}}
+.frame::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;background:var(--grad)}
+.pill{position:absolute;top:clamp(20px,2.6vw,34px);right:clamp(22px,3.4vw,52px);font-family:var(--dsp);font-weight:700;
+  font-size:clamp(10px,1.05vw,13px);letter-spacing:.09em;padding:7px 14px;border-radius:999px;color:#0a0f28}
+.pill.blue{background:#cfe9ff}.pill.mint{background:#c7f3e0}.pill.amber{background:#fde7bd}.pill.rose{background:#ffd3dd}.pill.purple{background:#e0d8ff}
+.eyebrow{font-family:var(--dsp);font-weight:700;color:var(--blue-d);letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,1.05vw,13px);margin:0 0 10px}
+h1.title{font-family:var(--dsp);font-weight:800;color:var(--ink);font-size:clamp(26px,4.3vw,56px);line-height:1.02;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2.head{font-family:var(--dsp);font-weight:800;color:var(--ink);font-size:clamp(22px,3.5vw,46px);line-height:1.03;letter-spacing:-.02em;margin:0 0 clamp(14px,2vw,26px);text-wrap:balance}
+.sub{color:var(--ink2);font-size:clamp(12px,1.35vw,18px);line-height:1.45;margin:0;max-width:56ch}
+.foot{position:absolute;left:clamp(22px,3.4vw,52px);right:clamp(22px,3.4vw,52px);bottom:clamp(16px,2vw,26px);display:flex;justify-content:space-between;align-items:center;font-size:clamp(9px,1vw,12px);color:var(--ink3);border-top:1px solid var(--line);padding-top:10px}
+.wordmark{font-family:var(--dsp);font-weight:800;letter-spacing:-.01em}
+.wm-a{color:var(--blue-d)}.wm-b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.body-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;padding-bottom:30px}
+.grid{display:grid;gap:clamp(10px,1.4vw,18px)}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--card);border-radius:var(--r);padding:clamp(14px,1.7vw,22px);box-shadow:var(--shadow-s)}
+.card.top{border-top:4px solid var(--line)}
+.top.blue{border-top-color:var(--blue)}.top.mint{border-top-color:var(--mint)}.top.amber{border-top-color:var(--amber)}.top.rose{border-top-color:var(--rose)}.top.purple{border-top-color:var(--purple)}
+.fill{color:#0a0f28;border-radius:var(--r);padding:clamp(14px,1.7vw,22px)}
+.fill.blue{background:var(--blue)}.fill.mint{background:var(--mint)}.fill.amber{background:var(--amber)}.fill.rose{background:var(--rose)}.fill.purple{background:var(--purple)}
+.k{font-family:var(--dsp);font-weight:700;font-size:clamp(14px,1.55vw,20px);margin:0 0 5px;line-height:1.1}
+.d{font-size:clamp(11px,1.2vw,15px);line-height:1.4;color:var(--ink2);margin:0}
+.fill .d{color:rgba(10,15,40,.82)}
+.big{font-family:var(--dsp);font-weight:800;font-size:clamp(30px,5vw,64px);line-height:.95;letter-spacing:-.03em}
+.statlab{font-size:clamp(11px,1.2vw,15px);color:var(--ink2);margin-top:6px;line-height:1.35}
+.note{font-size:clamp(10px,1.1vw,13px);color:var(--ink3);margin-top:clamp(10px,1.5vw,16px)}
+.callout{background:#efecff;border:1px solid #ddd6ff;border-radius:var(--r);padding:clamp(12px,1.5vw,18px);font-family:var(--dsp);font-weight:600;color:var(--ink);font-size:clamp(13px,1.5vw,19px);text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--dsp);font-weight:700;font-size:clamp(10px,1.1vw,13px);padding:7px 13px;border-radius:999px;color:#0a0f28}
+.chip.blue{background:#cfe9ff}.chip.mint{background:#c7f3e0}.chip.amber{background:#fde7bd}.chip.rose{background:#ffd3dd}.chip.purple{background:#e0d8ff}
+.chip.dark{background:#101436;color:#fff}
+.flow{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap}
+.flow .step{flex:1;min-width:0}
+.arr{display:flex;align-items:center;color:var(--ink3);font-size:18px;font-weight:700}
+.num{font-family:var(--dsp);font-weight:800;font-size:clamp(18px,2.4vw,30px);line-height:1}
+ul.clean{margin:0;padding-left:1.1em}ul.clean li{margin:7px 0;font-size:clamp(11px,1.25vw,16px);line-height:1.4;color:var(--ink)}
+.bar{height:14px;border-radius:999px;background:#e3e3f0;overflow:hidden;flex:1}
+.bar>span{display:block;height:100%;border-radius:999px}
+.code{background:#0f1430;border-radius:var(--r);padding:clamp(16px,2vw,26px);font-family:var(--mono);color:#cfe3ff;font-size:clamp(11px,1.35vw,17px);line-height:1.9}
+.code .dol{color:#2FD18A;font-weight:600}.code .cmt{color:#8A8DA8}
+.cover{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;height:100%}
+.cover-mark{font-family:var(--dsp);font-weight:800;font-size:clamp(34px,6vw,80px);line-height:.95;letter-spacing:-.03em;margin:0 0 16px}
+.cover-art{border-radius:var(--r);background:var(--grad-soft);border:1px solid #e6e2f6;height:100%;display:grid;place-items:center;position:relative;overflow:hidden}
+.hud{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:999px;padding:7px 8px;box-shadow:var(--shadow-s);z-index:50;font-size:12px}
+.hud button{border:0;background:#eceafc;color:var(--ink);width:30px;height:30px;border-radius:999px;cursor:pointer;font-size:15px;font-weight:700}
+.hud button:hover{background:#ddd7fb}
+.hud .count{font-family:var(--dsp);font-weight:700;min-width:52px;text-align:center;color:var(--ink2)}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--grad);z-index:60;transition:width .25s ease}
+@media (prefers-reduced-motion:reduce){.deck{scroll-behavior:auto}.progress{transition:none}}
+@media (max-width:640px){.cover{grid-template-columns:1fr;gap:14px}.cover-art{min-height:120px}.g3,.g4,.g5,.g6{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.flow{flex-direction:column}.arr{transform:rotate(90deg);justify-content:center}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="deck" id="deck">
+
+<!-- 1 · COVER -->
+<section class="slide"><div class="frame">
+  <div class="cover">
+    <div>
+      <p class="eyebrow">Technical explainer · how it works</p>
+      <h1 class="cover-mark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span></h1>
+      <p class="sub" style="font-size:clamp(14px,1.7vw,22px);max-width:34ch">An agentic credit system where the models handle language and the code handles money — built as plain Python, on our own hardware, with zero paid APIs.</p>
+      <div class="chips" style="margin-top:20px">
+        <span class="chip blue">Agentic</span><span class="chip mint">RAG</span><span class="chip amber">Boss + Worker</span><span class="chip rose">Verifier gate</span><span class="chip purple">Self-training</span>
+      </div>
+    </div>
+    <div class="cover-art">
+      <svg viewBox="0 0 280 220" width="80%" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3BA7F5"/><stop offset=".5" stop-color="#7C5CFC"/><stop offset="1" stop-color="#FB4C6B"/></linearGradient></defs>
+        <rect x="26" y="30" width="60" height="44" rx="9" fill="#3BA7F5"/><text x="56" y="57" text-anchor="middle" fill="#fff" font-family="Noto Sans" font-size="12" font-weight="600">Perceive</text>
+        <rect x="110" y="30" width="60" height="44" rx="9" fill="#7C5CFC"/><text x="140" y="57" text-anchor="middle" fill="#fff" font-family="Noto Sans" font-size="12" font-weight="600">Plan</text>
+        <rect x="194" y="30" width="60" height="44" rx="9" fill="#2FD18A"/><text x="224" y="57" text-anchor="middle" fill="#063" font-family="Noto Sans" font-size="12" font-weight="600">Act</text>
+        <rect x="68" y="110" width="60" height="44" rx="9" fill="#F7A823"/><text x="98" y="137" text-anchor="middle" fill="#3a2800" font-family="Noto Sans" font-size="12" font-weight="600">Verify</text>
+        <rect x="152" y="110" width="60" height="44" rx="9" fill="#FB4C6B"/><text x="182" y="137" text-anchor="middle" fill="#fff" font-family="Noto Sans" font-size="12" font-weight="600">Remember</text>
+        <path d="M86 52 H110 M170 52 H194 M224 74 Q224 95 212 110 M98 110 Q98 92 110 74 M128 132 H152" stroke="url(#g)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>01</span></div>
+</div></section>
+
+<!-- 2 · CHATBOT TO AGENT -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 1</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Where we are</p>
+    <h2 class="head">From chatbot to agent</h2>
+    <div class="grid g3" style="align-items:end">
+      <div class="card" style="opacity:.75"><span class="chip" style="background:#eceafc">Level 1</span><p class="k" style="margin-top:8px">Chatbot</p><p class="d">Answers from memory. No tools, no checks.</p></div>
+      <div class="card top blue"><span class="chip blue">Level 2</span><p class="k" style="margin-top:8px">Workflow</p><p class="d">Fixed steps, same path every time. Cannot adapt.</p></div>
+      <div class="fill mint" style="padding:clamp(16px,2vw,26px)"><span class="chip dark">Level 3 · us</span><p class="k" style="margin-top:8px">Agentic system</p><p class="d">Understands the goal, picks the tool, acts, checks itself, remembers, and stops to ask the owner.</p></div>
+    </div>
+    <div class="chips" style="margin-top:16px"><span class="chip blue">Uses tools</span><span class="chip purple">Many steps</span><span class="chip amber">Remembers</span><span class="chip mint">Checks itself</span><span class="chip rose">Hands off to a human</span></div>
+    <p class="note" style="font-family:var(--dsp);font-weight:700;color:var(--ink)">Agentic where judgement helps. Plain code where money and rules are involved.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>02</span></div>
+</div></section>
+
+<!-- 3 · PLAIN PYTHON -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 2</span>
+  <div class="body-wrap">
+    <p class="eyebrow">The loop</p>
+    <h2 class="head">Agentic AI, built as plain Python</h2>
+    <div class="flow">
+      <div class="step fill blue"><p class="k">Perceive</p><p class="d">Voice, text, photos, PDFs</p></div><div class="arr">→</div>
+      <div class="step fill purple"><p class="k">Plan</p><p class="d">A rule router picks the agent</p></div><div class="arr">→</div>
+      <div class="step fill mint"><p class="k">Act</p><p class="d">OCR, clause search, web, PDF</p></div><div class="arr">→</div>
+      <div class="step fill amber"><p class="k">Verify</p><p class="d">Gate checks citations & consent</p></div><div class="arr">→</div>
+      <div class="step fill rose"><p class="k">Remember</p><p class="d">Ledger, docs, consent, seals</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card top purple"><p class="k">LangChain / LangGraph: not used</p><p class="d">Agents are plain Python classes; every hop is logged and replayable. Flows are short, so a library adds little.</p></div>
+      <div class="card top rose"><p class="k">Autonomy is bounded</p><p class="d">Agents prepare. The owner reviews and decides. No agent can file a return or submit a loan.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>03</span></div>
+</div></section>
+
+<!-- 4 · SIX HOPS -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 3</span>
+  <div class="body-wrap">
+    <p class="eyebrow">One question</p>
+    <h2 class="head">Six hops: "Am I eligible for PMEGP?"</h2>
+    <div class="grid g6" style="gap:9px">
+      <div class="fill blue"><div class="num">1</div><p class="k" style="font-size:14px">Hear</p><p class="d">Speech → text</p><span class="chip dark" style="margin-top:6px">Bhashini</span></div>
+      <div class="fill purple"><div class="num">2</div><p class="k" style="font-size:14px">Route</p><p class="d">Pick Scheme agent</p><span class="chip dark" style="margin-top:6px">Code</span></div>
+      <div class="fill mint"><div class="num">3</div><p class="k" style="font-size:14px">Retrieve</p><p class="d">Find the clauses</p><span class="chip dark" style="margin-top:6px">Code</span></div>
+      <div class="fill amber"><div class="num">4</div><p class="k" style="font-size:14px">Reason</p><p class="d">Answer from them</p><span class="chip dark" style="margin-top:6px">Boss</span></div>
+      <div class="fill rose"><div class="num">5</div><p class="k" style="font-size:14px">Verify</p><p class="d">Block uncited</p><span class="chip dark" style="margin-top:6px">Code</span></div>
+      <div class="fill blue"><div class="num">6</div><p class="k" style="font-size:14px">Speak</p><p class="d">Spoken, traced</p><span class="chip dark" style="margin-top:6px">Bhashini</span></div>
+    </div>
+    <p class="note" style="font-family:var(--dsp);font-weight:700;color:var(--ink)">Four of six hops are plain code. The model is used only where language is needed.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>04</span></div>
+</div></section>
+
+<!-- 5 · ARCHITECTURE -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 4</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Routing</p>
+    <h2 class="head">Agents, routed by rules</h2>
+    <div class="grid g2" style="align-items:center">
+      <div class="fill purple" style="height:100%"><p class="k" style="color:#fff">Deterministic router</p><p class="d" style="color:#efeaff">Keyword intents in code. No model call, no cost. A 7B model scored 0.90 on tool calls — too risky to route with.</p></div>
+      <div style="display:grid;gap:8px">
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="chip blue">Eligibility</span><span class="d">Scheme agent + verifier</span></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="chip mint">Fit</span><span class="d">Rule engine bound to clauses</span></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="chip amber">Readiness</span><span class="d">Ledger score, consent gate</span></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="chip rose">Bank file</span><span class="d">Dossier + application agents</span></div>
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="chip purple">Anything else</span><span class="d">Documents → web → model</span></div>
+      </div>
+    </div>
+    <p class="note" style="font-family:var(--dsp);font-weight:700;color:var(--ink)">Every route ends at the verifier gate.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>05</span></div>
+</div></section>
+
+<!-- 6 · BOSS & WORKER -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 5</span>
+  <div class="body-wrap">
+    <p class="eyebrow">The models</p>
+    <h2 class="head">A boss on the GPU, a worker on RAM</h2>
+    <div class="grid g2">
+      <div class="card top blue"><span class="chip blue">Boss · GPU · ≤17 GB</span><p class="k" style="margin-top:10px">Qwen2.5-7B</p><p class="d">Reasoning & clause citations. Replies, letters, document Q&amp;A. Served by vLLM, 4-bit.</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="d" style="width:52px">9.4 GB</span><div class="bar"><span style="width:55%;background:var(--blue)"></span></div></div></div>
+      <div class="card top amber"><span class="chip amber">Worker · RAM · 10 GB cap</span><p class="k" style="margin-top:10px">Gemma 3 4B</p><p class="d">Reads bills into fields. Summarises docs, invents scenarios. llama.cpp, no GPU, Q4.</p>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span class="d" style="width:52px">10 GB</span><div class="bar"><span style="width:100%;background:var(--amber)"></span></div></div></div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="fill mint"><p class="k" style="font-size:15px">Memory</p><p class="d">GPU stays inside its 17 GB budget.</p></div>
+      <div class="fill blue"><p class="k" style="font-size:15px">Speed</p><p class="d">Bills are read while the boss answers.</p></div>
+      <div class="fill purple"><p class="k" style="font-size:15px;color:#fff">Cost</p><p class="d" style="color:#efeaff">Small model for narrow jobs. No paid API.</p></div>
+    </div>
+    <p class="note">The worker never cites clauses or makes eligibility claims. + a math model (Gemma 3n) and an embedding model.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>06</span></div>
+</div></section>
+
+<!-- 7 · RAG -->
+<section class="slide"><div class="frame">
+  <span class="pill mint">AI · 7</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Retrieval-augmented</p>
+    <h2 class="head">The model reads before it answers</h2>
+    <div class="flow">
+      <div class="step fill blue"><p class="k">Question</p><p class="d">Owner asks in plain words</p></div><div class="arr">→</div>
+      <div class="step fill mint"><p class="k">Retrieve</p><p class="d">Best clauses from the library</p></div><div class="arr">→</div>
+      <div class="step fill amber"><p class="k">Augment</p><p class="d">Only those clauses in the prompt</p></div><div class="arr">→</div>
+      <div class="step fill purple"><p class="k">Generate</p><p class="d">Answers & cites clause ids</p></div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card top blue"><div class="big" style="font-size:clamp(24px,3vw,40px);color:var(--blue-d)">492</div><p class="statlab">official clauses — 11 schemes, verbatim, each with source URL and fetch date</p></div>
+      <div class="card top mint"><p class="k">Owner's documents</p><p class="d">Bills, GST and Udyam papers, searched per business.</p></div>
+      <div class="card top amber"><p class="k">Live web</p><p class="d">Last resort. Shown as "not official" with the link.</p></div>
+    </div>
+    <p class="note" style="font-family:var(--dsp);font-weight:700;color:var(--ink)">Facts live in the library, not the weights. A rule changes → re-fetch a page, no retraining.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>07</span></div>
+</div></section>
+
+<!-- 8 · GROUNDED -->
+<section class="slide"><div class="frame">
+  <span class="pill mint">AI · 8</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Grounded answers</p>
+    <h2 class="head">A clause the model invents cannot become a citation</h2>
+    <div class="grid g5" style="gap:10px">
+      <div class="fill blue"><div class="num">1</div><p class="k" style="font-size:14px">Retrieve</p><p class="d">Search 492 clauses</p></div>
+      <div class="fill mint"><div class="num">2</div><p class="k" style="font-size:14px">Constrain</p><p class="d">Only numbered clauses shown</p></div>
+      <div class="fill amber"><div class="num">3</div><p class="k" style="font-size:14px">Cite</p><p class="d">Returns the ids it used</p></div>
+      <div class="fill rose"><div class="num">4</div><p class="k" style="font-size:14px">Filter</p><p class="d">Drop any id never shown</p></div>
+      <div class="fill purple"><div class="num">5</div><p class="k" style="font-size:14px">Verify</p><p class="d">Gate: exists & current</p></div>
+    </div>
+    <div class="code" style="margin-top:16px">
+      <span class="cmt"># Q — Am I eligible for PMEGP?</span><br>
+      Clauses shown: <span style="color:#F7A823">1255 · 1256 · 1260</span><br>
+      <span class="cmt">(Sources: faq.eligibility_conditions_of_beneficiar.2)</span>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>08</span></div>
+</div></section>
+
+<!-- 9 · LANGUAGE FOR MODELS, NUMBERS FOR CODE -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 10</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Division of labour</p>
+    <h2 class="head">Language for models, numbers for code</h2>
+    <div class="grid g2">
+      <div class="fill purple"><span class="chip dark">The model</span><ul class="clean" style="margin-top:10px"><li style="color:#fff">Reads a bill into fields</li><li style="color:#fff">Phrases the answer</li><li style="color:#fff">Translates and summarises</li><li style="color:#fff">Drafts the letter wording</li></ul></div>
+      <div class="fill mint"><span class="chip dark">The code</span><ul class="clean" style="margin-top:10px"><li>GST split, in whole paise</li><li>Affordable instalment</li><li>Readiness points and reasons</li><li>Eligibility rules and seals</li></ul></div>
+    </div>
+    <div class="card top amber" style="margin-top:14px"><p class="k">A bill of ₹5,600 at 12% GST, computed in code</p>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><div class="bar" style="flex:5"><span style="width:100%;background:var(--blue)"></span></div><div class="bar" style="flex:1"><span style="width:100%;background:var(--amber)"></span></div></div>
+      <p class="d" style="margin-top:8px"><b style="color:var(--blue-d)">₹5,000 taxable value</b> &nbsp;·&nbsp; <b style="color:var(--amber-d)">₹600 GST</b></p></div>
+    <p class="note">Why: the model scored 0.60 on maths in our own tests — so it never touches a sum.</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>09</span></div>
+</div></section>
+
+<!-- 10 · VOICE -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 11</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Voice pipeline</p>
+    <h2 class="head">Voice in, voice out — English in the middle</h2>
+    <div class="flow">
+      <div class="step fill blue"><p class="k" style="font-size:14px">Speak</p></div><div class="arr">→</div>
+      <div class="step fill mint"><p class="k" style="font-size:14px">Speech → text</p></div><div class="arr">→</div>
+      <div class="step fill amber"><p class="k" style="font-size:14px">To English</p></div><div class="arr">→</div>
+      <div class="step fill purple"><p class="k" style="font-size:14px">Reason & cite</p></div><div class="arr">→</div>
+      <div class="step fill rose"><p class="k" style="font-size:14px">Back to you</p></div><div class="arr">→</div>
+      <div class="step fill blue"><p class="k" style="font-size:14px">Spoken reply</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card top mint"><p class="k">Exact citations</p><p class="d">The sources line is never translated or spoken — ids stay verbatim.</p></div>
+      <div class="card top amber"><p class="k">Barge-in &amp; early playback</p><p class="d">Speak over the reply to interrupt; clips start playing before the whole answer is written.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>10</span></div>
+</div></section>
+
+<!-- 11 · TRUST ENFORCED -->
+<section class="slide"><div class="frame">
+  <span class="pill rose">AI · 12</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Safety by construction</p>
+    <h2 class="head">Trust is enforced, not promised</h2>
+    <div class="grid g4">
+      <div class="fill blue"><p class="k">Cite</p><p class="d">A scheme claim needs a real clause.</p></div>
+      <div class="fill mint"><p class="k">Stay current</p><p class="d">Superseded rules are refused.</p></div>
+      <div class="fill amber"><p class="k">Consent</p><p class="d">Financial data needs a live, purpose-bound yes.</p></div>
+      <div class="fill rose"><p class="k">Prepare only</p><p class="d">Filing / submitting claims are blocked.</p></div>
+    </div>
+    <div class="chips" style="margin-top:16px"><span class="chip purple">Web text fenced as untrusted data</span><span class="chip purple">Citations only from official domains</span><span class="chip purple">Aadhaar &amp; PAN masked</span><span class="chip purple">Every simulation disclosed</span></div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>11</span></div>
+</div></section>
+
+<!-- 12 · SELF-TRAINING -->
+<section class="slide"><div class="frame">
+  <span class="pill mint">AI · 15 · HIGHLIGHT</span>
+  <div class="body-wrap">
+    <p class="eyebrow">The self-training loop</p>
+    <h2 class="head">One model trains another</h2>
+    <div class="grid g3">
+      <div class="fill amber"><span class="chip dark">Gemma · worker</span><p class="k" style="margin-top:8px">Invents the situations</p><p class="d">Names, items, cities, bill layouts — never a single number.</p></div>
+      <div class="fill blue"><span class="chip dark">Python · answer key</span><p class="k" style="margin-top:8px">Grades them exactly</p><p class="d">Code picks every amount & GST. Exact by construction.</p></div>
+      <div class="fill mint"><span class="chip dark">Qwen · boss</span><p class="k" style="margin-top:8px">Learns from the pairs</p><p class="d">QLoRA fine-tune. Promoted only if strictly better.</p></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card top rose"><p class="k">Why not copy Gemma's answers?</p><p class="d">Gemma is smaller and can be wrong. It supplies variety; code supplies the truth.</p></div>
+      <div class="card top purple"><p class="k">Teaching by examples</p><p class="d">The models don't share a tokenizer — Qwen learns from examples, not Gemma's weights.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>12</span></div>
+</div></section>
+
+<!-- 13 · EXPERIMENT RESULT -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">AI · 17</span>
+  <div class="body-wrap">
+    <p class="eyebrow">What the experiment showed</p>
+    <h2 class="head">Only a strictly better score is promoted</h2>
+    <div class="grid g2" style="align-items:center">
+      <div class="card" style="padding:clamp(18px,2.4vw,30px)">
+        <div style="display:flex;align-items:flex-end;gap:18px;height:180px">
+          <div style="flex:1;text-align:center"><div class="num" style="color:var(--mint-d)">0.976</div><div style="height:140px;background:var(--mint);border-radius:10px 10px 0 0;margin-top:8px"></div><p class="d" style="margin-top:6px">Base model</p></div>
+          <div style="flex:1;text-align:center"><div class="num" style="color:var(--amber-d)">0.943</div><div style="height:126px;background:var(--amber);border-radius:10px 10px 0 0;margin-top:8px"></div><p class="d" style="margin-top:6px">Candidate A</p></div>
+          <div style="flex:1;text-align:center"><div class="num" style="color:var(--rose-d)">0.679</div><div style="height:72px;background:var(--rose);border-radius:10px 10px 0 0;margin-top:8px"></div><p class="d" style="margin-top:6px">Candidate B</p></div>
+        </div>
+        <p class="note" style="margin-top:4px">Bill-field extraction, held-out cases. Target 0.97.</p>
+      </div>
+      <div style="display:grid;gap:10px">
+        <div class="card top rose"><p class="k">Both candidates rejected</p><p class="d">Neither beat the base, so neither was served.</p></div>
+        <div class="card top amber"><p class="k">The base was already strong</p><p class="d">Training could not beat 0.976.</p></div>
+        <div class="card top purple"><p class="k">Training paused</p><p class="d">No gain, so no more GPU heat. Next: a harder benchmark and scheme-question training.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>13</span></div>
+</div></section>
+
+<!-- 14 · PARAM SHAVAK -->
+<section class="slide"><div class="frame">
+  <span class="pill blue">TECH · THE BOX</span>
+  <div class="body-wrap">
+    <p class="eyebrow">The training box</p>
+    <h2 class="head">Our supercomputer: Param Shavak</h2>
+    <div class="grid g4">
+      <div class="card top blue"><p class="d">GPU</p><div class="big" style="font-size:clamp(22px,3vw,38px);color:var(--blue-d)">32 GB</div><p class="d">RTX 5000 Ada + a 4 GB card</p></div>
+      <div class="card top mint"><p class="d">CPU</p><div class="big" style="font-size:clamp(22px,3vw,38px);color:var(--mint-d)">48</div><p class="d">threads · 2× Xeon Gold 6240R</p></div>
+      <div class="card top amber"><p class="d">RAM</p><div class="big" style="font-size:clamp(22px,3vw,38px);color:var(--amber-d)">187 GB</div><p class="d">shared · we budget 30 GB</p></div>
+      <div class="card top purple"><p class="d">Disk</p><div class="big" style="font-size:clamp(22px,3vw,38px);color:var(--purple-d)">12 TB</div><p class="d">free for models & data</p></div>
+    </div>
+    <div class="chips" style="margin-top:16px"><span class="chip blue">Reached over Tailscale SSH</span><span class="chip amber">Shared with other labs: no root</span><span class="chip rose">Training paused at 81 °C</span><span class="chip mint">Checks the 17 GB GPU budget before every job</span></div>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>14</span></div>
+</div></section>
+
+<!-- 15 · REPRODUCE -->
+<section class="slide"><div class="frame">
+  <span class="pill mint">REPRODUCE</span>
+  <div class="body-wrap">
+    <p class="eyebrow">Reproduce it yourself</p>
+    <h2 class="head">Five commands to a running app</h2>
+    <div class="code">
+      <span class="cmt">1</span>&nbsp; <span class="dol">$</span> git clone https://github.com/sai20065/MunimAI<br>
+      <span class="cmt">2</span>&nbsp; <span class="dol">$</span> cd MunimAI &amp;&amp; pip install -r requirements.txt<br>
+      <span class="cmt">3</span>&nbsp; <span class="dol">$</span> cp .env.example .env<br>
+      <span class="cmt">4</span>&nbsp; <span class="dol">$</span> cd munimai &amp;&amp; uvicorn backend.gateway:app --port 8088<br>
+      <span class="cmt">5</span>&nbsp; <span class="dol">$</span> python -m pytest eval
+    </div>
+    <p class="note">Needs PostgreSQL, a Qwen endpoint and Bhashini keys in .env. &nbsp;·&nbsp; github.com/sai20065/MunimAI</p>
+  </div>
+  <div class="foot"><span class="wordmark"><span class="wm-a">Saralcredit</span><span class="wm-b">AI</span> · Tech4Bharat 2026</span><span>15</span></div>
+</div></section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" aria-label="Previous slide">‹</button>
+  <span class="count" id="count">1 / 15</span>
+  <button id="next" aria-label="Next slide">›</button>
+</div>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const count=document.getElementById('count');
+  const prog=document.getElementById('prog');
+  let i=0;
+  function go(n){ i=Math.max(0,Math.min(slides.length-1,n)); slides[i].scrollIntoView(); update(); }
+  function update(){ count.textContent=(i+1)+' / '+slides.length; prog.style.width=((i+1)/slides.length*100)+'%'; }
+  document.getElementById('next').onclick=()=>go(i+1);
+  document.getElementById('prev').onclick=()=>go(i-1);
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){i=slides.indexOf(e.target);update();}})},{threshold:.55});
+  slides.forEach(s=>io.observe(s));
+  window.addEventListener('keydown',(e)=>{
+    if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();go(i+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(i-1);}
+    else if(e.key==='Home'){e.preventDefault();go(0);}
+    else if(e.key==='End'){e.preventDefault();go(slides.length-1);}
+  });
+  update();
+})();
+</script>
+</body>
+</html>

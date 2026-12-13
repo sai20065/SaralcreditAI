@@ -1,0 +1,13 @@
+loan_id,trade,sanctioned_inr,status,disbursed_month
+LN-05-200,any trade with 12m AA history,900000,npa,2026-01
+LN-05-201,any trade with 12m AA history,425000,current,2026-07
+LN-05-202,any trade with 12m AA history,475000,current,2026-02
+LN-05-203,any trade with 12m AA history,1375000,current,2026-05
+LN-05-204,any trade with 12m AA history,675000,current,2026-12
+LN-05-205,any trade with 12m AA history,600000,npa,2026-12
+LN-05-206,any trade with 12m AA history,950000,npa,2026-01
+LN-05-207,any trade with 12m AA history,800000,npa,2026-10
+LN-05-208,any trade with 12m AA history,750000,current,2026-11
+LN-05-209,any trade with 12m AA history,850000,npa,2026-06
+LN-05-210,any trade with 12m AA history,1025000,current,2026-01
+LN-05-211,any trade with 12m AA history,850000,current,2026-12

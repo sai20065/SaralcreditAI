@@ -37,12 +37,16 @@ def h():
     return {"X-Munim-Id": "pytest-" + uuid.uuid4().hex[:10]}
 
 
-def test_split_front_end_is_served():
+def test_role_gate_is_the_front_door():
+    # "/" is now the owner-or-bank role gate, linking to the owner app (/ui2/)
+    # and the bank marketplace (/market/).
     html = requests.get(BASE + "/").text
-    assert '/ui/app.js' in html and '/ui/app.css' in html and '/ui/i18n.js' in html
-    for f in ("app.js", "app.css", "i18n.js"):
-        r = requests.get(f"{BASE}/ui/{f}")
-        assert r.ok and len(r.text) > 1000
+    assert '/ui2/' in html and '/market/' in html
+    assert requests.get(f"{BASE}/ui2/index.html").ok
+    assert requests.get(f"{BASE}/market/index.html").ok
+    for f in ("app.js", "app.css", "data.js"):
+        r = requests.get(f"{BASE}/market/{f}")
+        assert r.ok and len(r.text) > 500
 
 
 def test_all_three_languages_have_the_same_keys():

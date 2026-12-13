@@ -1,0 +1,11 @@
+{
+ "required": [],
+ "optional": [
+  "state",
+  "activity"
+ ],
+ "questions": {},
+ "options": {},
+ "defaults": {},
+ "context_keys": {}
+}

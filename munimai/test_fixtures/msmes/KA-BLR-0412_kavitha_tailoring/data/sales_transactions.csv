@@ -1,0 +1,37 @@
+date,txn_id,item,qty,amount_inr,mode
+2026-01-08,TXN000,School uniform,3,2254,upi
+2026-01-17,TXN001,Saree fall & pico,4,667,upi
+2026-01-26,TXN002,School uniform,5,2615,upi
+2026-02-08,TXN010,Saree fall & pico,3,2004,card
+2026-02-17,TXN011,School uniform,1,1115,upi
+2026-02-26,TXN012,School uniform,5,792,upi
+2026-03-08,TXN020,Blouse set,1,1821,card
+2026-03-17,TXN021,Blouse set,6,3025,upi
+2026-03-26,TXN022,Saree fall & pico,4,2136,upi
+2026-04-08,TXN030,School uniform,2,2929,cash
+2026-04-17,TXN031,Blouse set,4,859,card
+2026-04-26,TXN032,School uniform,3,780,cash
+2026-05-08,TXN040,School uniform,6,1559,upi
+2026-05-17,TXN041,Saree fall & pico,6,643,cash
+2026-05-26,TXN042,School uniform,1,2355,cash
+2026-06-08,TXN050,School uniform,3,2475,cash
+2026-06-17,TXN051,Blouse set,2,3022,card
+2026-06-26,TXN052,Saree fall & pico,3,1876,cash
+2026-07-08,TXN060,Saree fall & pico,5,2777,upi
+2026-07-17,TXN061,Blouse set,5,2115,card
+2026-07-26,TXN062,School uniform,5,2407,card
+2026-08-08,TXN070,Blouse set,6,1100,cash
+2026-08-17,TXN071,Saree fall & pico,5,2444,cash
+2026-08-26,TXN072,School uniform,3,2981,cash
+2026-09-08,TXN080,Saree fall & pico,4,819,cash
+2026-09-17,TXN081,Saree fall & pico,5,873,card
+2026-09-26,TXN082,School uniform,5,2256,card
+2026-10-08,TXN090,Blouse set,4,3183,upi
+2026-10-17,TXN091,School uniform,1,3116,cash
+2026-10-26,TXN092,Blouse set,2,473,upi
+2026-11-08,TXN100,School uniform,6,2711,cash
+2026-11-17,TXN101,School uniform,6,2023,cash
+2026-11-26,TXN102,School uniform,1,1641,upi
+2026-12-08,TXN110,Saree fall & pico,5,2539,upi
+2026-12-17,TXN111,Saree fall & pico,3,3194,cash
+2026-12-26,TXN112,School uniform,3,3115,card

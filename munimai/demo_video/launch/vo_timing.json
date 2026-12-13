@@ -1,0 +1,146 @@
+[
+ {
+  "id": "01",
+  "act": "open",
+  "lang": "en",
+  "dur": 10.06
+ },
+ {
+  "id": "02",
+  "act": "open",
+  "lang": "en",
+  "dur": 12.38
+ },
+ {
+  "id": "03",
+  "act": "bridge",
+  "lang": "en",
+  "dur": 13.1
+ },
+ {
+  "id": "04",
+  "act": "bridge",
+  "lang": "en",
+  "dur": 6.07
+ },
+ {
+  "id": "05",
+  "act": "owner",
+  "lang": "en",
+  "dur": 11.11
+ },
+ {
+  "id": "06",
+  "act": "owner",
+  "lang": "kn",
+  "dur": 3.1
+ },
+ {
+  "id": "07",
+  "act": "owner",
+  "lang": "en",
+  "dur": 10.49
+ },
+ {
+  "id": "08",
+  "act": "owner",
+  "lang": "en",
+  "dur": 11.06
+ },
+ {
+  "id": "09",
+  "act": "owner",
+  "lang": "en",
+  "dur": 10.08
+ },
+ {
+  "id": "10",
+  "act": "seal",
+  "lang": "en",
+  "dur": 7.75
+ },
+ {
+  "id": "11",
+  "act": "seal",
+  "lang": "en",
+  "dur": 12.34
+ },
+ {
+  "id": "12",
+  "act": "bank",
+  "lang": "en",
+  "dur": 3.91
+ },
+ {
+  "id": "13",
+  "act": "bank",
+  "lang": "en",
+  "dur": 14.57
+ },
+ {
+  "id": "14",
+  "act": "bank",
+  "lang": "en",
+  "dur": 8.59
+ },
+ {
+  "id": "15",
+  "act": "portfolio",
+  "lang": "en",
+  "dur": 7.82
+ },
+ {
+  "id": "16",
+  "act": "portfolio",
+  "lang": "en",
+  "dur": 12.24
+ },
+ {
+  "id": "17",
+  "act": "portfolio",
+  "lang": "en",
+  "dur": 11.23
+ },
+ {
+  "id": "18",
+  "act": "portfolio",
+  "lang": "en",
+  "dur": 11.28
+ },
+ {
+  "id": "19",
+  "act": "chat",
+  "lang": "en",
+  "dur": 5.3
+ },
+ {
+  "id": "20",
+  "act": "chat",
+  "lang": "en",
+  "dur": 9.0
+ },
+ {
+  "id": "21",
+  "act": "chat",
+  "lang": "en",
+  "dur": 16.18
+ },
+ {
+  "id": "22",
+  "act": "close",
+  "lang": "en",
+  "dur": 12.0
+ },
+ {
+  "id": "23",
+  "act": "close",
+  "lang": "en",
+  "dur": 8.18
+ },
+ {
+  "id": "24",
+  "act": "close",
+  "lang": "en",
+  "dur": 8.04
+ }
+]

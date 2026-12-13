@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-skin="bank">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A5F5B">
+<meta name="description" content="SaralcreditAI for banks — browse consented, verified MSME loan files, unlock a sealed file, and lend directly.">
+<title>SaralcreditAI for Banks</title>
+<link rel="icon" type="image/svg+xml" href="/ui2/brand/logo-mark.svg">
+<link rel="stylesheet" href="/ui2/vendor/fonts.css">
+<link rel="stylesheet" href="/ui2/vendor/scai-core.css">
+<script src="/ui2/vendor/lucide.min.js"></script>
+<link rel="stylesheet" href="/market/app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/start/" title="Switch role"><span class="mark"><img src="/ui2/brand/logo-mark.svg" alt="" width="30" height="30"></span><span class="t">SaralcreditAI <em>for Banks</em><small class="tagline">A UPI for lending</small></span></a>
+    <div class="dsel">
+      <i data-lucide="map-pin"></i>
+      <select id="district" aria-label="District">
+        <option value="all">All districts</option>
+        <option value="Bengaluru" selected>Bengaluru Urban</option>
+        <option value="Mysuru">Mysuru</option>
+        <option value="Hubli">Hubli-Dharwad</option>
+      </select>
+    </div>
+    <div class="right">
+      <div class="meter" id="meter" title="Files you have unlocked this session">
+        <i data-lucide="unlock"></i><span id="unlockCount">0</span> unlocked &middot; <span id="spend">&#8377;0</span>
+      </div>
+      <button class="iconbtn" id="themeBtn" aria-label="Switch theme"><i data-lucide="moon"></i></button>
+      <a class="switch" href="/start/"><i data-lucide="repeat"></i><span>Switch role</span></a>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search trade, GSTIN, scheme&hellip;" aria-label="Search"></div>
+    <div class="chips" id="tradeChips" role="group" aria-label="Trade"></div>
+    <div class="chips" id="ticketChips" role="group" aria-label="Ticket size"></div>
+    <div class="chips" role="group" aria-label="Sort"><button class="chip sortchip" id="sortMatch" aria-pressed="false"><i data-lucide="sparkles"></i>Best match</button></div>
+    <div class="spacer"></div>
+    <div class="count" id="count"></div>
+  </div>
+
+  <main class="grid" id="grid" aria-live="polite"></main>
+
+  <!-- full-window MSME portfolio (replaces the old side drawer) -->
+  <section class="pf" id="portfolio" hidden aria-label="MSME portfolio"></section>
+
+  <!-- Lending-analyst chat (deterministic; answers from sealed figures) -->
+  <button class="chatfab" id="chatFab" aria-label="Ask the lending analyst"><i data-lucide="message-circle"></i><span>Ask the analyst</span></button>
+  <section class="chatpanel" id="chatPanel" hidden aria-label="Lending analyst">
+    <header class="cp-top">
+      <div class="cp-id"><span class="cp-av"><i data-lucide="bot"></i></span><div><div class="cp-t">Lending analyst</div><div class="cp-s">Answers from sealed figures — you decide</div></div></div>
+      <button class="iconbtn" id="cpClose" aria-label="Close chat"><i data-lucide="x"></i></button>
+    </header>
+    <div class="cp-body" id="cpBody" aria-live="polite"></div>
+    <div class="cp-chips" id="cpChips" role="group" aria-label="Suggested questions"></div>
+    <form class="cp-input" id="cpForm" autocomplete="off">
+      <input id="cpText" type="text" placeholder="Ask about a file, risk, DSCR, documents&hellip;" aria-label="Ask the analyst">
+      <button class="cp-send" type="submit" aria-label="Send"><i data-lucide="send"></i></button>
+    </form>
+  </section>
+
+  <script src="/market/data.js"></script>
+  <script src="/market/app.js"></script>
+</body>
+</html>

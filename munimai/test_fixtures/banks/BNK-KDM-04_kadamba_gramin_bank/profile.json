@@ -1,0 +1,21 @@
+{
+  "bank_id": "BNK-KDM-04",
+  "name": "Kadamba Gramin Bank",
+  "kind": "Regional rural bank (fictional)",
+  "synthetic": true,
+  "fictional_institution": true,
+  "appetite": {
+    "band": "<1L",
+    "ticket_min_inr": 20000,
+    "ticket_max_inr": 500000,
+    "trades": [
+      "handloom",
+      "agri-allied",
+      "rural retail"
+    ],
+    "rate_band": "10.5-13.5%",
+    "turnaround": "12 working days",
+    "min_bureau_score": 650
+  },
+  "notice": "SYNTHETIC DEMO DATA - NOT A REAL BUSINESS OR INSTITUTION"
+}

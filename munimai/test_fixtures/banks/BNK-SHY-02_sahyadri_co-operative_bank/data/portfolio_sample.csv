@@ -1,0 +1,13 @@
+loan_id,trade,sanctioned_inr,status,disbursed_month
+LN-02-200,micro-retail,150000,current,2026-08
+LN-02-201,micro-retail,150000,npa,2026-09
+LN-02-202,micro-retail,125000,current,2026-06
+LN-02-203,street vending,175000,npa,2026-11
+LN-02-204,street vending,125000,current,2026-09
+LN-02-205,food,125000,current,2026-02
+LN-02-206,food,150000,current,2026-10
+LN-02-207,street vending,50000,watch,2026-06
+LN-02-208,food,150000,watch,2026-06
+LN-02-209,micro-retail,50000,current,2026-04
+LN-02-210,street vending,100000,current,2026-10
+LN-02-211,micro-retail,100000,watch,2026-02

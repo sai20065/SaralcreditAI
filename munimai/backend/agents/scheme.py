@@ -111,6 +111,22 @@ DENSE_MIN = 0.50      # cosine floor for a dense hit to count at all
 DENSE_TOP = 24
 BM25_W, DENSE_W = 1.0, 2.0      # fusion weights, picked from an 18-setting grid on eval/benchmark/retrieval_bench.py
 
+# Dual-retriever agreement. BM25 and dense are two independent "paths" to the same fact (the paper's
+# redundancy idea at the system level). When they converge on the same clauses, confidence is high and
+# we trust the retrieval rung; when they diverge, we flag it so the ladder can seek a second opinion.
+CONSENSUS_TOPK = 8
+CONSENSUS_HIGH = 0.4             # Jaccard over top-K; >= 0.4 means ~3/8 agree, a strong signal with K=8
+
+
+def _consensus(bm_ids: list[int], dense_ids: list[int]) -> tuple[str, int]:
+    """("high"|"low"|"single", intersection_size). "single" when either retriever is absent."""
+    if not bm_ids or not dense_ids:
+        return "single", 0
+    a, b = set(bm_ids), set(dense_ids)
+    inter = len(a & b)
+    union = len(a | b) or 1
+    return ("high" if inter / union >= CONSENSUS_HIGH else "low", inter)
+
 
 def rank_clauses(rows: list[tuple[int, str, str, str]], question: str,
                  limit: int = 12, max_schemes: int = 3,
@@ -140,10 +156,12 @@ def rank_clauses(rows: list[tuple[int, str, str, str]], question: str,
         scores.append(sc)
 
     if dense_ranks:
+        from . import council as _council       # one shared, tested RRF implementation
         order = sorted(range(n), key=lambda i: -scores[i])
-        bm_rank = {rows[i][0]: pos for pos, i in enumerate(order) if scores[i] > 0}
-        scores = [(BM25_W / (RRF_K + bm_rank[r[0]] + 1) if r[0] in bm_rank else 0.0)
-                  + (DENSE_W / (RRF_K + dense_ranks[r[0]] + 1) if r[0] in dense_ranks else 0.0) for r in rows]
+        bm_list = [rows[i][0] for i in order if scores[i] > 0]
+        dense_list = [cid for cid, _ in sorted(dense_ranks.items(), key=lambda kv: kv[1])]
+        fused = _council.rrf_scores([bm_list, dense_list], k=RRF_K, weights=[BM25_W, DENSE_W])
+        scores = [fused.get(r[0], 0.0) for r in rows]
 
     ql = question.lower()
     named = {fam for alias, fam in _ALIASES.items() if alias in ql}
@@ -172,6 +190,16 @@ class SchemeAgent:
         self.llm = llm
         self.bus = bus
         self.last_method = "bm25"
+        self.last_consensus = "single"              # dual-retriever agreement: "high" | "low" | "single"
+        self.last_consensus_overlap = 0             # number of clause ids shared between BM25 and dense top-K
+
+    def ladder(self, business_id: int, question: str, intent: str, slots: Optional[dict] = None, **kw) -> "LadderResult":
+        """Answer through the knowledge ladder (kb, cache, retrieval, web). See the end of this file."""
+        return _scheme_ladder(self, business_id, question, intent, slots, **kw)
+
+    def cache_put(self, business_id: int, intent: str, slots: Optional[dict], question: str, answer: SchemeAnswer, **kw) -> None:
+        """Keep an answer that has passed the Verifier so the same owner asking the same question does not call the model again."""
+        _scheme_cache_put(self, business_id, intent, slots, question, answer, **kw)
 
     def retrieve(self, scheme_code: Optional[str] = None, limit: int = 12,
                  question: str = "") -> list[tuple[int, str, str, str]]:
@@ -189,9 +217,20 @@ class SchemeAgent:
         rows = self.conn.execute(
             """SELECT id, scheme_code, clause_ref, clause_text FROM scheme_clauses
                WHERE superseded_at IS NULL""").fetchall()
+        tuples = [(r[0], r[1], r[2], r[3]) for r in rows]
         dense = self._dense_ranks(question)
         self.last_method = "hybrid" if dense else "bm25"
-        return rank_clauses([(r[0], r[1], r[2], r[3]) for r in rows], question, limit, dense_ranks=dense)
+
+        # Dual-retriever consensus: compare BM25-only top-K against dense-only top-K before fusion.
+        if dense and question.strip():
+            bm_only = rank_clauses(tuples, question, limit=CONSENSUS_TOPK, max_schemes=99)
+            bm_ids = [r[0] for r in bm_only]
+            dense_ids = [cid for cid, rk in sorted(dense.items(), key=lambda kv: kv[1])[:CONSENSUS_TOPK]]
+            self.last_consensus, self.last_consensus_overlap = _consensus(bm_ids, dense_ids)
+        else:
+            self.last_consensus, self.last_consensus_overlap = "single", 0
+
+        return rank_clauses(tuples, question, limit, dense_ranks=dense)
 
     def _dense_ranks(self, question: str) -> dict[int, int]:
         """{clause id: rank} from the embedding search, or {} when the service or the vectors are missing."""
@@ -229,6 +268,7 @@ class SchemeAgent:
         if trace:
             trace.emit("scheme", "tool_call",
                        {"retrieved": len(clauses), "clause_ids": retrieved_ids, "method": self.last_method,
+                        "consensus": self.last_consensus, "consensus_overlap": self.last_consensus_overlap,
                         "schemes": sorted({_family(c[1]) for c in clauses})},
                        tool_name="kb.retrieve")
 
@@ -282,3 +322,249 @@ class SchemeAgent:
             SchemeAnswer(answer_text, resolved, cited, retrieved_ids),
             claim,
         )
+
+
+# =====================================================================================================
+# The knowledge ladder
+#
+# Four rungs, cheapest and most certain first. A question stops at the first rung that answers it.
+#   1. kb         a clause in backend/kb/*.json that the question names and matches word for word: shown verbatim,
+#                 no model. Only when the owner named the scheme, so a loose match never passes for an answer.
+#   2. cache      an answer this exact question (same intent, same slots, same words) already got and that passed the
+#                 Verifier. No model call. The Verifier still re-checks the cited clauses are current.
+#   3. retrieval  BM25 + BGE-M3 over the clause chunks, then the model words the answer from them (the code above).
+#   4. web        last resort. An official page is searched, the passage that matches is passed through the Reframer,
+#                 and the result is shown only if every number survived. If it did not, nothing from the web is shown:
+#                 UNVERIFIED_WEB is. With the Reframer off or absent this rung is skipped and the old behaviour stands.
+# =====================================================================================================
+import hashlib
+import json
+import os
+import time
+from dataclasses import field
+from pathlib import Path
+from typing import Callable
+
+_BACKEND = Path(__file__).resolve().parents[1]
+KB_DIR = _BACKEND / "kb"
+CACHE_DIR = _BACKEND / "cache" / "answers"
+CACHE_TTL_S = float(os.environ.get("ANSWER_CACHE_TTL_DAYS", "7")) * 86400
+KB_MIN_OVERLAP = 2
+KB_MIN_RATIO = 0.5
+UNVERIFIED_WEB = ("I couldn't verify this from an official page — try asking me about MUDRA, PMEGP, CGTMSE, "
+                  "SVANidhi, Stand-Up India or Startup India directly.")
+_SCHEME_NAME_TOKENS = frozenset("mudra pmegp cgtmse svanidhi standup startup sidbi nsic udyam nidhi prayas sisfs "
+                                "vishwakarma clcss sclcss dpiit".split())
+
+
+@dataclass
+class LadderResult:
+    tier: str                                   # kb | cache | retrieval | web | suppressed | miss
+    text: str = ""
+    answer: Optional[SchemeAnswer] = None       # kb / cache / retrieval: the claim goes through the Verifier
+    claim: Optional[Claim] = None
+    source: str = ""
+    tried: list[str] = field(default_factory=list)
+    held: bool = False                          # retrieval wants a second opinion (low dual-retriever consensus)
+
+
+def answer_key(intent: str, slots: Optional[dict], question: str = "") -> str:
+    """sha1 of the intent, the sorted slots and the question's content words. The words are in the key because two
+    different questions can share an intent and have no slots at all; keyed on intent and slots alone they would collide."""
+    parts = [intent or "", json.dumps(sorted((str(k), str(v)) for k, v in (slots or {}).items())),
+             " ".join(sorted(set(_tokens(question))))]
+    return hashlib.sha1("\x1f".join(parts).encode("utf-8")).hexdigest()
+
+
+class AnswerCache:
+    """One small JSON file per answer under backend/cache/answers/."""
+
+    def __init__(self, directory: Optional[Path] = None, ttl_s: Optional[float] = None) -> None:
+        self.dir = Path(directory) if directory is not None else CACHE_DIR
+        self.ttl = CACHE_TTL_S if ttl_s is None else ttl_s
+
+    def get(self, key: str) -> Optional[dict]:
+        p = self.dir / f"{key}.json"
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if time.time() - float(data.get("stored_at", 0)) > self.ttl or not data.get("text"):
+            return None
+        return data
+
+    def put(self, key: str, data: dict) -> None:
+        try:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.dir / f"{key}.tmp"
+            tmp.write_text(json.dumps({**data, "stored_at": time.time()}, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.dir / f"{key}.json")
+        except OSError:
+            pass                                # a cache that cannot be written is just a cache that misses
+
+
+_KB_CACHE: Optional[list[dict]] = None
+
+
+def _kb_clauses(kb_dir: Optional[Path] = None) -> list[dict]:
+    global _KB_CACHE
+    if kb_dir is None and _KB_CACHE is not None:
+        return _KB_CACHE
+    rows: list[dict] = []
+    for p in sorted(Path(kb_dir or KB_DIR).glob("*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        rows += [c for c in data if isinstance(c, dict) and c.get("clause_text") and c.get("scheme_code")]
+    if kb_dir is None:
+        _KB_CACHE = rows
+    return rows
+
+
+def kb_lookup(question: str, slots: Optional[dict] = None, kb_dir: Optional[Path] = None) -> Optional[dict]:
+    """The one clause from kb/*.json that the question names and matches, or None. Needs a named scheme (in the words or in
+    slots['scheme']), at least KB_MIN_OVERLAP shared content words and KB_MIN_RATIO of the question's words, and a clear
+    winner: a tie between clauses is not a match."""
+    ql = (question or "").lower() + " " + str((slots or {}).get("scheme") or "").lower()
+    named = {fam for alias, fam in _ALIASES.items() if alias in ql}
+    if not named:
+        return None
+    q = {w for w in _tokens(question) if w not in _SCHEME_NAME_TOKENS}
+    if not q:
+        return None
+    scored = []
+    for c in _kb_clauses(kb_dir):
+        if _family(c["scheme_code"]) not in named:
+            continue
+        words = set(_tokens(f"{c['clause_ref'].replace('.', ' ').replace('_', ' ')} {c['clause_text']}"))
+        hit = len(q & words)
+        scored.append((hit, hit / len(q), c))
+    scored.sort(key=lambda x: (-x[0], -x[1]))
+    if not scored or scored[0][0] < KB_MIN_OVERLAP or scored[0][1] < KB_MIN_RATIO:
+        return None
+    if len(scored) > 1 and scored[1][0] == scored[0][0]:
+        return None
+    return scored[0][2]
+
+
+def relevant_passage(text: str, question: str, max_chars: int = 700, max_sentences: int = 3) -> str:
+    """The sentences of a page that share the most words with the question, in page order. Keeps what is sent for
+    reframing short enough that every number in it can be checked."""
+    q = set(_tokens(question))
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text or "") if len(s.strip()) > 25]
+    scored = sorted(((len(q & set(_tokens(s))), i) for i, s in enumerate(sents)), reverse=True)
+    keep = sorted(i for sc, i in scored[:max_sentences] if sc > 0)
+    return " ".join(sents[i] for i in keep)[:max_chars]
+
+
+class KnowledgeLadder:
+    """The four rungs as injected callables, so each can be tested without a database, a model or the network.
+    Each rung returns a LadderResult, or None for 'not here, try the next'."""
+
+    def __init__(self, *, kb: Callable, cache: Callable, retrieve: Callable, web: Callable) -> None:
+        self._kb, self._cache, self._retrieve, self._web = kb, cache, retrieve, web
+
+    def run(self, question: str, intent: str, slots: Optional[dict] = None) -> LadderResult:
+        tried: list[str] = []
+        held: Optional[LadderResult] = None
+        for name, rung in (("kb", self._kb), ("cache", self._cache), ("retrieval", self._retrieve)):
+            tried.append(name)
+            res = rung(question, intent, slots or {})
+            if res is None:
+                continue
+            res.tried = list(tried)
+            if res.tier == "retrieval" and res.answer is not None and (not res.answer.cited_clause_ids or res.held):
+                held = res                     # no citations, or BM25 and dense disagreed: the web gets a turn, this stays as the fallback
+                continue
+            return res
+        tried.append("web")
+        res = self._web(question, intent, slots or {})
+        if res is not None and res.tier in ("web", "suppressed"):
+            res.tried = tried
+            return res
+        if held is not None:
+            held.tried = tried
+            return held
+        return LadderResult("miss", tried=tried)
+
+
+def _scheme_ladder(self: "SchemeAgent", business_id: int, question: str, intent: str, slots: Optional[dict] = None, *,
+                   trace: Optional[Trace] = None, memory: str = "", allow_web: bool = True, lang: str = "en",
+                   cache: Optional[AnswerCache] = None) -> LadderResult:
+    cache = cache or AnswerCache()
+    key = answer_key(intent, {**(slots or {}), "_business": business_id}, question)   # per business: the wording may use that owner's books
+
+    def rung_kb(q, i, s):
+        c = kb_lookup(q, s)
+        if c is None:
+            return None
+        row = self.conn.execute(
+            "SELECT id FROM scheme_clauses WHERE scheme_code=%s AND clause_ref=%s AND superseded_at IS NULL ORDER BY id DESC LIMIT 1",
+            (c["scheme_code"], c["clause_ref"])).fetchone()
+        if not row:
+            return None
+        text = " ".join(c["clause_text"].split())[:600]
+        body = f"{text}\n\nThis is the official wording ({c['scheme_code'].replace('_', ' ').title()}, {c['clause_ref']})."
+        if trace:
+            trace.emit("scheme", "tool_call", {"ladder": "kb", "clause": c["clause_ref"]}, tool_name="kb.lookup")
+        return LadderResult("kb", body, SchemeAnswer(body, c["scheme_code"], [row[0]], [row[0]]),
+                            Claim(business_id=business_id, agent="scheme", text=body, cited_clause_ids=[row[0]],
+                                  needs_citation=True, check_faithfulness=False), c["clause_ref"])
+
+    def rung_cache(q, i, s):
+        hit = cache.get(key)
+        if hit is None:
+            return None
+        ids = [int(x) for x in hit.get("cited_ids", [])]
+        if trace:
+            trace.emit("scheme", "tool_call", {"ladder": "cache", "key": key[:10]}, tool_name="answer.cache")
+        return LadderResult("cache", hit["text"], SchemeAnswer(hit["text"], hit.get("scheme_code", ""), ids, ids),
+                            Claim(business_id=business_id, agent="scheme", text=hit["text"], cited_clause_ids=ids,
+                                  needs_citation=True, check_faithfulness=True), "cache")
+
+    def rung_retrieval(q, i, s):
+        ans, claim = self.answer(business_id, q, trace=trace, memory=memory)
+        low = getattr(self, "last_consensus", "single") == "low"
+        if low and trace:
+            trace.emit("scheme", "route", {"consensus": "low", "overlap": getattr(self, "last_consensus_overlap", 0),
+                                          "action": "will try web for a second opinion"})
+        return LadderResult("retrieval", ans.text, ans, claim, "clauses" if not low else "clauses-low-consensus",
+                            held=low)
+
+    def rung_web(q, i, s):
+        if not allow_web:
+            return None
+        from .. import websearch
+        from . import lyzr_reframer as rf
+        if not rf.enabled():
+            return None
+        if trace:
+            trace.emit("web", "tool_call", {"query": q[:200]}, tool_name="web.search")
+        try:
+            hits = [h for h in websearch.search(q) if h.official]
+        except Exception:
+            hits = []
+        for h in hits:
+            passage = relevant_passage(h.page_text or h.snippet, q)
+            if not passage:
+                continue
+            out = rf.reframe(q, passage, h.url, lang)
+            if out["ok"]:
+                return LadderResult("web", out["text"], source=rf.domain_of(h.url))
+            if out["reason"] == "disabled":
+                return None
+            return LadderResult("suppressed", UNVERIFIED_WEB, source=rf.domain_of(h.url))
+        return None
+
+    return KnowledgeLadder(kb=rung_kb, cache=rung_cache, retrieve=rung_retrieval, web=rung_web).run(question, intent, slots)
+
+
+def _scheme_cache_put(self: "SchemeAgent", business_id: int, intent: str, slots: Optional[dict], question: str,
+                      answer: SchemeAnswer, cache: Optional[AnswerCache] = None) -> None:
+    """Remember an answer that has passed the Verifier. Called by the gateway only after a pass."""
+    if answer.cited_clause_ids and answer.text.strip():
+        (cache or AnswerCache()).put(answer_key(intent, {**(slots or {}), "_business": business_id}, question),
+                                     {"text": answer.text, "cited_ids": list(answer.cited_clause_ids),
+                                      "scheme_code": answer.scheme_code, "intent": intent})
+
