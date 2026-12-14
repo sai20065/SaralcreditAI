@@ -35,7 +35,7 @@ An assistant that helps small Indian business owners with loans, government sche
 | Screen guide Chrome extension that reads field labels on government and bank pages and says which stored detail belongs where; it never clicks or types | `browser_extension/`, `backend/guide.py` |
 | The owner can read and erase what the assistant remembers | `GET` and `DELETE /sim/memory`, `backend/agents/memory.py` |
 | A trace of every step in every turn | `backend/trace.py`, `GET /sim/trace/{id}` |
-| Opt-in Lyzr-hosted agents behind the same local checks | `backend/agents/lyzr_*.py`, [docs/lyzr_stages.md](docs/lyzr_stages.md) |
+| Opt-in Lyzr-hosted agents behind the same local checks | `backend/agents/lyzr_*.py` |
 
 ## Honest limits
 
@@ -163,7 +163,6 @@ Layers, the model split, the month-close state machine and the bank-view flow ar
 | [docs/SETUP.md](docs/SETUP.md) | Environment, variables, database, services, and what could not be verified |
 | [docs/TESTING.md](docs/TESTING.md) | Running the suite, what needs what, conventions, adding a test |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | Plain-language terms: schemes, GST, and the system's own vocabulary |
-| [docs/lyzr_stages.md](docs/lyzr_stages.md) | Lyzr integration stage log and credit tracking |
 | [docs/ux_audit.md](docs/ux_audit.md) | How the browser app was audited and what changed |
 | [docs/system_flowchart.html](docs/system_flowchart.html) | The builder's system map (open in a browser) |
 | `docs/samples/`, `docs/img/` | Sample PDFs and screenshots |

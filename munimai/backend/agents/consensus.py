@@ -1,5 +1,5 @@
 """
-Self-Consistency Sampling with Statistical Arbitration (Addendum 12).
+Self-Consistency Sampling with Statistical Arbitration.
 
 Why this exists: backend/agents/ledger.py makes exactly ONE model call per
 bill and decides needs_review from rule-based presence/parseability checks

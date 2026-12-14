@@ -105,7 +105,6 @@ A separate, opt-in path (`LYZR_CHAT=1`) for the competition's hosted-agent requi
 | Data boundary | Only the made-up demo business is sent (`lyzr_team.is_demo`); Aadhaar and PAN are masked first | `backend/agents/lyzr_team.py`, `lyzr_chat.py` |
 | Cost control | Opt-in per run; "explain this page" is capped at 20 per business per day | `backend/gateway.py` |
 
-Stage-by-stage notes and credit tracking: [lyzr_stages.md](lyzr_stages.md).
 
 ### Offline improvement loop
 

@@ -1,3 +1,0 @@
-PLACEHOLDER - to be replaced with Remotion illustration.
-Clip: document_scan
-Use: SEQ 10 - scanning document / QR

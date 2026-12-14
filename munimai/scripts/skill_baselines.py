@@ -37,7 +37,7 @@ MODELS = {
     "qwen2.5-7b (boss)": lambda: LLM(),
     "gemma-3-4b (worker)": lambda: LLM(LLMSettings.from_env_worker()),
     "gemma-3n-e4b (math)": lambda: LLM(LLMSettings.from_env_math()),
-    # candidate replacement for the ledger worker -- see Addendum 12 of the plan.
+    # candidate replacement for the ledger worker.
     # Only promoted to be from_env_worker()'s default if it matches-or-beats
     # gemma-3-4b-it on ledger.score AND tokens/sec below; not wired into any
     # agent as a default until that gate passes.
@@ -138,7 +138,7 @@ def run_ledger(llm: LLM) -> dict:
     elapsed = time.time() - t
     return {"n": rep["n_scenarios"], "score": round(rep["weighted_score"], 3),
             "fields": {k: round(v, 3) for k, v in rep["field_accuracy"].items()},
-            # the promotion-gate speed metric for a worker-role swap (Addendum 12):
+            # the promotion-gate speed metric for a worker-role swap:
             # seconds per bill extraction, lower is better. Not literal tokens/sec --
             # avoids touching run_benchmark.evaluate()'s shared signature for every caller.
             "seconds_per_scenario": round(elapsed / len(scenarios), 2) if scenarios else None}

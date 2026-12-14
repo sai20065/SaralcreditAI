@@ -185,7 +185,7 @@ Off by default. To use it you need a Lyzr key and credits (the key goes in `.env
 | `python -m scripts.lyzr_guide_setup` | Create the guide agent. |
 | `python -m scripts.lyzr_sync_agents` | Push shared skills and context to the agents. |
 
-Agent IDs are stored in `backend/agents/lyzr_agents.json`. Check your Lyzr credit balance before enabling: [lyzr_stages.md](lyzr_stages.md) records the stage-by-stage spend.
+Agent IDs are stored in `backend/agents/lyzr_agents.json`. Check your Lyzr credit balance before enabling:
 
 ## 9. Check that it works
 

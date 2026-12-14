@@ -41,8 +41,6 @@ Add these lines to  D:\param shavak\project KS\.env :
     WHATSAPP_BUSINESS_ACCOUNT_ID=<the WhatsApp Business Account ID, not secret>
     WHATSAPP_TOKEN=<the temporary access token, SECRET - EAAG...>
 
-Then tell Claude "done".
-
 ## Notes
 - The access token is TEMPORARY (expires in 24h). Fine for building/testing.
   A permanent System User token is a 5-minute step for later, not now.

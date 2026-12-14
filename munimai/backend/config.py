@@ -123,7 +123,6 @@ class LLMSettings:
         # one env flip once it is loaded on the supercomputer:
         #     LLM_MODEL=qwen3-8b
         #     LLM_MODEL_PATH=/home/admin/munimai/models/Qwen3-8B-AWQ
-        # Full steps and VRAM/RAM budget: docs/qwen3_migration.md.
         return cls(
             base_url=os.environ.get(
                 "LLM_BASE_URL", "http://100.86.188.31:8077/v1"

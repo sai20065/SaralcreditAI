@@ -58,7 +58,7 @@ Models, as wired in `backend/gateway.py`:
 
 ## 3. Lyzr-hosted agents and their local support
 
-Lyzr agents run on Lyzr's service and spend credits. They are opt-in (`LYZR_CHAT=1`), and every answer passes the same local Verifier before it is shown; if the call or the gate fails, the local agent answers instead. Only the made-up demo business is ever sent (`lyzr_team.is_demo`). Staging and credit notes: [lyzr_stages.md](lyzr_stages.md).
+Lyzr agents run on Lyzr's service and spend credits. They are opt-in (`LYZR_CHAT=1`), and every answer passes the same local Verifier before it is shown; if the call or the gate fails, the local agent answers instead. Only the made-up demo business is ever sent (`lyzr_team.is_demo`).
 
 Hosted agents, by name in `backend/agents/lyzr_agents.json` (IDs are not reproduced here):
 

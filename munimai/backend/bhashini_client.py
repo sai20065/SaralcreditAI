@@ -12,7 +12,7 @@ back into audio for a voice-note response.
 API SHAPE — VERIFIED EMPIRICALLY against live credentials on 2026-11-16.
 An earlier draft of this file assumed the older ULCA scheme and was wrong in
 three ways; all three are corrected here and the corrections are confirmed by
-a working Hindi and Kannada round trip (see probe_bhashini3.py).
+a working Hindi and Kannada round trip.
 
   1. CONFIG CALL — discovers the serviceId for a task + language.
        POST https://meity-auth.ulcacontrib.org/ulca/apis/v0/model/getModelsPipeline

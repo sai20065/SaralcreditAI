@@ -1,9 +1,0 @@
-criterion,value
-ticket_min_inr,50000
-ticket_max_inr,1500000
-preferred_band,1-10L
-preferred_trades,any trade with 12m AA history
-rate_band,15.0-19.0%
-min_bureau_score,650
-requires_gst_on_time,yes
-turnaround,2 working days

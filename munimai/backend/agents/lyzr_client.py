@@ -2,8 +2,6 @@
 Stage 1 of the Lyzr AI integration (competition-mandated track, separate from
 the self-hosted Qwen/Gemma stack). Defines the Eligibility/Scheme agent and
 the Global Context every agent in this track inherits.
-
-See C:\\Users\\saivikas\\.claude\\plans\\cosmic-juggling-russell.md, Addendum 14.
 """
 
 from __future__ import annotations
@@ -33,7 +31,7 @@ def build_studio() -> Studio:
 async def ensure_global_context(studio: Studio) -> Context:
     """Creates the Global Context once. Lyzr has no get-or-create for
     contexts by name, so callers that run this more than once will get
-    duplicate contexts - track the returned id in docs/lyzr_stages.md."""
+    duplicate contexts - keep the returned id and reuse it."""
     return await studio.acreate_context(
         name=GLOBAL_CONTEXT_NAME, value=GLOBAL_CONTEXT_VALUE
     )

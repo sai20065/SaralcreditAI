@@ -63,7 +63,7 @@ Write-Host "`n[2/2] Whisper STT (English voice, port 8094)"
 if (Test-Port 8094) {
     Write-Host "  already running, skipping" -ForegroundColor Yellow
 } elseif (-not (Test-Path $venvStt)) {
-    Write-Host "  [FAIL] STT venv not found at $venvStt -- see Addendum 9 setup notes" -ForegroundColor Red
+    Write-Host "  [FAIL] STT venv not found at $venvStt" -ForegroundColor Red
 } else {
     $null = Start-Process $venvStt `
         -ArgumentList ('"' + (Join-Path $munimai "stt\stt_service.py") + '"') `
