@@ -9,6 +9,13 @@ $log = "D:\param shavak\project KS\munimai\_autostart.log"
 
 "$(Get-Date -Format o)  autostart: launching supervisor" | Out-File -FilePath $log -Append -Encoding utf8
 
+# The task is set to IgnoreNew and re-fires every 5 minutes, so this line only runs when no
+# supervisor is alive. A crashed run can leave server workers holding port 8088; clear them
+# so the fresh start can bind instead of failing silently.
+Get-NetTCPConnection -LocalPort 8088 -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { taskkill /F /T /PID $_.OwningProcess 2>&1 | Out-Null }
+Start-Sleep -Seconds 2
+
 python "scripts\serve_public.py" `
     --port 8088 --workers 3 --pool 10 `
     --tunnel named --tunnel-name saralcredit `
