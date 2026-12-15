@@ -42,9 +42,7 @@ BASIS = "Based on published MSME checklists of several banks. Banks differ, so c
 
 # lines the owner reads; kept here so a translator can find them
 SAY = {
-    "have": {"en": "Good. Add a clear photo of it in Documents when you can; it makes your file stronger.",
-             "hi": "अच्छा। जब समय मिले, इसकी साफ़ फ़ोटो Documents में जोड़ दें; इससे आपकी फ़ाइल मज़बूत होती है।",
-             "kn": "ಒಳ್ಳೆಯದು. ಸಮಯ ಸಿಕ್ಕಾಗ ಇದರ ಸ್ಪಷ್ಟ ಫೋಟೋವನ್ನು Documents ನಲ್ಲಿ ಸೇರಿಸಿ; ನಿಮ್ಮ ಫೈಲ್ ಬಲವಾಗುತ್ತದೆ."},
+    "have": {"en": "Good.", "hi": "अच्छा।", "kn": "ಒಳ್ಳೆಯದು."},
     "not_have": {"en": "That is fine, we will carry on without it and I will not ask again.",
                  "hi": "कोई बात नहीं, हम इसके बिना आगे बढ़ेंगे और मैं दोबारा नहीं पूछूँगा।",
                  "kn": "ಪರವಾಗಿಲ್ಲ, ಇದಿಲ್ಲದೆ ಮುಂದುವರಿಯೋಣ; ಮತ್ತೆ ಕೇಳುವುದಿಲ್ಲ."},

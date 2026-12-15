@@ -241,3 +241,13 @@ def test_routes_need_a_login():
 def test_the_knowledge_file_is_valid_json_with_a_version():
     raw = json.loads(D.KB_PATH.read_text(encoding="utf-8"))
     assert raw["version"] and raw["documents"]
+
+
+def test_the_shared_helper_script_is_served_and_loaded_by_the_owner_page():
+    from fastapi.testclient import TestClient
+    t = TestClient(gw.app)
+    js = t.get("/ui2/docshelper.js")
+    assert js.status_code == 200
+    for needle in ('data-up="cam"', 'data-up="gal"', "ScaiCamera", "/sim/image", "chatPrompt"):   # camera, gallery, upload, chat entry
+        assert needle in js.text, needle
+    assert "/ui2/docshelper.js" in t.get("/ui2/").text

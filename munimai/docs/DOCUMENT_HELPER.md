@@ -14,6 +14,13 @@ To refresh: re-read the bank pages, edit the JSON, bump `version`, run `python -
 2. Marks a paper **on file** by itself when it is already uploaded (recognised by `backend/intake`) or on the profile. It never asks for what it can see.
 3. Asks **one** plain question at a time, most important first. After the basics it asks once how the business is registered (alone, partnership or company), because that changes the list.
 4. Treats "I do not have it" as a complete answer: a short how-to-get-it tip, never asked again, and the roadmap stops listing it as a to-do.
+5. "Yes, I have it" opens an upload step with **Take a photo** (the same scanner as the chat camera button), **Choose from gallery or files**, and **Not now**. The file goes through the normal upload path (`/sim/image`), is recognised by `backend/intake`, and the paper then shows as on file.
+
+## Where it appears
+- **My file**: a "Documents your bank may ask for" card.
+- **Chat** (owners who are logged in): a button on the start screen, and asking "which documents do I need?" (English, Hindi or Kannada) answers with the personal list and the same question, instead of a generic reply. Guests get the normal chat answer.
+
+Both use one component, `sim_ui_v2/docshelper.js`.
 
 ## Not wearing the owner out
 All in `backend/agents/doc_checklist.py`, all tested:
