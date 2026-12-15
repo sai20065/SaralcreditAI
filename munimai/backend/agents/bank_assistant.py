@@ -195,6 +195,9 @@ def _bus_signal_summary(bus) -> str:
     rb = bus.read_value("readiness", "assessment", "band")
     if rb:
         parts.append(f"readiness '{rb}'")
+    dl = bus.read_value("demand", "trend", "label")
+    if dl and dl != "insufficient":
+        parts.append(f"product demand trend '{dl}'")
     conc = bus.read("behaviour", "customer_concentration")
     if conc and conc.get("status") == "verified":
         hhi = (conc.get("value") or {}).get("hhi")

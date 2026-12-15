@@ -66,6 +66,39 @@ def affordability(file: dict) -> dict:
     }
 
 
+_DEMAND_POSITIVE = ("growing", "steady", "seasonal")
+_DEMAND_LABELS = {
+    "growing": "Product demand is growing",
+    "steady": "Product demand is steady",
+    "seasonal": "Product demand is seasonal (peaks and troughs by calendar)",
+    "volatile": "Product demand swings month to month",
+    "declining": "Product demand is easing",
+}
+
+
+def demand_note(file: dict) -> dict | None:
+    """Turn a file's demand block into a lender line. Context for valuation, not a sanction.
+    A file carries: {"demand": {"label": "growing", "own": "...", "market": "+12% sector CAGR",
+    "source": "official"|"unofficial"}}. Returns None when the file has no demand block."""
+    d = file.get("demand")
+    if not isinstance(d, dict) or not d.get("label"):
+        return None
+    label = str(d["label"]).lower()
+    base = _DEMAND_LABELS.get(label, f"Product demand: {label}")
+    mkt = d.get("market")
+    src = d.get("source")
+    tail = ""
+    if mkt:
+        tail = f"; the wider market reports {mkt}" + (f" ({src} source)" if src else "")
+    return {
+        "label": label,
+        "positive": label in _DEMAND_POSITIVE,
+        "market": mkt,
+        "source": src,
+        "text": f"{base} (from the consented books){tail}. Demand context for valuation — not a sanction.",
+    }
+
+
 def _verified_sources(file: dict) -> list[dict]:
     return [s for s in (file.get("sources") or []) if s.get("tag") == "ver"]
 
@@ -121,6 +154,8 @@ def lender_note(file: dict) -> dict:
         else:
             strengths.append(f"Credit bureau: {bureau}.")
 
+    # Demand is returned as its own `demand` field below — valuation context, deliberately NOT folded
+    # into strengths/watch so it never reads as a reason a file is (un)lendable.
     aff = affordability(file)
     if aff["proposed_emi"]:
         if aff["serviceable"]:
@@ -151,6 +186,7 @@ def lender_note(file: dict) -> dict:
         "headline": headline,
         "strengths": strengths,
         "watch_items": watch,
+        "demand": demand_note(file),
         "suggested_schemes": list(file.get("schemes") or []),
         "disclaimer": (
             "SaralcreditAI certifies the process — every figure above was captured "
@@ -206,6 +242,9 @@ def _score_reasons(file: dict) -> list[str]:
     ni = len(_indicative_sources(file))
     if ni:
         reasons.append(f"{ni} source{'s' if ni != 1 else ''} only indicative")
+    dem = demand_note(file)
+    if dem:
+        reasons.append(f"demand {dem['label']}")
     return reasons
 
 

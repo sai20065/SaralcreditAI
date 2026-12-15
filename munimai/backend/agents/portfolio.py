@@ -64,16 +64,29 @@ def _financials(file: dict) -> dict:
     }
 
 
-def _tiles(fin: dict, aff: dict, bench: dict) -> list[dict]:
-    """Headline stat tiles for the executive band."""
+def _own(file: dict) -> bool:
+    """True for a file built from an owner's own account (never from a bank source)."""
+    return str(file.get("id") or "").startswith("KA-OWN-")
+
+
+def _tiles(fin: dict, aff: dict, bench: dict, own: bool = False) -> list[dict]:
+    """Headline stat tiles for the executive band.
+
+    A file from an owner account has no bank statement behind it, so its tiles say
+    "from the owner's books" and show a dash until there are books to measure.
+    """
     dscr = aff.get("dscr") or 0
+    empty = own and not fin["avg_monthly_inflow"]
+    dash = "\u2014"
     return [
-        {"k": "Ask", "v": f"₹{fin['ask']:,}", "sub": "working capital"},
-        {"k": "Monthly inflow", "v": f"₹{fin['avg_monthly_inflow']:,}", "sub": "Account Aggregator"},
-        {"k": "Operating margin", "v": f"{fin['operating_margin_pct']}%", "sub": "from consented books"},
-        {"k": "Monthly surplus", "v": f"₹{fin['monthly_surplus']:,}", "sub": "after existing EMI"},
-        {"k": "DSCR (new ask)", "v": f"{dscr}", "sub": "serviceable ≥ 1.25",
-         "tone": "ok" if aff.get("serviceable") else ("warn" if aff.get("serviceable") is False else "")},
+        {"k": "Ask", "v": f"\u20b9{fin['ask']:,}", "sub": "working capital"},
+        {"k": "Monthly inflow", "v": dash if empty else f"\u20b9{fin['avg_monthly_inflow']:,}",
+         "sub": "no books yet" if empty else ("owner's books, not verified" if own else "Account Aggregator")},
+        {"k": "Operating margin", "v": dash if empty else f"{fin['operating_margin_pct']}%",
+         "sub": "owner's books, not verified" if own else "from consented books"},
+        {"k": "Monthly surplus", "v": dash if empty else f"\u20b9{fin['monthly_surplus']:,}", "sub": "after existing EMI"},
+        {"k": "DSCR (new ask)", "v": dash if empty else f"{dscr}", "sub": "serviceable \u2265 1.25",
+         "tone": "" if empty else ("ok" if aff.get("serviceable") else ("warn" if aff.get("serviceable") is False else ""))},
         {"k": "Peer position", "v": bench["quadrant"]["label"], "sub": f"{bench['cohort']} cohort"},
     ]
 
@@ -162,7 +175,7 @@ def build(file: dict, owner_intel: Optional[dict] = None, bus: Optional[AgentBus
         "ask_label": file.get("needLabel") or "working capital",
         "verdict": note.get("headline"),
         "trust": assur.get("grade_label"),
-        "tiles": _tiles(fin, aff, bench),
+        "tiles": _tiles(fin, aff, bench, _own(file)),
     }
 
     return {

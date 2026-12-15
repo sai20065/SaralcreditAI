@@ -1,0 +1,33 @@
+/* accounts, loan file and camera */
+.ac-btn{border:1.5px solid var(--line-2);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;white-space:nowrap}
+.ac-err{color:var(--alert);font-weight:500;margin-top:10px;min-height:1.2em}
+.ac-grow{flex:1}
+.ac-pics{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.ac-pic{display:flex;flex-direction:column;gap:8px}
+.ac-pic-l{font-weight:500}
+.ac-pic img,.ac-pic-e{width:200px;height:130px;object-fit:cover;border-radius:var(--r-md);border:1px solid var(--line-2);background:var(--wash)}
+.ac-pic-b{display:flex;gap:8px;flex-wrap:wrap}
+.ac-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
+.ac-cols>div{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ac-card{min-width:0}
+.ac-hero{width:100%;max-height:240px;object-fit:cover;border-radius:var(--r-md);margin-bottom:12px}
+.ac-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.ac-list li.ok{color:var(--ink)}
+.ac-list li.todo{color:var(--ink-2)}
+.ac-aa,.ac-q{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.ac-q{flex-direction:column}
+.ac-a{border-left:3px solid var(--teal);padding-left:10px}
+.ac-aa-b{display:flex;gap:8px}
+
+.cam{position:fixed;inset:0;z-index:90;background:#061418;color:#fff;display:flex;flex-direction:column}
+.cam-hint{padding:12px 16px;text-align:center;font-weight:600}
+.cam-stage{flex:1;min-height:0;position:relative;display:grid;place-items:center;overflow:hidden}
+.cam-stage video{max-width:100%;max-height:100%;grid-area:1/1}
+.cam-over{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;grid-area:1/1;pointer-events:none}
+.cam-edit{position:relative;max-width:calc(100% - 40px);max-height:100%}
+.cam-edit canvas{display:block;max-width:100%;max-height:calc(100dvh - 190px)}
+.cam-edit svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cam-edit polygon{fill:rgba(63,207,196,.16);stroke:#3FCFC4;stroke-width:3;vector-effect:non-scaling-stroke}
+.cam-h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #3FCFC4;background:rgba(6,20,24,.45);touch-action:none;cursor:grab}
+.cam-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.cam-bar .btn.ghost{color:#fff;border-color:#ffffff55}

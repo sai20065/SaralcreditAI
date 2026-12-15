@@ -22,7 +22,7 @@ import numpy as np
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ..analytics import backtest, library, market, series as S
+from ..analytics import backtest, demand as D, library, market, series as S
 from ..analytics.safe_expr import FormulaError, compile_formula, unit_label
 from ..llm import LLM, LLMError
 from ..trace import Trace
@@ -186,7 +186,27 @@ class MathAgent:
         if use_web and sector and self.math is not None:
             bench = market.collect(self.conn, self.math, sector)
         insights = self.write_insights(bid, task_id, records, bench, n, trace)
-        return {"months": n, "formulas": records, "market": bench, "insights": insights}
+        demand = self.market_demand(bid, months, series, sector, use_web, trace)
+        return {"months": n, "formulas": records, "market": bench, "insights": insights, "demand": demand}
+
+    # ------------------------------------------------------------------ market demand (pattern recognition)
+    def market_demand(self, bid: int, months, series, sector: Optional[str], use_web: bool,
+                      trace: Optional[Trace] = None) -> dict:
+        """Recognise the trend in demand for the owner's product — their own sales pattern (code) read
+        beside the sector's grounded market-demand figures (web). Context only: this never produces or
+        changes a loan number. Nothing is saved: the screens and the report recompute it from the books."""
+        internal = D.classify(months, series)
+        if use_web and sector and self.math is not None:
+            try:
+                market.collect_demand(self.conn, self.math, sector)
+            except Exception:
+                self.conn.rollback()
+        growth = D.market_growth_facts(self.conn, sector)
+        read = D.reading(internal, growth)
+        if trace:
+            trace.emit("demand", "tool_result", {"label": read["label"], "status": read["status"],
+                       "market_facts": len(growth)}, tool_name="demand.classify")
+        return read
 
     # ------------------------------------------------------------------ insights
     # The model does NOT write the insight sentences. Every sentence is built from a fixed template and the

@@ -16,6 +16,7 @@ Design rules:
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
+from datetime import date
 from typing import Any, Optional
 
 import psycopg
@@ -41,6 +42,7 @@ class BusinessProfile:
     compliance_posture: dict[str, Any] = field(default_factory=dict)
     behaviour: dict[str, Any] = field(default_factory=dict)
     market_context: list[dict] = field(default_factory=list)
+    demand: dict[str, Any] = field(default_factory=dict)
     scheme_interests: list[str] = field(default_factory=list)
     fairness_note: str = FAIRNESS_NOTE
     limitation: str = LIMITATION
@@ -105,6 +107,23 @@ def _market_context(conn: psycopg.Connection, bid: int, sector: Optional[str]) -
              "label": "official" if r[6] else "not_official"} for r in rows]
 
 
+def _demand(conn: psycopg.Connection, bid: int, sector: Optional[str]) -> dict[str, Any]:
+    """Market-demand trend: the owner's own demand pattern (deterministic, from the ledger series)
+    read beside the sector's grounded market-demand facts. Read-only and fast — never fetches the web
+    here (the month-close Math agent refreshes the stored facts). Context only; never a loan figure."""
+    from ..analytics import demand as _dem
+    try:
+        internal = _dem.classify(*_dem.load(conn, bid, date.today()))
+        growth = _dem.market_growth_facts(conn, sector)
+        return _dem.reading(internal, growth)
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        return {}
+
+
 def _scheme_interests(conn: psycopg.Connection, bid: int) -> list[str]:
     mem = _mem.view(conn, bid)
     return list(((mem or {}).get("profile") or {}).get("interests", {}).keys())
@@ -144,6 +163,11 @@ def assemble(conn: psycopg.Connection, bid: int,
 
     compliance = _compliance_posture(conn, bid)
 
+    demand = _demand(conn, bid, sector)
+    if bus and demand:
+        bus.publish("demand", "trend", {"label": demand.get("label"), "status": demand.get("status"),
+                                        "bank_line": demand.get("bank_line")})
+
     profile = BusinessProfile(
         business_id=bid,
         identity=identity,
@@ -152,6 +176,7 @@ def assemble(conn: psycopg.Connection, bid: int,
         compliance_posture=compliance,
         behaviour=behaviour_signals,
         market_context=_market_context(conn, bid, sector),
+        demand=demand,
         scheme_interests=_scheme_interests(conn, bid),
     )
 

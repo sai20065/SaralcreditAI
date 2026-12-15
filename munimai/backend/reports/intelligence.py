@@ -155,6 +155,7 @@ def build(conn: psycopg.Connection, business_id: int, *,
     books = p.get("books_quality") or {}
     beh = p.get("behaviour") or {}
     market = p.get("market_context") or []
+    demand = p.get("demand") or {}
 
     doc = pymupdf.open()
     P.reset_exhibit_counter()
@@ -627,6 +628,49 @@ def build(conn: psycopg.Connection, business_id: int, *,
                          rows=mkt_rows,
                          col_widths=[120, 110, 70, 195],
                          align=["l", "r", "l", "l"])
+
+    # -----------------------------------------------------------------------
+    # Page 7b: Market Demand Trend (pattern recognition — context only)
+    # -----------------------------------------------------------------------
+    if demand and demand.get("label") and demand.get("label") != "insufficient":
+        page = P.new_page(doc)
+        y = S.MARGIN_T
+        label = str(demand.get("label", "")).title()
+        y = P.draw_section_header(page, y, title=f"Market Demand Trend — {label}")
+        internal = demand.get("internal") or {}
+        iv = internal.get("value") or {}
+        dmetrics = [{"label": "Demand Pattern", "value": label,
+                     "status": "verified" if internal.get("status") == "verified" else "indicative"}]
+        if iv.get("trend_pct_per_month") is not None:
+            dmetrics.append({"label": "Trend", "value": f"{iv['trend_pct_per_month']:+.0f}%/mo",
+                             "sublabel": "average slope of monthly sales"})
+        if iv.get("momentum_pct") is not None:
+            dmetrics.append({"label": "Recent Momentum", "value": f"{iv['momentum_pct']:+.0f}%",
+                             "sublabel": "last 3 months vs the 3 before"})
+        if iv.get("volatility_cv") is not None:
+            dmetrics.append({"label": "Volatility", "value": f"{iv['volatility_cv']:.0%}",
+                             "sublabel": "swing as a share of the average"})
+        y = P.draw_metric_row(page, y, metrics=dmetrics[:4])
+        y += S.SPACING_SM
+        y = P.draw_body_text(page, y, demand.get("owner_text", ""))
+        mkt = demand.get("market") or []
+        if mkt:
+            y += S.SPACING_SM
+            y = P.draw_subsection(page, y, title="Sector Demand (grounded web sources)")
+            rows = []
+            for m in mkt[:8]:
+                val = f"{m.get('value', '—')}"
+                if m.get("value_high") is not None:
+                    val += f"–{m['value_high']}"
+                if m.get("unit"):
+                    val += f" {m['unit']}"
+                rows.append([m.get("metric", "—"), val,
+                             "Official" if m.get("label") == "official" else "Unverified",
+                             (m.get("url") or "—")[:40]])
+            y = P.draw_table(page, y, headers=["Metric", "Value", "Source", "URL"],
+                             rows=rows, col_widths=[120, 110, 70, 195], align=["l", "r", "l", "l"])
+        y += S.SPACING_SM
+        y = P.draw_muted_text(page, y, demand.get("note", ""))
 
     # -----------------------------------------------------------------------
     # Page 8: Recommendations

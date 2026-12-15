@@ -617,7 +617,7 @@ $('fitForm').onsubmit=async e=>{e.preventDefault();const go=$('fitGo');go.disabl
 /* ---------- business profile ---------- */
 async function loadProfile(){
   try{const p=await api('/sim/profile',{headers:H});$('bizName').textContent=p.name;
-    $('bName').value=p.is_new?'':p.name;$('bGst').value=p.gstin||'';if(p.is_new&&!localStorage.getItem('munim_skip'))openDlg($('setup'));}catch{}
+    $('bName').value=p.is_new?'':p.name;$('bGst').value=p.gstin||'';if(p.is_new&&!window.SCAI_ACCOUNT&&!document.querySelector('.scrim.on')&&!localStorage.getItem('munim_skip'))openDlg($('setup'));}catch{}
 }
 $('bizBtn').onclick=()=>{openDlg($('setup'),$('bName'));};
 $('setupSkip').onclick=()=>{localStorage.setItem('munim_skip','1');closeDlg($('setup'));};
@@ -935,6 +935,15 @@ function renderIntel(){
   const behaviourCard=(ccDetail||rcDetail||breaksDetail||biDetail)?`<div class="card"><div class="card-h"><span class="ico"><i data-lucide="activity"></i></span>
     <div class="grow"><h2>${esc(t('secBehaviour'))}</h2></div></div>${ccDetail}${rcDetail}${breaksDetail}${biDetail}</div>`:'';
 
+  const dm=p.demand||{};
+  const dmKey={growing:'demandGrowing',steady:'demandSteady',seasonal:'demandSeasonal',volatile:'demandVolatile',declining:'demandDeclining',insufficient:'demandInsuff'};
+  const dmChip=dm.label?`<span class="chip ${dm.label==='growing'?'ok':(dm.label==='declining'||dm.label==='volatile')?'warn':'info'}">${esc(t(dmKey[dm.label]||'demandInsuff'))}</span>`:'';
+  const dmMarket=(dm.market||[]).map(m=>`<small class="muted">${esc(m.metric||'')}: ${esc(String(m.value))}${m.value_high!=null?'–'+esc(String(m.value_high)):''}${esc(m.unit||'')} · ${m.label==='official'?'official':'web'}</small>`).join(' ');
+  const demandCard=(dm.label&&dm.label!=='insufficient')?`<div class="card"><div class="card-h"><span class="ico"><i data-lucide="trending-up"></i></span>
+    <div class="grow"><h2>${esc(t('demandTitle'))}</h2></div>${dmChip}</div>
+    <div class="fact"><div class="t"><small>${esc(dm.owner_text||'')}</small>${dmMarket}</div></div>
+    <p class="muted" style="margin:6px 0 0">${esc(dm.note||'')}</p></div>`:'';
+
   const recItems=recs.map(r=>`<div class="fact"><div class="t"><b>${esc(r.title)}</b>${sevChip(r.severity)}
     <small>${esc(r.reason)}</small><small class="muted">${esc(t('action'))}: ${esc(r.action)}</small></div>
     ${r.gain?`<span class="v">+${esc(r.gain)}</span>`:''}</div>`).join('');
@@ -946,7 +955,7 @@ function renderIntel(){
     <div class="grow"><h2>${esc(t('secIdentity'))}</h2><small>${esc(idLine)}</small></div></div>
     <p class="muted" style="margin:0">${esc(p.fairness_note||'')}</p></div>`;
 
-  root.innerHTML=hero+`<div class="grid4">${tiles}</div>`+idCard+behaviourCard+recCard
+  root.innerHTML=hero+`<div class="grid4">${tiles}</div>`+idCard+demandCard+behaviourCard+recCard
     +`<p class="muted" style="text-align:center">${esc(p.limitation||'')}</p>`;
   icons();bindIntel();
 }
@@ -1270,37 +1279,39 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function ownerFile(){
   const name=($('bizName')&&$('bizName').textContent||'').trim();
   return {
-    id:MYFILE_ID, trade:(name&&name!=='My business')?name:'Kavitha Tailoring',
-    area:'Chickpet', district:'Bengaluru', need:'₹3,00,000', needFor:'working capital',
+    id:MYFILE_ID, trade:(name&&name!=='My business')?name:'Kavitha Paper Plates',
+    area:'Peenya Industrial Area', district:'Bengaluru', need:'₹4,50,000', needFor:'raw paper + die set',
     trust:'verified', expiryDays:71,
     sources:[
       {name:'Udyam registration',mu:'UDYAM-KR-03-00XXXXX',ver:true,icon:'badge-check'},
       {name:'PAN + GSTIN',mu:'GSTIN 29ABXXX1234F1Z5',ver:true,icon:'file-check'},
       {name:'Bank statement (Account Aggregator)',mu:'12 months · you consented',ver:true,icon:'landmark'},
-      {name:'Credit bureau (licensed partner)',mu:'Commercial score 742',ver:true,icon:'gauge'}
+      {name:'Credit bureau (licensed partner)',mu:'Commercial score 731',ver:true,icon:'gauge'}
     ],
     figures:[
-      {k:'Avg monthly inflow',v:'₹1,84,000',st:'comp'},
-      {k:'Avg monthly margin',v:'22%',st:'comp'},
+      {k:'Avg monthly inflow',v:'₹2,80,000',st:'comp'},
+      {k:'Avg monthly margin',v:'24%',st:'comp'},
+      {k:'Demand pattern (24 months)',v:'Seasonal · festival peaks',st:'comp'},
       {k:'GST filed, last 4 qtrs',v:'On time',st:'doc'},
-      {k:'Existing EMIs',v:'₹6,200/mo',st:'doc'},
-      {k:'What you want it for',v:'2 machines + fabric',st:'own'}
+      {k:'Existing EMIs',v:'₹8,500/mo',st:'doc'},
+      {k:'What you want it for',v:'Raw paper rolls + new die',st:'own'}
     ],
-    schemes:['MUDRA Kishore','PM Vishwakarma'],
+    schemes:['MUDRA Kishore','PM Vishwakarma','CGTMSE collateral-free'],
     evidence:{
-      identity:{udyam:'UDYAM-KR-03-0012345',pan:'ABCDE1234F',gstin:'29ABCDE1234F1ZW'},
-      bills:[mfBill('INV-1001','29CDEFG5678G1ZS'),mfBill('INV-1002','29CDEFG5678G1ZS')],
-      aa:{avg_monthly_inflow:184000,emi_debits_monthly:6200},
-      ledger:{avg_monthly_inflow:184000,avg_monthly_margin_pct:22},
+      identity:{udyam:'UDYAM-KR-03-0048721',pan:'ABCDE1234F',gstin:'29ABCDE1234F1ZW'},
+      bills:[mfBill('INV-9041','29CDEFG5678G1ZS'),mfBill('INV-9042','29CDEFG5678G1ZS')],
+      aa:{avg_monthly_inflow:280000,emi_debits_monthly:8500},
+      ledger:{avg_monthly_inflow:280000,avg_monthly_margin_pct:24},
       gst:{last4_on_time:true,late_filings:0},
-      bureau:{score:742}
+      bureau:{score:731}
     }
   };
 }
-function mfBill(inv,gstin){return {id:inv,party:'Supplier Co',invoice_no:inv,date:'2026-10-03',
-  items:[{desc:'stock',qty:100,rate:100}],base:10000,gst_rate:18,gst:1800,total:11800,gstin:gstin};}
+function mfBill(inv,gstin){return {id:inv,party:'Suguna Pulp & Paper',invoice_no:inv,date:'2026-11-18',
+  items:[{desc:'Uncoated paper roll 250gsm',qty:40,rate:1250}],base:50000,gst_rate:12,gst:6000,total:56000,gstin:gstin};}
 function renderMyFile(){
   const root=$('myfileRoot');if(!root)return;
+  if(window.SCAI_ACCOUNT){window.ScaiAccount.renderFile();return;}
   const f=ownerFile();
   const cert=lsGet('scai_cert',null);
   const sealed=!!(cert&&cert.id);

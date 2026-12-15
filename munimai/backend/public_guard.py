@@ -34,7 +34,7 @@ HEAVY_PER_DAY = int(os.environ.get("PUBLIC_HEAVY_PER_DAY", "150"))
 CLOSED_PREFIXES = ("/docs", "/redoc", "/openapi.json", "/webhook", "/ui/", "/sim/code")
 NO_ID_NEEDED = ("/sim/facts", "/sim/status", "/sim/trace/")
 TRACE_ID = re.compile(r"^/sim/trace/[A-Za-z0-9-]{8,64}$")
-HEAVY = re.compile(r"^/sim/(chat|text|image|voice|stt|dossier|dpr|close|import|application|export|docgen|guide/(explain|read))")
+HEAVY = re.compile(r"^/(auth/login|owner/photo|sim/(chat|text|image|voice|stt|dossier|dpr|close|import|application|export|docgen|guide/(explain|read)))")
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
        "script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
@@ -142,7 +142,7 @@ def install(app: FastAPI) -> None:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Permissions-Policy"] = "camera=(), geolocation=(), microphone=(self)"
+        response.headers["Permissions-Policy"] = "camera=(self), geolocation=(), microphone=(self)"
         if path.startswith("/ui2"):
             response.headers["Content-Security-Policy"] = CSP
             response.headers.setdefault("Cache-Control", "no-cache")

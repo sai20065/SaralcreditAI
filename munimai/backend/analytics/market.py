@@ -68,9 +68,8 @@ def extract(llm: LLM, sector: str, hit: websearch.WebHit) -> list[dict]:
     return out
 
 
-def collect(conn: psycopg.Connection, llm: LLM, sector: str, max_hits: int = 4, search=websearch.search) -> list[dict]:
-    """Search, extract grounded facts, store them. Returns the stored facts. Failures return an empty list."""
-    query = f"{sector} small business India typical gross margin profit margin benchmark"
+def _run(conn: psycopg.Connection, llm: LLM, sector: str, query: str, max_hits: int, search) -> list[dict]:
+    """Search one query, extract grounded facts, store them. Failures return an empty list."""
     try:
         hits = search(query, max_results=max_hits + 2, fetch_pages=2)[:max_hits]
     except Exception:
@@ -84,3 +83,17 @@ def collect(conn: psycopg.Connection, llm: LLM, sector: str, max_hits: int = 4, 
                      (sector, f["metric"], f["value"], f.get("value_high"), f["unit"], f["quote"], f["url"], f["official"], query))
     conn.commit()
     return facts
+
+
+def collect(conn: psycopg.Connection, llm: LLM, sector: str, max_hits: int = 4, search=websearch.search) -> list[dict]:
+    """Search, extract grounded benchmark facts (margins etc.), store them. Returns the stored facts."""
+    return _run(conn, llm, sector, f"{sector} small business India typical gross margin profit margin benchmark", max_hits, search)
+
+
+def collect_demand(conn: psycopg.Connection, llm: LLM, sector: str, max_hits: int = 4, search=websearch.search) -> list[dict]:
+    """Search specifically for DEMAND/GROWTH facts for the sector (market size, growth rate, CAGR,
+    forecast), extracted with the same quote-must-appear grounding, and store them. Returns the facts.
+
+    Feeds the Math agent's demand-trend reading; like all market facts, this is CONTEXT only and never
+    becomes a tax or loan figure."""
+    return _run(conn, llm, sector, f"{sector} India market size demand growth rate CAGR forecast 2026", max_hits, search)

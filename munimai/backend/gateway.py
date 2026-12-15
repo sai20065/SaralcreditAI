@@ -26,6 +26,8 @@ import os
 import sys
 import tempfile
 import threading
+
+import anyio
 from datetime import date
 from pathlib import Path
 from typing import Optional
@@ -82,6 +84,11 @@ from .llm import LLM
 from .ocr import RemoteEasyOCR
 from .seeds import send_seed
 from . import public_guard as _public_guard
+from . import market_db as _market_db
+from . import owner_notes as _notes
+from . import routes_account as _accounts_api
+from . import loanfile as _loanfile
+from . import sample_files as _sample_files
 from .trace import Trace
 from .voice import detect_language, iter_clips, localize_reply, speak_clips, to_english
 from .whatsapp import InboundMessage, WhatsAppClient
@@ -119,19 +126,90 @@ def _to_wav(audio: bytes) -> bytes:
     return proc.stdout
 
 
+from psycopg_pool import ConnectionPool
+
+
+def _configure_conn(conn: psycopg.Connection) -> None:
+    """Per-connection safety guards so one slow or stuck request can never wedge
+    the whole server: a leaked/forgotten transaction auto-releases, and no
+    statement waits forever on a row/table lock."""
+    with conn.cursor() as cur:
+        cur.execute("SET idle_in_transaction_session_timeout = '15000'")  # 15s
+        cur.execute("SET lock_timeout = '8000'")                          # 8s
+        cur.execute("SET statement_timeout = '60000'")                    # 60s
+    conn.commit()
+
+
+# One bounded, shared connection pool for the whole process. max_size stays well
+# under Postgres max_connections (100) even with several uvicorn workers, so the
+# app can never exhaust the database. A request waits briefly for a free
+# connection and then fails cleanly instead of hanging forever.
+_POOL_MAX = int(os.environ.get("DB_POOL_MAX", "12"))
+POOL = ConnectionPool(
+    conninfo=_db.conninfo,
+    min_size=1,
+    max_size=_POOL_MAX,
+    timeout=float(os.environ.get("DB_POOL_WAIT_S", "20")),
+    max_lifetime=float(os.environ.get("DB_POOL_LIFETIME_S", "900")),
+    max_idle=float(os.environ.get("DB_POOL_IDLE_S", "300")),
+    configure=_configure_conn,
+    name="munimai",
+    open=False,
+)
+POOL.open(wait=True, timeout=20)
+
+_market_db.configure(POOL.connection)
+if _market_db.available():  # the JSON file stays as the fallback until backend.migrate has run
+    _ledger = _market_db
+
+
 def _get_conn() -> psycopg.Connection:
+    """Check a connection out of the shared pool. Callers must release it with
+    ``_put(conn)`` in a finally, which returns the connection to the pool instead
+    of closing the real socket."""
+    return POOL.getconn()
+
+
+def _put(conn: psycopg.Connection) -> None:
+    """Return a pooled connection. The pool resets it (rolling back any open
+    transaction) so a forgotten commit/rollback can never leak a lock."""
+    try:
+        POOL.putconn(conn)
+    except Exception:
+        closer = getattr(conn, "close", None)
+        if closer is not None:
+            try:
+                closer()
+            except Exception:
+                pass
+
+
+def _direct_conn() -> psycopg.Connection:
+    """A standalone connection for long-lived background work (scheduler), so it
+    never holds a slot in the request pool."""
     return psycopg.connect(_db.conninfo)
 
 
 try:
-    with psycopg.connect(_db.conninfo) as _c:
+    # Short-lived, guarded startup DDL. With lock_timeout set it fails fast and
+    # loud if something holds a lock, instead of hanging the boot silently.
+    with POOL.connection() as _c:
         docstore.ensure_table(_c)
         schema_ext.ensure(_c)
 except Exception:  # the app still starts; document features report the error when used
     pass
 
+
+@app.on_event("shutdown")
+def _close_pool() -> None:
+    try:
+        POOL.close()
+    except Exception:
+        pass
+
+
 if os.environ.get("AUTONOMY_TICK_S"):
-    _scheduler.start_background(_get_conn, int(os.environ["AUTONOMY_TICK_S"]))
+    _scheduler.start_background(_direct_conn, int(os.environ["AUTONOMY_TICK_S"]))
 
 if os.environ.get("LYZR_CHAT") == "1":
     from .agents import lyzr_chat as _lyzr_chat
@@ -223,11 +301,17 @@ async def receive_webhook(request: Request) -> dict:
         print(f"[gateway] raw log failed: {exc}")
 
     messages = WhatsAppClient.parse_webhook(body)
-    for msg in messages:
-        try:
-            _handle_message(msg)
-        except Exception as exc:  # a bad message must never take down the gateway
-            print(f"[gateway] error handling {msg.wa_message_id}: {exc}")
+
+    def _process() -> None:
+        for msg in messages:
+            try:
+                _handle_message(msg)
+            except Exception as exc:  # a bad message must never take down the gateway
+                print(f"[gateway] error handling {msg.wa_message_id}: {exc}")
+
+    # Blocking DB + model work is run off the event loop so a slow reply can't
+    # freeze other webhooks or UI requests.
+    await anyio.to_thread.run_sync(_process)
     return {"status": "ok"}
 
 
@@ -280,7 +364,7 @@ def _handle_message(msg: InboundMessage) -> None:
         reply = _handle_question(question or "", business_id, conn, trace)
         _reply(msg.from_number, reply, business_id, conn, trace)
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _transcribe_voice(msg: InboundMessage, conn: psycopg.Connection,
@@ -612,6 +696,11 @@ def _handle_question(question: str, business_id: int,
                                               "next": (plan["next"] or {}).get("key")}, tool_name="journey.advance")
         return _journey.reply_text(plan)
     ctx = _memory.context(conn, business_id)
+    try:
+        with conn.transaction():
+            ctx = (ctx + " " + _notes.recall(conn, business_id, question)).strip()
+    except Exception as exc:  # recall is a convenience; the answer must not depend on it
+        print(f"[notes] recall failed: {exc!r}", file=sys.stderr)
     if intent != "eligibility":
         trace.emit("router", "route", {"to": "general"})
         text, source = _general.answer(conn, business_id, question, _llm,
@@ -689,7 +778,7 @@ def _reply(to: str, text: str, business_id: int, conn: psycopg.Connection,
 from fastapi import UploadFile, File, Form
 from fastapi.responses import FileResponse, JSONResponse
 
-_SIM_PHONE = "+919900000001"      # Lakshmi (demo business)
+_SIM_PHONE = "+919900000001"      # shared made-up demo business
 
 
 def _seed_sample(conn: psycopg.Connection, bid: int) -> None:
@@ -719,6 +808,8 @@ def _sim_business(conn: psycopg.Connection, munim_id: Optional[str] = None) -> i
     synthetic demo business (used only by tests and old clients)."""
     import re as _re
 
+    if munim_id and munim_id.startswith(_accounts_api.ACCOUNT_PREFIX):  # set by SessionMiddleware for a logged-in owner
+        return int(munim_id[len(_accounts_api.ACCOUNT_PREFIX):])
     clean = _re.sub(r"[^A-Za-z0-9-]", "", munim_id or "")[:64]
     if not clean:
         row = conn.execute("SELECT id FROM businesses WHERE whatsapp_phone=%s", (_SIM_PHONE,)).fetchone()
@@ -756,7 +847,7 @@ def sim_profile(x_munim_id: Optional[str] = Header(None)) -> dict:
         r = conn.execute("SELECT display_name, gstin, udyam_number FROM businesses WHERE id=%s", (bid,)).fetchone()
         return {"name": r[0], "gstin": r[1], "udyam": r[2], "is_new": r[0] == "My business"}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/profile")
@@ -772,7 +863,7 @@ def sim_profile_save(body: dict, x_munim_id: Optional[str] = Header(None)) -> di
         conn.commit()
         return {"name": name, "gstin": gstin}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/status")
@@ -810,7 +901,7 @@ def sim_goal(x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return _journey.advance(conn, bid)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/goal/progress")
@@ -830,7 +921,7 @@ def sim_goal_progress(body: dict, x_munim_id: Optional[str] = Header(None)) -> d
             return {"error": str(exc)}
         return {**res, "plan": _journey.advance(conn, bid)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/memory")
@@ -841,7 +932,7 @@ def sim_memory(x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return _memory.view(conn, bid)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.delete("/sim/memory")
@@ -851,9 +942,11 @@ def sim_forget(x_munim_id: Optional[str] = Header(None)) -> dict:
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         _memory.forget(conn, bid)
+        _notes.forget(conn, bid)
+        conn.commit()
         return {"ok": True}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/books")
@@ -873,12 +966,15 @@ def sim_books(x_munim_id: Optional[str] = Header(None)) -> dict:
              "gst_pct": (r[5] / 100) if r[5] else None, "review": r[6], "id": r[7]}
             for r in rows]}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/text")
-async def sim_text(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
-    """Text in any supported language; reply in the same language."""
+def sim_text(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
+    """Text in any supported language; reply in the same language.
+
+    Sync ``def`` on purpose: FastAPI runs it in the worker threadpool, so the
+    blocking DB + model work never stalls the event loop for other users."""
     text = (body.get("text") or "").strip()
     if not text:
         return {"reply": "(empty message)"}
@@ -890,7 +986,7 @@ async def sim_text(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict
         return _converse(text, body.get("language", "auto"), bid, conn, trace,
                          bool(body.get("speak")))
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _summarize_doc(doc_id: int, text: str) -> None:
@@ -932,15 +1028,21 @@ def _pdf_text(path: str, max_pages: int = 3) -> str:
 @app.post("/sim/image")
 async def sim_image(file: UploadFile = File(...), x_munim_id: Optional[str] = Header(None)) -> dict:
     """Simulated bill upload (photo, PNG/JPEG or PDF). Runs the real Ledger
-    pipeline (OCR -> structure)."""
+    pipeline (OCR -> structure). Reads the upload on the loop, then runs the
+    blocking OCR/DB/model pipeline in a worker thread."""
+    image_bytes = await _read_capped(file)  # 413 here, before any work
+    return await anyio.to_thread.run_sync(
+        _sim_image_blocking, image_bytes, file.filename, x_munim_id)
+
+
+def _sim_image_blocking(image_bytes: bytes, filename: Optional[str], x_munim_id: Optional[str]) -> dict:
     conn = _get_conn()
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
         trace.emit("router", "message_in", {"type": "image", "from": "sim"})
-        image_bytes = await _read_capped(file)  # 413 here, before any temp file exists
         with tempfile.NamedTemporaryFile(
-            suffix=Path(file.filename or "bill.jpg").suffix or ".jpg",
+            suffix=Path(filename or "bill.jpg").suffix or ".jpg",
             delete=False,
         ) as f:
             f.write(image_bytes); tmp = f.name
@@ -949,7 +1051,7 @@ async def sim_image(file: UploadFile = File(...), x_munim_id: Optional[str] = He
             text = _pdf_text(tmp) if tmp.lower().endswith(".pdf") else _ocr.read(tmp)
             doc = None
             if text.strip():
-                doc = docstore.save_upload(conn, bid, file.filename or "upload", Path(tmp).read_bytes(), text)
+                doc = docstore.save_upload(conn, bid, filename or "upload", Path(tmp).read_bytes(), text)
                 threading.Thread(target=_summarize_doc, args=(doc["id"], text), daemon=True).start()
                 trace.emit("router", "tool_result", {"saved_as": doc["kind"], "facts": list(doc["facts"])},
                            tool_name="docstore")
@@ -985,7 +1087,7 @@ async def sim_image(file: UploadFile = File(...), x_munim_id: Optional[str] = He
         finally:
             Path(tmp).unlink(missing_ok=True)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/voice")
@@ -994,15 +1096,20 @@ async def sim_voice(
     x_munim_id: Optional[str] = Header(None),
 ) -> dict:
     """Voice note: Bhashini ASR -> English reasoning -> reply translated back
-    and spoken in the same language."""
+    and spoken in the same language. The upload is read on the loop; the blocking
+    ASR/model pipeline runs in a worker thread."""
     if _bhashini is None:
         return {"reply": "Bhashini isn't configured; voice messages aren't available."}
+    audio_bytes = await _read_capped(file)
+    return await anyio.to_thread.run_sync(_sim_voice_blocking, audio_bytes, language, x_munim_id)
+
+
+def _sim_voice_blocking(audio_bytes: bytes, language: str, x_munim_id: Optional[str]) -> dict:
     conn = _get_conn()
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         trace = Trace(business_id=bid); trace.attach_db(conn)
         trace.emit("router", "message_in", {"type": "audio", "from": "sim", "language": language})
-        audio_bytes = await _read_capped(file)
         trace.emit("router", "tool_call", {"bytes": len(audio_bytes)}, tool_name="bhashini.asr")
         try:
             text = _bhashini.speech_to_text(_to_wav(audio_bytes), language=language)  # type: ignore[arg-type]
@@ -1014,7 +1121,7 @@ async def sim_voice(
         out["transcript"] = text
         return out
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _sse(event: str, data: dict) -> str:
@@ -1517,6 +1624,12 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
         yield _sse("stage", {"id": "thinking", "label": "Checking the official rules"})
         reply_en = yield from _run_with_agent_events(lambda: _handle_question(text_en, bid, conn, trace, intent, slots), trace)
         _memory.record_turn(conn, bid, text_en, reply_en, intent, lang)
+        try:
+            _notes.add(conn, bid, text_en)
+            conn.commit()
+        except Exception as exc:
+            conn.rollback()
+            print(f"[notes] not saved: {exc!r}", file=sys.stderr)
         reply = reply_en
         if lang != "en":
             yield _sse("stage", {"id": "translating", "label": "Writing the reply in your language"})
@@ -1545,7 +1658,7 @@ def _chat_stream(kind: str, payload, lang: str, speak: bool, munim_id: Optional[
     except Exception as exc:  # never leave the browser waiting on a dead stream
         yield _sse("fail", {"message": "Something went wrong on my side. Please try again.", "detail": str(exc)[:200]})
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/chat")
@@ -1572,7 +1685,7 @@ def sim_documents(x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"documents": docstore.list_docs(conn, bid),
                 "banks": BANKS, "schemes": SCHEMES}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/documents/{doc_id}/include")
@@ -1583,7 +1696,7 @@ def sim_doc_include(doc_id: int, body: dict, x_munim_id: Optional[str] = Header(
         docstore.set_include(conn, bid, doc_id, bool(body.get("include")))
         return {"ok": True}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/dossier")
@@ -1597,7 +1710,7 @@ def sim_dossier(x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"url": f"/sim/file/{_stash(pdf, 'SaralcreditAI-bank-file.pdf', 'application/pdf')}",
                 "name": "SaralcreditAI-bank-file.pdf", "verify": _latest_verify(conn, bid), "passport": pp}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/application")
@@ -1624,7 +1737,7 @@ def sim_application(body: dict, x_munim_id: Optional[str] = Header(None)) -> dic
         return {"url": f"/sim/file/{_stash(pdf, name, 'application/pdf')}", "name": name,
                 "verify": _latest_verify(conn, bid), "passport": pp}
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _opt_int(v, lo: int = 0, hi: int = 10**10) -> Optional[int]:
@@ -1663,7 +1776,7 @@ def sim_dpr(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"url": f"/sim/file/{_stash(pdf, name, 'application/pdf')}", "name": name,
                 "still_needed": agent.missing(bid, req), "draft": True, "passport": pp}
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _doc_agent(conn: psycopg.Connection, bid: Optional[int] = None) -> _DocAgent:
@@ -1703,7 +1816,7 @@ def sim_docgen_kinds(x_munim_id: Optional[str] = Header(None)) -> dict:
     try:
         return {"kinds": _doc_agent(conn).kinds()}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/docgen")
@@ -1714,7 +1827,7 @@ def sim_docgen(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         trace = Trace(business_id=bid); trace.attach_db(conn)
         return _doc_generate(conn, bid, body, trace)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/docgen/list")
@@ -1725,7 +1838,7 @@ def sim_docgen_list(x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"documents": [{**{k: d[k] for k in ("id", "kind", "fmt", "status", "rating", "created_at")},
                                "flags_count": len(d["flags"])} for d in _docgen_store.list_for(conn, bid)]}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/docgen/{doc_id}/render")
@@ -1738,7 +1851,7 @@ def sim_docgen_render(doc_id: int, body: dict, x_munim_id: Optional[str] = Heade
         except ValueError as exc:
             return {"error": str(exc)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/docgen/{doc_id}/review")
@@ -1751,7 +1864,7 @@ def sim_docgen_review(doc_id: int, x_munim_id: Optional[str] = Header(None)) -> 
         except ValueError as exc:
             return {"error": str(exc)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/docgen/{doc_id}/feedback")
@@ -1765,7 +1878,7 @@ def sim_docgen_feedback(doc_id: int, body: dict, x_munim_id: Optional[str] = Hea
         except ValueError as exc:
             return {"error": str(exc)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/docgen/{doc_id}/revoke")
@@ -1779,7 +1892,7 @@ def sim_docgen_revoke(doc_id: int, x_munim_id: Optional[str] = Header(None)) -> 
             return {"error": "no such document for this business"}
         return {"ok": True, "withdrawn_files": _passport.revoke(conn, bid, doc_id)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/receivables")
@@ -1800,7 +1913,7 @@ def sim_receivables(x_munim_id: Optional[str] = Header(None)) -> dict:
                                 "settled_on": r[6].isoformat() if r[6] else None} for r in rows]
         return out
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/receivables/{entry_id}/payment")
@@ -1815,7 +1928,7 @@ def sim_receivable_mark(entry_id: int, body: dict, x_munim_id: Optional[str] = H
             return {"error": str(exc)}
         return {"ok": True, **res}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/compliance-check")
@@ -1828,7 +1941,7 @@ def sim_compliance_check(x_munim_id: Optional[str] = Header(None)) -> dict:
         out["reply"] = _cc.reply_text(view)
         return out
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/export")
@@ -1843,7 +1956,7 @@ def sim_export(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         data, pp = _issue(conn, bid, data, fmt, "answer", "Saved answer", "\n".join((q, r, ren)))
     finally:
-        conn.close()
+        _put(conn)
     return {"url": f"/sim/file/{_stash(data, name, 'image/png' if fmt == 'png' else 'application/pdf')}", "name": name, "passport": pp}
 
 
@@ -1858,7 +1971,7 @@ def sim_fit_get(x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"attrs": attrs, "fields": fields,
                 "results": [_fit.to_dict(f) for f in _fit.FitAgent(conn).evaluate(bid, attrs)] if attrs else []}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/offer")
@@ -1872,7 +1985,7 @@ def sim_offer(x_munim_id: Optional[str] = Header(None)) -> dict:
         from .agents import offer as _offer
         return _offer.gather(conn, bid)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/fit")
@@ -1900,7 +2013,7 @@ def sim_fit_save(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         fits = _fit.FitAgent(conn).evaluate(bid, attrs)
         return {"attrs": attrs, "results": [_fit.to_dict(f) for f in fits], "text": _fit.reply_text(fits)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/readiness")
@@ -1911,7 +2024,7 @@ def sim_readiness(x_munim_id: Optional[str] = Header(None)) -> dict:
         text, data, act = _readiness_answer(conn, bid)
         return {"text": text, "data": data, "action": act}
     finally:
-        conn.close()
+        _put(conn)
 
 
 
@@ -1952,7 +2065,7 @@ def sim_import(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
             return {"gstr2b_lines": len(lines), "note": "synthetic supplier file; nothing was fetched from the GST portal"}
         return {"error": "kind must be tally, csv or gstr2b"}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/close")
@@ -1971,7 +2084,7 @@ def sim_close(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
             _analyser(conn, bid, start, end, tid, Trace(business_id=bid))
         return _close_view(conn, bid, status, start, end)
     finally:
-        conn.close()
+        _put(conn)
 
 
 
@@ -2015,7 +2128,25 @@ def sim_intelligence(x_munim_id: Optional[str] = Header(None)) -> dict:
         return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs),
                 "agent_signals": bus.all_signals()}
     finally:
-        conn.close()
+        _put(conn)
+
+
+@app.get("/sim/demand")
+def sim_demand(x_munim_id: Optional[str] = Header(None)) -> dict:
+    """Market-demand trend (pattern recognition): the owner's own product-demand pattern read from the
+    ledger series, beside the sector's grounded market-demand facts. Read-only, no web fetch here, no
+    LLM; the month-close Math agent refreshes the stored sector facts. Context only — never a loan figure."""
+    from .analytics import demand as _dem
+    conn = _get_conn()
+    try:
+        bid = _sim_business(conn, x_munim_id)
+        attrs = conn.execute("SELECT attrs FROM businesses WHERE id=%s", (bid,)).fetchone()[0] or {}
+        sector = attrs.get("sector") or attrs.get("activity")
+        internal = _dem.classify(*_dem.load(conn, bid, date.today()))
+        growth = _dem.market_growth_facts(conn, sector)
+        return _dem.reading(internal, growth)
+    finally:
+        _put(conn)
 
 
 @app.get("/sim/report/intelligence")
@@ -2030,7 +2161,7 @@ def sim_report_intelligence(x_munim_id: Optional[str] = Header(None)):
         tok = _stash(pdf, "SaralcreditAI-Intelligence-Report.pdf", "application/pdf")
         return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Intelligence-Report.pdf", "passport": pp}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/report/dossier")
@@ -2045,7 +2176,7 @@ def sim_report_dossier(x_munim_id: Optional[str] = Header(None)):
         tok = _stash(pdf, "SaralcreditAI-Bank-Dossier-Pro.pdf", "application/pdf")
         return {"url": f"/sim/file/{tok}", "name": "SaralcreditAI-Bank-Dossier-Pro.pdf", "passport": pp}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/insights")
@@ -2061,7 +2192,7 @@ def sim_insights(x_munim_id: Optional[str] = Header(None)) -> dict:
             (bid,)).fetchall()]
         return {"insights": ins, "formulas": fs, "math_model_up": _math_llm.health()}
     finally:
-        conn.close()
+        _put(conn)
 
 
 def _close_view(conn, bid, status, start, end) -> dict:
@@ -2103,7 +2234,7 @@ def sim_code(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
     except _gate.GateError as e:
         return {"error": str(e)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/approve")
@@ -2117,7 +2248,7 @@ def sim_approve(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         conn.rollback()
         return {"error": str(e)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/file")
@@ -2131,7 +2262,7 @@ def sim_file(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
         conn.rollback()
         return {"error": str(e), "stale": isinstance(e, _gate.StaleApproval)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/autonomy")
@@ -2143,7 +2274,7 @@ def sim_autonomy(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict:
             _gate.set_autonomy(conn, bid, bool(body["enabled"]))
         return {"enabled": _gate.autonomy_enabled(conn, bid)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 _CONSENT = "loan_eligibility_assessment"
@@ -2156,7 +2287,7 @@ def sim_consent_get(x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return {"on": bool(conn.execute("SELECT has_active_consent(%s,%s)", (bid, _CONSENT)).fetchone()[0])}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/consent")
@@ -2173,7 +2304,7 @@ def sim_consent_set(body: dict, x_munim_id: Optional[str] = Header(None)) -> dic
         conn.commit()
         return {"on": bool(body.get("on"))}
     finally:
-        conn.close()
+        _put(conn)
 
 
 from fastapi.responses import HTMLResponse
@@ -2187,18 +2318,22 @@ def verify_document_page(token: str) -> HTMLResponse:
     try:
         return HTMLResponse(_passport.render_page(_passport.verify(conn, token), token), headers=_PRIVATE_PAGE)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/verify/d/{token}/check")
 async def verify_document_check(token: str, file: UploadFile = File(...)) -> HTMLResponse:
-    from .docgen import passport as _passport
     data = await file.read(25_000_000)
+    return await anyio.to_thread.run_sync(_verify_document_check_blocking, token, data)
+
+
+def _verify_document_check_blocking(token: str, data: bytes) -> HTMLResponse:
+    from .docgen import passport as _passport
     conn = _get_conn()
     try:
         return HTMLResponse(_passport.render_page(_passport.verify(conn, token), token, _passport.file_matches(conn, token, data)), headers=_PRIVATE_PAGE)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/verify/{token}")
@@ -2207,17 +2342,21 @@ def verify_page(token: str) -> HTMLResponse:
     try:
         return HTMLResponse(_proof.render(_proof.verify(conn, token), token))
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/verify/{token}/check")
 async def verify_check(token: str, file: UploadFile = File(...)) -> HTMLResponse:
     data = await _read_capped(file)
+    return await anyio.to_thread.run_sync(_verify_check_blocking, token, data)
+
+
+def _verify_check_blocking(token: str, data: bytes) -> HTMLResponse:
     conn = _get_conn()
     try:
         return HTMLResponse(_proof.render(_proof.verify(conn, token), token, _proof.pdf_matches(conn, token, data)))
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/bank-links")
@@ -2227,7 +2366,7 @@ def sim_bank_links(x_munim_id: Optional[str] = Header(None)) -> dict:
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return {"links": _bank_view.list_links(conn, bid)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/bank-link")
@@ -2245,7 +2384,7 @@ def sim_bank_link(x_munim_id: Optional[str] = Header(None)) -> dict:
     except ValueError as exc:
         return {"error": str(exc)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/bank-link/{link_id}/revoke")
@@ -2255,7 +2394,7 @@ def sim_bank_link_revoke(link_id: int, x_munim_id: Optional[str] = Header(None))
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return {"revoked": _bank_view.revoke(conn, bid, link_id)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 _PRIVATE_PAGE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
@@ -2276,7 +2415,7 @@ def bank_page(token: str, request: Request) -> HTMLResponse:
         seal = _proof.verify(conn, link["seal_token"])
         return HTMLResponse(_bank_view.render(link, token, seal), headers=_PRIVATE_PAGE)
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/bank/{token}/file")
@@ -2289,7 +2428,7 @@ def bank_pdf(token: str, request: Request):
         return Response(content=link["pdf"], media_type="application/pdf", headers={
             **_PRIVATE_PAGE, "Content-Disposition": 'attachment; filename="SaralcreditAI-bank-file.pdf"'})
     finally:
-        conn.close()
+        _put(conn)
 
 
 _EXPLAIN_LIMIT = 20  # per business per day; each one spends Lyzr credits
@@ -2303,7 +2442,7 @@ def sim_guide_read(body: dict, x_munim_id: Optional[str] = Header(None)) -> dict
         bid = _sim_business(conn, x_munim_id); conn.commit()
         return _guide.read_page(conn, bid, _guide.clean_outline(body))
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/guide/explain")
@@ -2336,7 +2475,7 @@ def sim_guide_explain(body: dict, x_munim_id: Optional[str] = Header(None)) -> d
             return {"answer": "I don't have an official answer for that yet.", "by": ""}
         return {"answer": answer, "by": by}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/file/{token}")
@@ -2364,8 +2503,13 @@ def sim_trace(trace_id: str) -> JSONResponse:
 @app.post("/sim/stt")
 async def sim_stt(file: UploadFile = File(...), language: str = Form("en")) -> dict:
     """Speech to text only (no answer). English uses local Whisper; Hindi and Kannada use Bhashini.
-    Falls back to Bhashini if Whisper is down, so dictation keeps working."""
+    Falls back to Bhashini if Whisper is down, so dictation keeps working. Blocking
+    transcription runs in a worker thread so it never stalls the event loop."""
     audio = await _read_capped(file)
+    return await anyio.to_thread.run_sync(_sim_stt_blocking, audio, language)
+
+
+def _sim_stt_blocking(audio: bytes, language: str) -> dict:
     if not audio:
         return {"text": "", "engine": None, "error": "empty audio"}
     if language == "en":
@@ -2399,7 +2543,7 @@ def sim_series(months: int = 12, x_munim_id: Optional[str] = Header(None)) -> di
         return {"months": ["%d-%02d" % m for m in ms], "sales": sales, "purchases": buys, "gross_profit": s["gross_profit"].tolist(),
                 "margin_pct": margin}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/close/last")
@@ -2417,7 +2561,7 @@ def sim_close_last(x_munim_id: Optional[str] = Header(None)) -> dict:
         out["autonomy"] = _gate.autonomy_enabled(conn, bid)
         return out
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.post("/sim/entries/{entry_id}/confirm")
@@ -2430,7 +2574,7 @@ def sim_entry_confirm(entry_id: int, x_munim_id: Optional[str] = Header(None)) -
         Trace(business_id=bid).emit("ui", "tool_call", {"entry": entry_id, "changed": n}, tool_name="entry.confirm")
         return {"ok": bool(n)}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.delete("/sim/entries/{entry_id}")
@@ -2448,7 +2592,7 @@ def sim_entry_delete(entry_id: int, x_munim_id: Optional[str] = Header(None)) ->
         Trace(business_id=bid).emit("ui", "tool_call", {"entry": entry_id, "removed": [str(x) for x in row]}, tool_name="entry.delete")
         return {"ok": True}
     finally:
-        conn.close()
+        _put(conn)
 
 
 @app.get("/sim/template.csv")
@@ -2469,7 +2613,7 @@ def sim_facts() -> dict:
             "SELECT count(*), count(DISTINCT scheme_code) FROM scheme_clauses WHERE superseded_at IS NULL").fetchone()
         return {"clauses": int(row[0]), "schemes": int(row[1]), "languages": 3, "public": _public_guard.enabled()}
     finally:
-        conn.close()
+        _put(conn)
 
 
 from fastapi.staticfiles import StaticFiles
@@ -2487,6 +2631,8 @@ if _ENTRY.is_dir():
 _MARKET = Path(__file__).parent.parent / "sim_ui_bank"
 if _MARKET.is_dir():
     app.mount("/market", StaticFiles(directory=str(_MARKET), html=True), name="market")
+_accounts_api.install(app, POOL, lambda: _ledger, _read_capped)
+app.add_middleware(_accounts_api.SessionMiddleware, pool=POOL)  # added before public_guard, so it runs inside it
 if _public_guard.enabled():  # reachable from the internet: closed routes, per-visitor sample business, rate limits
     _public_guard.install(app)
 
@@ -2526,8 +2672,16 @@ def bank_assurance(file: dict) -> dict:
     owner window before sealing and by the bank window after unlocking.
 
     The certificate is Ed25519-signed by the issuer key so a bank can verify,
-    offline, that SaralcreditAI minted it (see /certapi/verify)."""
-    return _assurance.assure(file or {}, signer=_attestation.default_signer())
+    offline, that SaralcreditAI minted it (see /certapi/verify).
+
+    Figures posted by a browser cannot be trusted, so only the registered made-up
+    sample files are signed. Anything else comes back as an unsigned preview."""
+    file = file or {}
+    sample = _sample_files.is_registered(file)
+    result = _assurance.assure(file, signer=_attestation.default_signer() if sample else None)
+    if result["certificate"]:
+        result["certificate"]["sample" if sample else "preview"] = True
+    return result
 
 
 @app.get("/certapi/issuer")
@@ -2589,6 +2743,10 @@ def market_unlock(payload: dict) -> dict:
         fee = int(payload.get("fee") or 0)
     except (TypeError, ValueError):
         fee = 0
+    if _loanfile.business_of(file_id) is not None:
+        with POOL.connection() as conn:
+            if not _accounts_api.is_listed(conn, file_id):
+                return {"ok": False, "reason": "The owner has taken this file off the marketplace."}
     return _ledger.record_unlock(bank_id, file_id, fee)
 
 
@@ -2618,34 +2776,43 @@ def market_thread(file_id: str) -> dict:
             "pending_for_owner": _ledger.pending_for_owner(file_id)}
 
 
+def _only_owner(request: Request, file_id: str) -> None:
+    if not _accounts_api.may_manage(request, file_id):
+        raise HTTPException(403, "Only the owner of this file can do that.")
+
+
 @app.post("/ownerapi/answer")
-def market_answer(payload: dict) -> dict:
+def market_answer(payload: dict, request: Request) -> dict:
     """The owner answers a lender's question."""
     payload = payload or {}
+    _only_owner(request, str(payload.get("file_id") or ""))
     return {"ok": True, "message": _ledger.answer(
         str(payload.get("file_id") or ""), str(payload.get("q_id") or ""),
         str(payload.get("text") or ""))}
 
 
 @app.get("/ownerapi/access/{file_id}")
-def market_access(file_id: str) -> dict:
+def market_access(file_id: str, request: Request) -> dict:
     """Who accessed this file and when — the owner's DPDP access/transparency view."""
+    _only_owner(request, file_id)
     return {"file_id": file_id, "revoked": _ledger.is_revoked(file_id),
             "access_log": _ledger.access_log(file_id)}
 
 
 @app.post("/ownerapi/revoke")
-def market_revoke(payload: dict) -> dict:
+def market_revoke(payload: dict, request: Request) -> dict:
     """Owner withdraws consent for a listing (DPDP erasure/revoke)."""
     file_id = str((payload or {}).get("file_id") or "").strip()
+    _only_owner(request, file_id)
     if not file_id:
         return {"ok": False, "reason": "file_id is required"}
     return {"ok": True, **_ledger.revoke(file_id)}
 
 
 @app.post("/ownerapi/reinstate")
-def market_reinstate(payload: dict) -> dict:
+def market_reinstate(payload: dict, request: Request) -> dict:
     file_id = str((payload or {}).get("file_id") or "").strip()
+    _only_owner(request, file_id)
     if not file_id:
         return {"ok": False, "reason": "file_id is required"}
     return {"ok": True, **_ledger.reinstate(file_id)}
@@ -2695,7 +2862,7 @@ def _owner_intel_for(file_id: str) -> Optional[dict]:
             return {"profile": _profile.to_dict(prof), "recommendations": _recs.to_list(recs),
                     "signals": bus.all_signals()}
         finally:
-            conn.close()
+            _put(conn)
     except Exception:
         return None
 
@@ -2734,12 +2901,43 @@ def bank_assistant(payload: dict) -> dict:
     return _bank_assistant.answer(question, file, portfolio=portfolio, bus=bus)
 
 
+_HEALTH_CACHE: dict = {"ts": 0.0, "val": None}
+_HEALTH_TTL = float(os.environ.get("HEALTH_TTL_S", "15"))
+
+
 @app.get("/health")
 def health() -> dict:
-    model_ok = _llm.health()
+    """Cached so a frequent monitor can't tie up a worker thread on the LLM /
+    WhatsApp network probes once per poll."""
+    import time as _time
+    now = _time.time()
+    if _HEALTH_CACHE["val"] is not None and (now - _HEALTH_CACHE["ts"]) < _HEALTH_TTL:
+        return _HEALTH_CACHE["val"]
+    try:
+        model_ok = _llm.health()
+    except Exception:
+        model_ok = False
     try:
         _wa.verify_credentials()
         wa_ok = True
     except Exception:
         wa_ok = False
-    return {"model": model_ok, "whatsapp": wa_ok, "bhashini": _bhashini is not None}
+    val = {"model": model_ok, "whatsapp": wa_ok, "bhashini": _bhashini is not None}
+    _HEALTH_CACHE["val"] = val; _HEALTH_CACHE["ts"] = now
+    return val
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    """Cheap liveness probe: confirms the process and DB pool respond, with no
+    external network calls. Use this for uptime monitors / the watchdog."""
+    try:
+        with POOL.connection() as c:
+            c.execute("SELECT 1")
+        db_ok = True
+    except Exception:
+        db_ok = False
+    stats = POOL.get_stats()
+    return {"ok": db_ok, "pool_size": stats.get("pool_size"),
+            "pool_available": stats.get("pool_available"),
+            "requests_waiting": stats.get("requests_waiting")}

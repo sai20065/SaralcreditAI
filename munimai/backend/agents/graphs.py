@@ -34,6 +34,8 @@ OWNER_DISPLAY: frozenset[str] = frozenset({
     "receivables",       # who owes the owner money
     "compliance_check",  # registrations / licences needed
     "math",              # deterministic maths (close-the-month, intelligence)
+    "demand",            # market-demand trend (pattern recognition on sales + grounded sector demand);
+                         # computed from the owner's books, shown on both the owner and bank windows
     "memory",            # what we remember about the owner
     "doc_agent",         # named document generation
     "dpr",               # detailed project report

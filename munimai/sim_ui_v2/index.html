@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/ui2/vendor/fonts.css">
 <link rel="stylesheet" href="/ui2/vendor/scai-core.css">
 <link rel="stylesheet" href="/ui2/app.css">
+<link rel="stylesheet" href="/ui2/account.css">
 <script src="/ui2/vendor/lucide.min.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
       <div class="seg" role="group" aria-label="Language">
         <button data-l="kn" aria-pressed="false" lang="kn">ಕನ್ನಡ</button><button data-l="hi" aria-pressed="false" lang="hi">हिन्दी</button><button data-l="en" aria-pressed="false">English</button>
       </div>
+      <button class="ac-btn" id="acBtn" type="button" hidden></button>
       <button class="iconbtn" id="themeBtn" aria-label="Switch light or dark theme"><i data-lucide="moon"></i></button>
       <button class="iconbtn" id="sideBtn" aria-label="Show books, readiness and files" aria-expanded="false"><i data-lucide="panel-right"></i></button>
     </div>
@@ -48,6 +50,7 @@
           <div class="status" id="status" aria-live="polite"></div>
           <div class="bar">
             <button class="tool" id="attach" aria-label="Attach a bill (photo, PNG, JPEG, PDF) or audio"><i data-lucide="paperclip"></i></button>
+            <button class="tool" id="camera" type="button"><i data-lucide="camera"></i></button>
             <textarea id="msg" rows="1" aria-label="Your message"></textarea>
             <button class="tool" id="dictate" aria-label="Dictate: speak and the words appear here"><i data-lucide="audio-lines"></i></button>
             <button class="tool" id="optBtn" aria-label="Voice options" aria-expanded="false" aria-controls="dockopts"><i data-lucide="sliders-horizontal"></i></button>
@@ -201,5 +204,8 @@
 <script src="/ui2/i18n.js"></script>
 <script src="/ui2/i18n_v2.js"></script>
 <script src="/ui2/app.js"></script>
+<script src="/ui2/docscan.js"></script>
+<script src="/ui2/camera.js"></script>
+<script src="/ui2/account.js"></script>
 </body>
 </html>

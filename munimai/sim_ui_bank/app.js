@@ -59,10 +59,57 @@
     return true;
   }
 
+  // the business photo the owner uploaded, or a plain trade placeholder
+  var TRADE_ICON = { tailoring: "scissors", kirana: "store", food: "utensils", manuf: "factory", services: "wrench" };
+  function ownerImage(f) {
+    var img = f.images || {};
+    var pic = img.photo
+      ? '<img class="fc-photo" src="' + img.photo + '" alt="Photo of ' + escapeHtml(f.owner) + '" loading="lazy">'
+      : '<div class="fc-photo fc-none">' + icon(TRADE_ICON[f.tradeKey] || "building-2") + "<span>No photo</span></div>";
+    var logo = img.logo ? '<img class="fc-logo" src="' + img.logo + '" alt="">' : '<span class="fc-logo fc-initial">' + escapeHtml((f.owner || "?").charAt(0)) + "</span>";
+    return '<div class="fc-media">' + pic + logo + '<div class="fc-owner">' + escapeHtml(f.owner) + "</div></div>";
+  }
+
+  // an account owner's figures and numbers are only sent to a lender who has unlocked the file
+  function loadFull(id) {
+    return fetch("/bankapi/file/" + encodeURIComponent(id) + "?bank_id=" + encodeURIComponent(BANK_ID))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (res) {
+        res.file.full = true;
+        FILES = FILES.map(function (x) { return x.id === id ? res.file : x; });
+      });
+  }
+
+  function loadListings() {
+    fetch("/bankapi/listings")
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (res) {
+        var mine = res.files || [];
+        if (!mine.length) return;
+        var ids = mine.map(function (f) { return f.id; });
+        FILES = mine.concat(FILES.filter(function (f) { return ids.indexOf(f.id) === -1; }));
+        render();
+      })
+      .catch(function () {});
+  }
+
   function trustRow(f) {
+    if (f.account)
+      return '<div class="trust"><span class="dot ind"></span>Trust: <b>&nbsp;Indicative</b>&nbsp;&middot; from the owner and their books, not yet verified</div>';
     if (f.trust === "verified")
       return '<div class="trust"><span class="dot"></span>Trust: <b>&nbsp;Verified</b>&nbsp;&middot; all sources reconciled</div>';
     return '<div class="trust"><span class="dot ind"></span>Trust: <b>&nbsp;Indicative</b>&nbsp;&middot; thin bureau file</div>';
+  }
+
+  function demandRow(f) {
+    var d = f.demand;
+    if (!d || !d.label) return "";
+    var pos = d.label === "growing" || d.label === "steady" || d.label === "seasonal";
+    var ico = d.label === "growing" ? "trending-up" : d.label === "declining" ? "trending-down" : d.label === "volatile" ? "activity" : "minus";
+    var cap = d.label.charAt(0).toUpperCase() + d.label.slice(1);
+    var mkt = d.market ? ' &middot; <span class="dm-mkt">' + escapeHtml(d.market) + (d.source ? " (" + d.source + ")" : "") + "</span>" : "";
+    return '<div class="demand ' + (pos ? "pos" : "warn") + '" title="Market-demand context for valuation — not a credit score">' +
+      icon(ico) + "Demand: <b>&nbsp;" + cap + "</b>" + mkt + "</div>";
   }
 
   function card(f, m) {
@@ -84,12 +131,12 @@
         '<span class="match-p">' + (m.best ? icon("sparkles") : "") + m.match_pct + "% file-match</span>" +
         '<span class="match-r">' + (m.reasons || []).slice(0, 3).join(" · ") + "</span></div>";
     }
-    return '<article class="filecard">' + matchbar +
+    return '<article class="filecard">' + ownerImage(f) + matchbar +
       '<div class="fhead"><div><h3 class="ftrade">' + f.trade + '</h3>' +
       '<p class="floc">' + icon("map-pin") + f.area + ", " + f.district + " · " + f.id + "</p></div>" +
       '<div class="need"><div class="n">' + rupee(f.need) + '</div><div class="l">' + f.needLabel + "</div></div></div>" +
       '<div class="badges">' + vbadges + "</div>" +
-      trustRow(f) +
+      trustRow(f) + demandRow(f) +
       '<div class="frow"><span class="expiry">' + icon("timer") + " consent " + f.expiryDays + "d left</span>" + btn + "</div>" +
       "</article>";
   }
@@ -155,6 +202,8 @@
         render(); openPortfolio(id);
       })
       .catch(function () {
+        var f = FILES.filter(function (x) { return x.id === id; })[0];
+        if (f && f.account) { alert("Could not reach the server, so nothing was unlocked."); return; }
         // Offline fallback keeps the demo usable; still records intent locally.
         unlocked[id] = true; save("scai_unlocked", unlocked);
         render(); openPortfolio(id);
@@ -237,14 +286,15 @@
   }
   function pfFin(p) {
     var f = p.financials || {}, a = p.affordability || {};
+    var own = !!(currentFile && currentFile.account), none = own && !f.avg_monthly_inflow, D = "\u2014";
     var rows = [
-      ["Average monthly inflow", rupee(f.avg_monthly_inflow || 0), "Account Aggregator"],
-      ["Annualised inflow", rupee(f.annual_inflow || 0), "12 × monthly"],
-      ["Operating margin", (f.operating_margin_pct || 0) + "%", "from consented books"],
-      ["Existing debt service", rupee(f.existing_emi || 0) + "/mo", "on the bank statement"],
-      ["Monthly surplus", rupee(f.monthly_surplus || 0), "after existing EMI"],
+      ["Average monthly inflow", none ? D : rupee(f.avg_monthly_inflow || 0), none ? "no books yet" : (own ? "owner\u2019s books, not verified" : "Account Aggregator")],
+      ["Annualised inflow", none ? D : rupee(f.annual_inflow || 0), "12 \u00d7 monthly"],
+      ["Operating margin", none ? D : (f.operating_margin_pct || 0) + "%", own ? "owner\u2019s books, not verified" : "from consented books"],
+      ["Existing debt service", none ? D : rupee(f.existing_emi || 0) + "/mo", own ? "not known without a bank statement" : "on the bank statement"],
+      ["Monthly surplus", none ? D : rupee(f.monthly_surplus || 0), "after existing EMI"],
       ["Indicative EMI on ask", rupee(a.proposed_emi || 0), "36-month, indicative"],
-      ["Ask ÷ annual inflow", (f.ask_to_annual_inflow != null ? f.ask_to_annual_inflow : "—"), "leverage of the ask"]
+      ["Ask \u00f7 annual inflow", (f.ask_to_annual_inflow != null ? f.ask_to_annual_inflow : D), "leverage of the ask"]
     ];
     return '<section class="pf-sec" id="pf-fin"><h3>' + icon("trending-up") + "Financial analysis</h3>" +
       '<div class="pf-split"><div class="pf-rows">' + rows.map(function (r) {
@@ -302,11 +352,16 @@
   function openPortfolio(id) {
     var f = FILES.filter(function (x) { return x.id === id; })[0];
     if (!f) return;
+    if (f.account && !f.full) {
+      loadFull(id).then(function () { openPortfolio(id); }).catch(function () { alert("This file is no longer available."); });
+      return;
+    }
     currentFile = f;              // give the lending-analyst chat this file's context
     var el = $("#portfolio");
     el.innerHTML =
       '<div class="pf-wrap"><header class="pf-top">' +
         '<button class="btn ghost pf-back" id="pfBack">' + icon("arrow-left") + "Marketplace</button>" +
+        (f.images && f.images.photo ? '<img class="pf-photo" src="' + f.images.photo + '" alt="">' : "") +
         '<div class="pf-title"><h2>' + f.trade + " · " + f.owner + "</h2>" +
         '<p>' + icon("map-pin") + f.area + ", " + f.district + " · " + f.id + " · needs <b>" + rupee(f.need) + "</b> for " + f.needLabel + "</p></div>" +
         '<button class="iconbtn" id="pfClose" aria-label="Close">' + icon("x") + "</button></header>" +
@@ -545,6 +600,12 @@
     var cls = n.lendable ? "ver" : "ind";
     var s = "<h3>Lender’s note · market agent</h3>";
     s += '<div class="lnote ' + cls + '"><div class="lh">' + icon(n.lendable ? "circle-check" : "alert-triangle") + (n.headline || "") + "</div>";
+    if (n.demand && n.demand.label) {
+      var dcap = n.demand.label.charAt(0).toUpperCase() + n.demand.label.slice(1);
+      s += '<div class="lk">Market demand (context, not a sanction)</div><ul><li>' +
+        escapeHtml(dcap) + (n.demand.market ? " &middot; " + escapeHtml(n.demand.market) + (n.demand.source ? " (" + escapeHtml(n.demand.source) + ")" : "") : "") +
+        "</li></ul>";
+    }
     if (n.strengths && n.strengths.length)
       s += '<div class="lk">Strengths</div><ul>' + n.strengths.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
     if (n.watch_items && n.watch_items.length)
@@ -667,5 +728,6 @@
   initTheme();
   initChat();
   render();
+  loadListings();
   syncUnlocks();
 })();
