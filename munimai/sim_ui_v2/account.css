@@ -48,3 +48,8 @@
 .ac-docs li>span:first-child{width:1.2em;flex:none;text-align:center}
 .ac-docs li.ds-on_file,.ac-docs li.ds-have{color:var(--ink)}
 .ac-docs li.ds-guided{opacity:.8}
+
+/* profile: two fields up front, everything else folded away */
+.ac-more{margin:14px 0 4px;border-top:1px solid var(--line);padding-top:10px}
+.ac-more>summary{cursor:pointer;font-weight:600;color:var(--teal-d,var(--ink));min-height:40px;display:flex;align-items:center}
+.ac-more[open]>summary{margin-bottom:10px}

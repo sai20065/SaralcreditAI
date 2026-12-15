@@ -11,7 +11,7 @@
       ds_on_file: 'On file', ds_have: 'You have it', ds_not_have: 'Skipped', ds_later: 'Later', ds_open: 'Not asked yet', ds_guided: 'Bank will guide you',
       upAdd: 'Add a photo of it now? It makes your file stronger.', upCam: 'Take a photo', upGal: 'Choose from gallery or files', upSkip: 'Not now',
       upBusy: 'Reading it', upBig: 'That file is too large. Send one under', upFail: 'I could not upload that. Check your connection and try again.',
-      upRetry: 'I could not read that clearly. Try again with better light, closer and flat.', upLogin: 'Log in to keep a list of your papers.', chatBtn: 'Documents my bank may ask for',
+      upRetry: 'I could not read that clearly. Try again with better light, closer and flat.', upLogin: 'Set up your business to keep a list of your papers.', chatBtn: 'Documents my bank may ask for',
       chatIntro: 'Here are the papers banks usually ask for, and where you stand.'
     },
     hi: {
@@ -21,7 +21,7 @@
       ds_on_file: 'फ़ाइल में है', ds_have: 'आपके पास है', ds_not_have: 'छोड़ा गया', ds_later: 'बाद में', ds_open: 'अभी पूछा नहीं', ds_guided: 'बैंक बताएगा',
       upAdd: 'क्या अभी इसकी फ़ोटो जोड़ेंगे? इससे आपकी फ़ाइल मज़बूत होती है।', upCam: 'फ़ोटो खींचें', upGal: 'गैलरी या फ़ाइल से चुनें', upSkip: 'अभी नहीं',
       upBusy: 'पढ़ रहा हूँ', upBig: 'यह फ़ाइल बहुत बड़ी है। इससे छोटी भेजें:', upFail: 'मैं इसे अपलोड नहीं कर पाया। कनेक्शन देखकर फिर कोशिश करें।',
-      upRetry: 'यह साफ़ पढ़ा नहीं गया। अच्छी रोशनी में, पास से और सीधी फ़ोटो फिर लें।', upLogin: 'अपने काग़ज़ों की सूची रखने के लिए लॉग इन करें।', chatBtn: 'बैंक कौन से काग़ज़ माँग सकता है',
+      upRetry: 'यह साफ़ पढ़ा नहीं गया। अच्छी रोशनी में, पास से और सीधी फ़ोटो फिर लें।', upLogin: 'अपने काग़ज़ों की सूची रखने के लिए अपना कारोबार जोड़ें।', chatBtn: 'बैंक कौन से काग़ज़ माँग सकता है',
       chatIntro: 'ये वे काग़ज़ हैं जो बैंक आमतौर पर माँगते हैं, और आप कहाँ तक पहुँचे हैं।'
     },
     kn: {
@@ -31,7 +31,7 @@
       ds_on_file: 'ಫೈಲ್‌ನಲ್ಲಿದೆ', ds_have: 'ನಿಮ್ಮ ಬಳಿ ಇದೆ', ds_not_have: 'ಬಿಡಲಾಗಿದೆ', ds_later: 'ನಂತರ', ds_open: 'ಇನ್ನೂ ಕೇಳಿಲ್ಲ', ds_guided: 'ಬ್ಯಾಂಕ್ ತಿಳಿಸುತ್ತದೆ',
       upAdd: 'ಇದರ ಫೋಟೋವನ್ನು ಈಗ ಸೇರಿಸುತ್ತೀರಾ? ನಿಮ್ಮ ಫೈಲ್ ಬಲವಾಗುತ್ತದೆ.', upCam: 'ಫೋಟೋ ತೆಗೆಯಿರಿ', upGal: 'ಗ್ಯಾಲರಿ ಅಥವಾ ಫೈಲ್‌ಗಳಿಂದ ಆರಿಸಿ', upSkip: 'ಈಗ ಬೇಡ',
       upBusy: 'ಓದುತ್ತಿದ್ದೇನೆ', upBig: 'ಈ ಫೈಲ್ ತುಂಬಾ ದೊಡ್ಡದು. ಇದಕ್ಕಿಂತ ಚಿಕ್ಕದನ್ನು ಕಳುಹಿಸಿ:', upFail: 'ಅಪ್‌ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-      upRetry: 'ಸ್ಪಷ್ಟವಾಗಿ ಓದಲಾಗಲಿಲ್ಲ. ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ, ಹತ್ತಿರದಿಂದ, ಸಮತಟ್ಟಾಗಿ ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ.', upLogin: 'ನಿಮ್ಮ ದಾಖಲೆ ಪಟ್ಟಿ ಇಡಲು ಲಾಗಿನ್ ಮಾಡಿ.', chatBtn: 'ಬ್ಯಾಂಕ್ ಕೇಳಬಹುದಾದ ದಾಖಲೆಗಳು',
+      upRetry: 'ಸ್ಪಷ್ಟವಾಗಿ ಓದಲಾಗಲಿಲ್ಲ. ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ, ಹತ್ತಿರದಿಂದ, ಸಮತಟ್ಟಾಗಿ ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ.', upLogin: 'ನಿಮ್ಮ ದಾಖಲೆ ಪಟ್ಟಿ ಇಡಲು ನಿಮ್ಮ ವ್ಯಾಪಾರ ಹೊಂದಿಸಿ.', chatBtn: 'ಬ್ಯಾಂಕ್ ಕೇಳಬಹುದಾದ ದಾಖಲೆಗಳು',
       chatIntro: 'ಬ್ಯಾಂಕ್‌ಗಳು ಸಾಮಾನ್ಯವಾಗಿ ಕೇಳುವ ದಾಖಲೆಗಳು ಇವು, ಮತ್ತು ನೀವು ಎಲ್ಲಿದ್ದೀರಿ.'
     }
   };

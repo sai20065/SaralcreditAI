@@ -1,6 +1,7 @@
-"""Owner accounts: phone-number login, sessions, profile and business images.
+"""Owner accounts: quick start (company name + GST number), sessions, profile and business images.
 
-The phone number is NOT verified (no OTP step yet), so anyone who knows a number can open that account.
+Demo start: nobody signs in. The GST number is the key that brings a person back to the same account, and it is NOT verified, so
+anyone who knows a GSTIN can open that account. The older phone login is kept for local use and tests, also unverified.
 An account never attaches to an existing WhatsApp or visitor business for that number; it gets its own.
 """
 
@@ -48,22 +49,44 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _open_session(conn: psycopg.Connection, owner_id: int, *, label: str = "My business", gstin: Optional[str] = None) -> dict:
+    biz = conn.execute("SELECT id FROM businesses WHERE owner_id=%s", (owner_id,)).fetchone()
+    if not biz:
+        biz = conn.execute(
+            "INSERT INTO businesses (whatsapp_phone, display_name, language, is_synthetic, owner_id, gstin)"
+            " VALUES (%s,%s,'en',FALSE,%s,%s) RETURNING id", (f"acct:{owner_id}", label, owner_id, gstin)).fetchone()
+    token = secrets.token_urlsafe(32)
+    conn.execute("INSERT INTO owner_sessions (token_hash, owner_id, expires_at) VALUES (%s,%s,%s)",
+                 (_hash(token), owner_id, datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS)))
+    return {"owner_id": owner_id, "business_id": biz[0], "token": token}
+
+
 def login(conn: psycopg.Connection, phone: str, name: str = "") -> dict:
     """Find or create the owner and their business, and open a session. ``phone`` must already be normalized."""
     name = clean(name, 60)
     row = conn.execute(
         "INSERT INTO owners (phone, name) VALUES (%s,%s) ON CONFLICT (phone) DO UPDATE SET last_login_at=now()"
         " RETURNING id, (xmax = 0)", (phone, name)).fetchone()
-    owner_id, is_new = row[0], row[1]
-    biz = conn.execute("SELECT id FROM businesses WHERE owner_id=%s", (owner_id,)).fetchone()
-    if not biz:
-        biz = conn.execute(
-            "INSERT INTO businesses (whatsapp_phone, display_name, language, is_synthetic, owner_id)"
-            " VALUES (%s,'My business','kn',FALSE,%s) RETURNING id", (f"acct:{owner_id}", owner_id)).fetchone()
-    token = secrets.token_urlsafe(32)
-    conn.execute("INSERT INTO owner_sessions (token_hash, owner_id, expires_at) VALUES (%s,%s,%s)",
-                 (_hash(token), owner_id, datetime.now(timezone.utc) + timedelta(days=SESSION_DAYS)))
-    return {"owner_id": owner_id, "business_id": biz[0], "token": token, "is_new": is_new}
+    return {**_open_session(conn, row[0]), "is_new": row[1]}
+
+
+GSTIN_RE = re.compile(r"\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]")
+
+
+def quick_start(conn: psycopg.Connection, company: str, gstin: str) -> dict:
+    """Open (or come back to) the account for this GST number. Returns {"error": ...} when the two answers are not usable."""
+    company, gstin = clean(company, 80), clean(gstin, 15).upper()
+    if not company:
+        return {"error": "Enter your company name."}
+    if not GSTIN_RE.fullmatch(gstin):
+        return {"error": "That GST number does not look right. It has 15 characters, like 29ABCDE1234F1Z5."}
+    row = conn.execute(
+        "INSERT INTO owners (gstin_key, name) VALUES (%s,'') ON CONFLICT (gstin_key) DO UPDATE SET last_login_at=now()"
+        " RETURNING id, (xmax = 0)", (gstin,)).fetchone()
+    sess = _open_session(conn, row[0], label=company, gstin=gstin)
+    if row[1]:                                   # new account: the name and GSTIN go on the business now
+        conn.execute("UPDATE businesses SET display_name=%s, gstin=%s WHERE id=%s", (company, gstin, sess["business_id"]))
+    return {**sess, "is_new": row[1]}
 
 
 def resolve(conn: psycopg.Connection, token: str) -> Optional[tuple[int, int]]:
@@ -87,7 +110,7 @@ def profile(conn: psycopg.Connection, bid: int) -> dict:
     attrs = r[6] or {}
     images = {k: f"/media/business/{bid}/{k}?v={s[:8]}" for k, s in
               conn.execute("SELECT kind, sha256 FROM business_images WHERE business_id=%s", (bid,))}
-    return {"phone": r[0], "owner_name": r[1], "business_name": "" if r[2] == "My business" else r[2], "gstin": r[3] or "",
+    return {"phone": r[0] or "", "owner_name": r[1], "business_name": "" if r[2] == "My business" else r[2], "gstin": r[3] or "",
             "udyam": r[4] or "", "language": r[5], "pan": attrs.get("pan", ""), "sector": attrs.get("sector_key", ""),
             "district": attrs.get("district", ""), "area": attrs.get("area", ""), "pincode": attrs.get("pincode", ""),
             "loan_amount": attrs.get("loan_amount") or "", "loan_purpose": attrs.get("loan_purpose", ""),
@@ -95,7 +118,12 @@ def profile(conn: psycopg.Connection, bid: int) -> dict:
 
 
 def save_profile(conn: psycopg.Connection, bid: int, body: dict) -> dict:
-    """Validate and store. Returns {"error": ...} or the saved profile."""
+    """Validate and store. Returns {"error": ...} or the saved profile. Fields missing from ``body`` keep their stored value."""
+    cur = profile(conn, bid)
+    keep = {"business_name": cur["business_name"], "owner_name": cur["owner_name"], "gstin": cur["gstin"], "udyam": cur["udyam"], "pan": cur["pan"],
+            "pincode": cur["pincode"], "sector": cur["sector"], "district": cur["district"], "area": cur["area"],
+            "loan_amount": cur["loan_amount"], "loan_purpose": cur["loan_purpose"]}
+    body = {**keep, **{k: v for k, v in body.items() if k in keep}}
     name = clean(body.get("business_name"))
     if not name:
         return {"error": "Enter your business name."}

@@ -801,3 +801,6 @@ button.chip:hover{background:var(--wash)}
 }
 @media(max-width:560px){.hero h1,.hero p{overflow-wrap:anywhere;hyphens:auto}.hero .row{flex-wrap:wrap}.hero .btn{flex:1 1 100%}}
 @media(max-width:560px){.chip{max-width:100%;white-space:normal;line-height:1.25}.foot{flex-wrap:wrap}}
+
+/* the shopfront logo carries its own tile */
+.logo .mark{background:transparent!important}

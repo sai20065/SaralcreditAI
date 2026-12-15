@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MAX_MB=15;
-let lang=localStorage.getItem('munim_lang')||'kn';
+let lang=localStorage.getItem('munim_lang')||'en';
 let state='idle',ctl=null,player=null,clipQ=[],clipsDone=true,levelRAF=0,curQ='',lastLang='en',hold=false;
 let munimId=localStorage.getItem('munim_id');
 if(!munimId){munimId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('munim_id',munimId);}

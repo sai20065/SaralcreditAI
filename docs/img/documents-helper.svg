@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="Documents helper: one question at a time. Have it: add by camera or gallery. Do not have it: a short tip and never asked again.">
+  <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1,1 L14,8 L1,15 Z" fill="#6A68A8"/></marker></defs>
+  <rect width="1200" height="420" rx="24" fill="#F5F3FF"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#14143A">
+    <rect x="30" y="40" width="300" height="200" rx="22" fill="#9B7BFF"/>
+    <text x="180" y="92" font-size="40" text-anchor="middle">❓</text>
+    <text x="180" y="132" font-size="26" font-weight="800" text-anchor="middle">One question</text>
+    <text x="180" y="162" font-size="26" font-weight="800" text-anchor="middle">at a time</text>
+    <text x="180" y="196" font-size="18" text-anchor="middle">Most important papers first.</text>
+    <text x="180" y="220" font-size="18" text-anchor="middle">Skips what it can already see.</text>
+
+    <path d="M334 110C372 110 372 90 408 90" fill="none" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/>
+    <path d="M334 172C372 172 372 192 408 192" fill="none" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/>
+
+    <rect x="414" y="50" width="340" height="84" rx="22" fill="#3FE0A8"/><text x="438" y="90" font-size="23" font-weight="800" fill="#14143A">✅ Yes, I have it</text><text x="438" y="122" font-size="19" fill="#14143A">Camera or gallery upload</text>
+    <path d="M758 92H806" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/>
+    <rect x="812" y="50" width="358" height="84" rx="22" fill="#ffffff"/><text x="836" y="90" font-size="23" font-weight="800" fill="#14143A">📁 Added to the loan file</text><text x="836" y="122" font-size="19" fill="#14143A">Read, recognised, marked on file</text>
+
+    <rect x="414" y="152" width="340" height="84" rx="22" fill="#FFD58A"/><text x="438" y="192" font-size="23" font-weight="800" fill="#14143A">🙂 I don't have it</text><text x="438" y="224" font-size="19" fill="#14143A">A perfectly fine answer</text>
+    <path d="M758 194H806" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/>
+    <rect x="812" y="152" width="358" height="84" rx="22" fill="#ffffff"/><text x="836" y="192" font-size="23" font-weight="800" fill="#14143A">💡 A short tip, then skip</text><text x="836" y="224" font-size="19" fill="#14143A">How to get it. Never asked again.</text>
+
+    <text x="30" y="290" font-size="22" font-weight="800">🛡️ Built-in limits so owners are never worn out</text>
+    <g font-size="19" font-weight="600" text-anchor="middle">
+      <rect x="30" y="308" width="270" height="70" rx="35" fill="#ffffff"/><text x="165" y="350">3 questions a day at most</text>
+      <rect x="316" y="308" width="318" height="70" rx="35" fill="#ffffff"/><text x="475" y="350">2 skips in a row: quiet for the day</text>
+      <rect x="650" y="308" width="270" height="70" rx="35" fill="#ffffff"/><text x="785" y="350">Only key papers after 3 skips</text>
+      <rect x="936" y="308" width="234" height="70" rx="35" fill="#ffffff"/><text x="1053" y="350">"Stop asking": a week</text>
+    </g>
+  </g>
+</svg>

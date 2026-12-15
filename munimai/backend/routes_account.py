@@ -67,7 +67,7 @@ def may_manage(request: Request, fid: str) -> bool:
 def _require(request: Request) -> tuple[int, int]:
     owner = request.scope.get("scai_owner")
     if not owner:
-        raise HTTPException(401, "Please log in with your phone number.")
+        raise HTTPException(401, "Please set up your business first.")
     return owner
 
 
@@ -88,6 +88,19 @@ def install(app: FastAPI, pool, ledger: Callable, read_upload: Callable) -> None
             raise HTTPException(422, "Enter a 10-digit Indian mobile number.")
         with pool.connection() as conn:
             s = accounts.login(conn, phone, body.get("name", ""))
+        https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+        response.set_cookie(COOKIE, s["token"], max_age=accounts.SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
+        return {"ok": True, "is_new": s["is_new"]}
+
+    @app.post("/auth/start")
+    def start(body: dict, request: Request, response: Response) -> dict:
+        """Demo start: a company name and a GST number are all that is needed. No sign-in."""
+        if not phone_login_allowed():
+            raise HTTPException(403, "Accounts are switched off on this public demo.")
+        with pool.connection() as conn:
+            s = accounts.quick_start(conn, (body or {}).get("company", ""), (body or {}).get("gstin", ""))
+        if s.get("error"):
+            raise HTTPException(422, s["error"])
         https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
         response.set_cookie(COOKIE, s["token"], max_age=accounts.SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
         return {"ok": True, "is_new": s["is_new"]}

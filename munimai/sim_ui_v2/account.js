@@ -1,13 +1,13 @@
-/* Owner account: phone login, profile, photos, the account's own loan file and the Account Aggregator sandbox.
+/* Owner account: quick start (company name + GST number), profile, photos, the account's own loan file and the Account Aggregator sandbox.
    Loads after app.js and reuses its helpers ($, esc, api, post, toast, openDlg, closeDlg, lang, setLang, setRoute, icons, money). */
 (function () {
   'use strict';
   const T = {
     en: {
-      login: 'Log in', account: 'My account', loginH: 'Your business account', loginP: 'Enter your mobile number. No OTP for now, so anyone who knows the number can open this account. Do not put real documents here yet.',
-      phone: 'Mobile number', yourName: 'Your name', enter: 'Continue', guest: 'Look around with sample data', profileH: 'Business profile', profileP: 'Banks see the name, area, photo and amount when you list your file. They see the rest only after unlocking.',
-      biz: 'Business name', sector: 'Type of business', district: 'District', area: 'Area', pin: 'PIN code', udyam: 'Udyam number', gstin: 'GSTIN', pan: 'PAN', amount: 'Loan amount needed (Rs)', purpose: 'What is the loan for?',
-      photo: 'Photo of your business', logo: 'Logo (optional)', take: 'Take photo', upload: 'Upload', save: 'Save', close: 'Close', logout: 'Log out', saved: 'Saved', choose: 'Choose',
+      login: 'Get started', account: 'My account', loginH: 'Set up your business', moreH: 'Add more details later (optional)', loginP: 'Tell us your company name and GST number. Nothing else is needed for this demo.',
+      phone: 'GST number', yourName: 'Company name', enter: 'Continue', guest: 'Look around with sample data', profileH: 'Business profile', profileP: 'Banks see the name, area, photo and amount when you list your file. They see the rest only after unlocking.',
+      biz: 'Business name', ownerName: 'Your name', sector: 'Type of business', district: 'District', area: 'Area', pin: 'PIN code', udyam: 'Udyam number', gstin: 'GSTIN', pan: 'PAN', amount: 'Loan amount needed (Rs)', purpose: 'What is the loan for?',
+      photo: 'Photo of your business', logo: 'Logo (optional)', take: 'Take photo', upload: 'Upload', save: 'Save', close: 'Close', logout: 'Use a different business', saved: 'Saved', choose: 'Choose',
       fileH: 'Your loan file', fileP: 'Built only from your profile and your books. Nothing is typed in for you.', indicative: 'Indicative, not sealed', edit: 'Edit profile', check: 'What is in your file', figures: 'Figures', nofig: 'No books yet. Send a bill in Chat to start.',
       sources: 'Sources', seal: 'Why it cannot be sealed yet', listH: 'Show my file to banks', listC: 'I agree that lenders on this marketplace can see my business name, area, photo and loan amount, and after unlocking my figures, Udyam, GSTIN and PAN. I can switch this off.', listed: 'Your file is listed.', unlisted: 'Your file is not listed.',
       qH: 'Questions from lenders', noq: 'No questions yet.', answer: 'Send answer', accH: 'Who opened your file', noacc: 'Nobody has opened it yet.',
@@ -18,10 +18,10 @@
       memH: 'What we remember about you', forget: 'Forget',
     },
     hi: {
-      login: 'लॉग इन', account: 'मेरा खाता', loginH: 'आपके कारोबार का खाता', loginP: 'अपना मोबाइल नंबर डालें। अभी OTP नहीं है, इसलिए नंबर जानने वाला कोई भी यह खाता खोल सकता है। अभी असली दस्तावेज़ न डालें।',
-      phone: 'मोबाइल नंबर', yourName: 'आपका नाम', enter: 'आगे बढ़ें', guest: 'नमूना डेटा के साथ देखें', profileH: 'कारोबार प्रोफ़ाइल', profileP: 'फ़ाइल दिखाने पर बैंक नाम, इलाका, फ़ोटो और रकम देखते हैं। बाकी अनलॉक के बाद ही।',
+      login: 'शुरू करें', account: 'मेरा खाता', loginH: 'अपना कारोबार जोड़ें', moreH: 'बाद में और जानकारी जोड़ें (वैकल्पिक)', loginP: 'अपनी कंपनी का नाम और जीएसटी नंबर बताइए। इस डेमो के लिए और कुछ नहीं चाहिए।',
+      phone: 'जीएसटी नंबर', yourName: 'कंपनी का नाम', enter: 'आगे बढ़ें', guest: 'नमूना डेटा के साथ देखें', profileH: 'कारोबार प्रोफ़ाइल', profileP: 'फ़ाइल दिखाने पर बैंक नाम, इलाका, फ़ोटो और रकम देखते हैं। बाकी अनलॉक के बाद ही।',
       biz: 'कारोबार का नाम', sector: 'कारोबार का प्रकार', district: 'ज़िला', area: 'इलाका', pin: 'पिन कोड', udyam: 'उद्यम नंबर', gstin: 'GSTIN', pan: 'PAN', amount: 'कितना ऋण चाहिए (₹)', purpose: 'ऋण किस काम के लिए?',
-      photo: 'कारोबार की फ़ोटो', logo: 'लोगो (वैकल्पिक)', take: 'फ़ोटो लें', upload: 'अपलोड', save: 'सहेजें', close: 'बंद करें', logout: 'लॉग आउट', saved: 'सहेज लिया', choose: 'चुनें',
+      photo: 'कारोबार की फ़ोटो', logo: 'लोगो (वैकल्पिक)', take: 'फ़ोटो लें', upload: 'अपलोड', save: 'सहेजें', close: 'बंद करें', logout: 'दूसरा कारोबार चुनें', saved: 'सहेज लिया', choose: 'चुनें',
       fileH: 'आपकी ऋण फ़ाइल', fileP: 'केवल आपकी प्रोफ़ाइल और बही से बनी है।', indicative: 'संकेतात्मक, सील नहीं', edit: 'प्रोफ़ाइल बदलें', check: 'आपकी फ़ाइल में क्या है', figures: 'आँकड़े', nofig: 'अभी बही खाली है। शुरू करने के लिए चैट में बिल भेजें।',
       sources: 'स्रोत', seal: 'अभी सील क्यों नहीं हो सकती', listH: 'मेरी फ़ाइल बैंकों को दिखाएँ', listC: 'मैं सहमत हूँ कि इस बाज़ार के ऋणदाता मेरे कारोबार का नाम, इलाका, फ़ोटो और ऋण राशि देख सकते हैं, और अनलॉक के बाद मेरे आँकड़े, उद्यम, GSTIN और PAN। मैं इसे बंद कर सकता/सकती हूँ।', listed: 'आपकी फ़ाइल सूची में है।', unlisted: 'आपकी फ़ाइल सूची में नहीं है।',
       qH: 'ऋणदाताओं के सवाल', noq: 'अभी कोई सवाल नहीं।', answer: 'जवाब भेजें', accH: 'आपकी फ़ाइल किसने खोली', noacc: 'अभी किसी ने नहीं खोली।',
@@ -32,10 +32,10 @@
       memH: 'हमें आपके बारे में क्या याद है', forget: 'भूल जाएँ',
     },
     kn: {
-      login: 'ಲಾಗಿನ್', account: 'ನನ್ನ ಖಾತೆ', loginH: 'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಖಾತೆ', loginP: 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ಸದ್ಯ OTP ಇಲ್ಲ, ಆದ್ದರಿಂದ ಸಂಖ್ಯೆ ತಿಳಿದ ಯಾರಾದರೂ ಈ ಖಾತೆ ತೆರೆಯಬಹುದು. ಇನ್ನೂ ನಿಜವಾದ ದಾಖಲೆ ಹಾಕಬೇಡಿ.',
-      phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', yourName: 'ನಿಮ್ಮ ಹೆಸರು', enter: 'ಮುಂದುವರಿಸಿ', guest: 'ಮಾದರಿ ಮಾಹಿತಿಯೊಂದಿಗೆ ನೋಡಿ', profileH: 'ವ್ಯಾಪಾರ ಪ್ರೊಫೈಲ್', profileP: 'ನೀವು ಫೈಲ್ ಪಟ್ಟಿ ಮಾಡಿದಾಗ ಬ್ಯಾಂಕ್ ಹೆಸರು, ಪ್ರದೇಶ, ಫೋಟೋ ಮತ್ತು ಮೊತ್ತ ನೋಡುತ್ತದೆ. ಉಳಿದದ್ದು ಅನ್‌ಲಾಕ್ ನಂತರ ಮಾತ್ರ.',
+      login: 'ಪ್ರಾರಂಭಿಸಿ', account: 'ನನ್ನ ಖಾತೆ', loginH: 'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಹೊಂದಿಸಿ', moreH: 'ನಂತರ ಹೆಚ್ಚಿನ ವಿವರ ಸೇರಿಸಿ (ಐಚ್ಛಿಕ)', loginP: 'ನಿಮ್ಮ ಕಂಪನಿಯ ಹೆಸರು ಮತ್ತು ಜಿಎಸ್‌ಟಿ ಸಂಖ್ಯೆ ತಿಳಿಸಿ. ಈ ಡೆಮೊಗೆ ಬೇರೇನೂ ಬೇಡ.',
+      phone: 'ಜಿಎಸ್‌ಟಿ ಸಂಖ್ಯೆ', yourName: 'ಕಂಪನಿಯ ಹೆಸರು', enter: 'ಮುಂದುವರಿಸಿ', guest: 'ಮಾದರಿ ಮಾಹಿತಿಯೊಂದಿಗೆ ನೋಡಿ', profileH: 'ವ್ಯಾಪಾರ ಪ್ರೊಫೈಲ್', profileP: 'ನೀವು ಫೈಲ್ ಪಟ್ಟಿ ಮಾಡಿದಾಗ ಬ್ಯಾಂಕ್ ಹೆಸರು, ಪ್ರದೇಶ, ಫೋಟೋ ಮತ್ತು ಮೊತ್ತ ನೋಡುತ್ತದೆ. ಉಳಿದದ್ದು ಅನ್‌ಲಾಕ್ ನಂತರ ಮಾತ್ರ.',
       biz: 'ವ್ಯಾಪಾರದ ಹೆಸರು', sector: 'ವ್ಯಾಪಾರದ ಬಗೆ', district: 'ಜಿಲ್ಲೆ', area: 'ಪ್ರದೇಶ', pin: 'ಪಿನ್ ಕೋಡ್', udyam: 'ಉದ್ಯಮ ಸಂಖ್ಯೆ', gstin: 'GSTIN', pan: 'PAN', amount: 'ಬೇಕಾದ ಸಾಲ (₹)', purpose: 'ಸಾಲ ಯಾವುದಕ್ಕೆ?',
-      photo: 'ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಫೋಟೋ', logo: 'ಲೋಗೋ (ಐಚ್ಛಿಕ)', take: 'ಫೋಟೋ ತೆಗೆಯಿರಿ', upload: 'ಅಪ್‌ಲೋಡ್', save: 'ಉಳಿಸಿ', close: 'ಮುಚ್ಚಿ', logout: 'ಲಾಗ್ ಔಟ್', saved: 'ಉಳಿಸಲಾಗಿದೆ', choose: 'ಆರಿಸಿ',
+      photo: 'ನಿಮ್ಮ ವ್ಯಾಪಾರದ ಫೋಟೋ', logo: 'ಲೋಗೋ (ಐಚ್ಛಿಕ)', take: 'ಫೋಟೋ ತೆಗೆಯಿರಿ', upload: 'ಅಪ್‌ಲೋಡ್', save: 'ಉಳಿಸಿ', close: 'ಮುಚ್ಚಿ', logout: 'ಬೇರೆ ವ್ಯಾಪಾರ ಆರಿಸಿ', saved: 'ಉಳಿಸಲಾಗಿದೆ', choose: 'ಆರಿಸಿ',
       fileH: 'ನಿಮ್ಮ ಸಾಲ ಫೈಲ್', fileP: 'ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಮತ್ತು ಲೆಕ್ಕದಿಂದ ಮಾತ್ರ ರಚಿಸಲಾಗಿದೆ.', indicative: 'ಸೂಚಕ, ಸೀಲ್ ಆಗಿಲ್ಲ', edit: 'ಪ್ರೊಫೈಲ್ ಬದಲಿಸಿ', check: 'ನಿಮ್ಮ ಫೈಲ್‌ನಲ್ಲಿ ಏನಿದೆ', figures: 'ಅಂಕಿಗಳು', nofig: 'ಇನ್ನೂ ಲೆಕ್ಕ ಇಲ್ಲ. ಪ್ರಾರಂಭಿಸಲು ಚಾಟ್‌ನಲ್ಲಿ ಬಿಲ್ ಕಳುಹಿಸಿ.',
       sources: 'ಮೂಲಗಳು', seal: 'ಇನ್ನೂ ಸೀಲ್ ಆಗದಿರುವ ಕಾರಣ', listH: 'ನನ್ನ ಫೈಲ್ ಬ್ಯಾಂಕ್‌ಗಳಿಗೆ ತೋರಿಸಿ', listC: 'ಈ ಮಾರುಕಟ್ಟೆಯ ಸಾಲದಾತರು ನನ್ನ ವ್ಯಾಪಾರದ ಹೆಸರು, ಪ್ರದೇಶ, ಫೋಟೋ ಮತ್ತು ಸಾಲ ಮೊತ್ತ ನೋಡಬಹುದು, ಅನ್‌ಲಾಕ್ ನಂತರ ಅಂಕಿಗಳು, ಉದ್ಯಮ, GSTIN ಮತ್ತು PAN ನೋಡಬಹುದು ಎಂದು ಒಪ್ಪುತ್ತೇನೆ. ಇದನ್ನು ನಿಲ್ಲಿಸಬಹುದು.', listed: 'ನಿಮ್ಮ ಫೈಲ್ ಪಟ್ಟಿಯಲ್ಲಿದೆ.', unlisted: 'ನಿಮ್ಮ ಫೈಲ್ ಪಟ್ಟಿಯಲ್ಲಿಲ್ಲ.',
       qH: 'ಸಾಲದಾತರ ಪ್ರಶ್ನೆಗಳು', noq: 'ಇನ್ನೂ ಪ್ರಶ್ನೆಗಳಿಲ್ಲ.', answer: 'ಉತ್ತರ ಕಳುಹಿಸಿ', accH: 'ನಿಮ್ಮ ಫೈಲ್ ಯಾರು ತೆರೆದರು', noacc: 'ಇನ್ನೂ ಯಾರೂ ತೆರೆದಿಲ್ಲ.',
@@ -61,13 +61,13 @@
   }
   const fail = e => toast(e.message || 'Something went wrong', 'err');
 
-  /* ---------- login ---------- */
+  /* ---------- start: company name and GST number, no sign-in ---------- */
   function loginDialog() {
     let d = $('acLogin'); if (d) d.remove();
     d = node('<div class="scrim" id="acLogin" role="dialog" aria-modal="true" aria-labelledby="acLoginH"><form class="dlg" novalidate>' +
       '<h2 id="acLoginH">' + esc(s('loginH')) + '</h2><p>' + esc(s('loginP')) + '</p>' +
-      '<label for="acPhone">' + esc(s('phone')) + '</label><input id="acPhone" inputmode="tel" autocomplete="tel" maxlength="16" required>' +
-      '<label for="acName">' + esc(s('yourName')) + '</label><input id="acName" maxlength="60" autocomplete="name">' +
+      '<label for="acCompany">' + esc(s('yourName')) + '</label><input id="acCompany" maxlength="80" autocomplete="organization" required>' +
+      '<label for="acGst">' + esc(s('phone')) + '</label><input id="acGst" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="29ABCDE1234F1Z5" required>' +
       '<div class="ac-err" id="acErr" role="alert"></div>' +
       '<div class="row"><button type="button" class="ghost" id="acGuest">' + esc(s('guest')) + '</button><button class="primary">' + esc(s('enter')) + '</button></div></form></div>');
     document.body.appendChild(d);
@@ -75,12 +75,12 @@
     d.querySelector('form').onsubmit = async e => {
       e.preventDefault();
       try {
-        await send('/auth/login', { phone: d.querySelector('#acPhone').value, name: d.querySelector('#acName').value });
+        await send('/auth/start', { company: d.querySelector('#acCompany').value, gstin: d.querySelector('#acGst').value });
         localStorage.removeItem('scai_cert'); localStorage.removeItem('scai_owner_listed');
         location.reload();
       } catch (err) { d.querySelector('#acErr').textContent = err.message; }
     };
-    openDlg(d, d.querySelector('#acPhone'));
+    openDlg(d, d.querySelector('#acCompany'));
   }
 
   /* ---------- profile ---------- */
@@ -102,13 +102,15 @@
     let d = $('acProfile'); if (d) d.remove();
     d = node('<div class="scrim" id="acProfile" role="dialog" aria-modal="true" aria-labelledby="acProfileH"><form class="dlg wide" novalidate>' +
       '<h2 id="acProfileH">' + esc(s('profileH')) + '</h2><p>' + esc(s('profileP')) + '</p>' +
+      '<div class="grid">' + field('pfBiz', s('yourName'), p.business_name, 'maxlength="80" required') + field('pfGstin', s('phone'), p.gstin, 'maxlength="15" autocapitalize="characters" placeholder="29ABCDE1234F1Z5"') + '</div>' +
+      '<details class="ac-more"><summary>' + esc(s('moreH')) + '</summary>' +
       '<div class="ac-pics">' + picture('photo', s('photo')) + picture('logo', s('logo')) + '</div>' +
-      '<div class="grid">' + field('pfBiz', s('biz'), p.business_name, 'maxlength="80" required') + field('pfOwner', s('yourName'), p.owner_name, 'maxlength="60"') +
+      '<div class="grid">' + field('pfOwner', s('ownerName'), p.owner_name, 'maxlength="60"') +
       choice('pfSector', s('sector'), p.sector, SECTORS) + choice('pfDistrict', s('district'), p.district, DISTRICTS) +
       field('pfArea', s('area'), p.area, 'maxlength="60"') + field('pfPin', s('pin'), p.pincode, 'maxlength="6" inputmode="numeric"') +
-      field('pfUdyam', s('udyam'), p.udyam, 'maxlength="19" placeholder="UDYAM-KR-03-0012345"') + field('pfGstin', s('gstin'), p.gstin, 'maxlength="15"') +
+      field('pfUdyam', s('udyam'), p.udyam, 'maxlength="19" placeholder="UDYAM-KR-03-0012345"') +
       field('pfPan', s('pan'), p.pan, 'maxlength="10"') + field('pfAmount', s('amount'), p.loan_amount, 'inputmode="numeric" maxlength="10"') + '</div>' +
-      field('pfPurpose', s('purpose'), p.loan_purpose, 'maxlength="120"') +
+      field('pfPurpose', s('purpose'), p.loan_purpose, 'maxlength="120"') + '</details>' +
       '<div class="ac-err" id="pfErr" role="alert"></div>' +
       '<div class="row"><button type="button" class="btn danger sm" id="pfOut">' + esc(s('logout')) + '</button><span class="ac-grow"></span>' +
       '<button type="button" class="ghost" id="pfCancel">' + esc(s('close')) + '</button><button class="primary">' + esc(s('save')) + '</button></div></form></div>');

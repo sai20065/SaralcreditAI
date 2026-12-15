@@ -1,5 +1,7 @@
 # SaralcreditAI
 
+> Looking for the plain-language overview with diagrams? See the [project README](../README.md). This file is the technical reference.
+
 An assistant that helps small Indian business owners with loans, government schemes, their books and GST. The owner speaks or types in Kannada, Hindi or English, sends bills, and gets cited answers and a bank-ready file. The owner reviews and decides everything. The code lives in a folder called `munimai/` (the project's earlier name).
 
 **Who it is for.** Owners of micro enterprises (a tailoring unit, a grocery shop, a street stall) who may qualify for government credit schemes but find the rules scattered, in English, and unclear about what a bank wants. A bank officer or reviewer can read what the assistant prepared and check it was not altered.
@@ -30,6 +32,8 @@ An assistant that helps small Indian business owners with loans, government sche
 | Made-up test businesses with 57 documents (certificates, GST bills, handwritten ledgers, UPI statements) and books | `testdata/synthetic_msmes/`, `scripts/seed_synthetic_msmes.py` |
 | Any document on request, from the owner's own records: 10 kinds as PDF, Word, Excel or JSON; every figure shows its source; code checks it; the owner reviews it. Every file the app generates passes a security check and carries a QR code that opens a verify page | `backend/agents/doc_agent.py`, `backend/docgen/`, [docs/DOC_AGENT.md](docs/DOC_AGENT.md) |
 | Insights: formulas proposed by a model, accepted only if code validates and backtests them | `backend/agents/math_agent.py`, `backend/analytics/` |
+| Quick start with no sign-in: company name and GST number create the profile (unverified demo; every other detail is optional and can be added later). English by default | `backend/accounts.py` (`quick_start`), `POST /auth/start`, `backend/migrations/006_quick_start.sql` |
+| Documents helper: asks about the papers banks usually want, one at a time, skip-friendly; "I have it" opens camera or gallery upload, also inside chat | `backend/agents/doc_checklist.py`, `backend/kb/loan_documents.json`, [docs/DOCUMENT_HELPER.md](docs/DOCUMENT_HELPER.md), `sim_ui_v2/docshelper.js` |
 | Business Personal Intelligence page and PDF report | `backend/agents/profile.py`, `backend/agents/recommendations.py`, `backend/reports/` |
 | Questions about the owner's own documents and books answered from their data | `backend/agents/docqa.py`, `backend/own_answers.py` |
 | Screen guide Chrome extension that reads field labels on government and bank pages and says which stored detail belongs where; it never clicks or types | `browser_extension/`, `backend/guide.py` |

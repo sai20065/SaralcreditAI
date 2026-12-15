@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="One ecosystem: small businesses send bills and papers to SaralcreditAI, banks unlock the sealed file and lend directly.">
+  <defs><marker id="ar" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1,1 L14,8 L1,15 Z" fill="#6A68A8"/></marker></defs>
+  <rect width="1200" height="360" rx="24" fill="#F5F3FF"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#14143A">
+    <rect x="30" y="36" width="290" height="220" rx="22" fill="#4DB8FF"/>
+    <text x="175" y="104" font-size="54" text-anchor="middle">🏪</text>
+    <text x="175" y="152" font-size="29" font-weight="800" text-anchor="middle">Small businesses</text>
+    <text x="175" y="188" font-size="19" text-anchor="middle">Tailors, kirana shops, makers</text>
+    <text x="175" y="214" font-size="19" text-anchor="middle">Often never apply for credit</text>
+
+    <rect x="455" y="30" width="290" height="232" rx="22" fill="#9B7BFF"/>
+    <g transform="translate(555 50) scale(0.9)"><rect width="100" height="100" rx="22" fill="#F5F3FF"/><g transform="translate(7.2 10.5) scale(0.14)"><path d="M50 0H555L605 88H8Z" fill="#2E504C"/><path d="M8 88H108V218A50 50 0 0 1 8 218Z" fill="#477A73"/><path d="M108 88H208V218A50 50 0 0 1 108 218Z" fill="#D6EAE8"/><path d="M208 88H308V218A50 50 0 0 1 208 218Z" fill="#477A73"/><path d="M308 88H408V218A50 50 0 0 1 308 218Z" fill="#D6EAE8"/><path d="M408 88H508V218A50 50 0 0 1 408 218Z" fill="#477A73"/><path d="M508 88H608V218A50 50 0 0 1 508 218Z" fill="#D6EAE8"/><rect x="50" y="288" width="510" height="260" fill="#DCEEEC"/><rect x="37" y="218" width="14" height="330" fill="#2E504C"/><rect x="560" y="218" width="14" height="330" fill="#2E504C"/><rect x="8" y="548" width="597" height="22" rx="11" fill="#2E504C"/><circle cx="306" cy="408" r="105" fill="#477A73"/><circle cx="306" cy="408" r="90" fill="none" stroke="#CFE5E2" stroke-width="4"/><g fill="none" stroke="#fff" stroke-width="17" stroke-linejoin="round"><path d="M262 360H350M262 385H350"/><path d="M272 360H298C336 360 336 414 296 414H272"/><path d="M282 414L326 468" stroke-linecap="round"/></g></g></g>
+    <text x="600" y="176" font-size="29" font-weight="800" text-anchor="middle" fill="#ffffff">SaralcreditAI</text>
+    <text x="600" y="208" font-size="19" text-anchor="middle" fill="#ffffff">builds the file, seals it,</text>
+    <text x="600" y="233" font-size="19" text-anchor="middle" fill="#ffffff">introduces both sides</text>
+
+    <rect x="880" y="36" width="290" height="220" rx="22" fill="#FFB547"/>
+    <text x="1025" y="104" font-size="54" text-anchor="middle">🏦</text>
+    <text x="1025" y="152" font-size="29" font-weight="800" text-anchor="middle">Banks and lenders</text>
+    <text x="1025" y="188" font-size="19" text-anchor="middle">Review ready, verified files</text>
+    <text x="1025" y="214" font-size="19" text-anchor="middle">Lend directly, no middlemen</text>
+
+    <path d="M326 110H448" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/><text x="387.0" y="96" font-size="17" font-weight="700" text-anchor="middle">bills, papers</text>
+    <path d="M450 190H326" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/><text x="388.0" y="216" font-size="17" font-weight="700" text-anchor="middle">what to fix</text>
+    <path d="M751 110H874" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/><text x="812.5" y="96" font-size="17" font-weight="700" text-anchor="middle">sealed file</text>
+    <path d="M874 190H751" stroke="#6A68A8" stroke-width="4" marker-end="url(#ar)"/><text x="812.5" y="216" font-size="17" font-weight="700" text-anchor="middle">loan offer</text>
+
+    <rect x="30" y="288" width="1140" height="48" rx="24" fill="#ffffff"/>
+    <text x="600" y="320" font-size="21" font-weight="700" text-anchor="middle">The owner shares a file only by choice. Banks pay a small fee per qualified connection (about Rs 500 on average).</text>
+  </g>
+</svg>
