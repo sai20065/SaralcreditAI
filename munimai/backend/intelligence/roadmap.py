@@ -15,6 +15,7 @@ import psycopg
 from ..intake import analyze as intake
 from ..docgen.loanpack import DEFAULT_RATE
 from ..standards import requirements as REQ
+from ..agents import doc_checklist as _docs
 from . import facts, whatif
 
 # what each recognised document type satisfies (kept in step with the loan pack)
@@ -22,6 +23,7 @@ COVERS = {"pan_card": "pan", "aadhaar": "id_proof", "voter_id": "id_proof", "pas
           "utility_bill": "address", "rent_agreement": "address", "udyam": "udyam", "bank_statement": "bank_statement",
           "gst_certificate": "gst", "trade_licence": "trade_licence", "quotation": "quotation", "partnership_deed": "partnership",
           "incorporation": "partnership", "financial_statements": "financials"}
+DOC_TO_CHECKLIST = {"address": "address_proof"}   # roadmap id -> documents helper id where they differ
 MONTHS_WANTED = 12
 POINTS = {"required_doc": 10, "books_12": 20, "books_part": 8, "review": 8, "conflict": 12, "udyam": 6, "stated_own": 6, "stated_loan": 6, "dscr": 15, "finding": 6}
 
@@ -43,8 +45,9 @@ def build(conn: psycopg.Connection, bid: int, today: Optional[date] = None, ask:
     reqs = REQ.check(docs)
     covered = {COVERS.get(d["type"]) for d in scan["documents"]}
     udyam = conn.execute("SELECT udyam_number FROM businesses WHERE id=%s", (bid,)).fetchone()[0]
+    said_no = _docs.declined(conn, bid)   # papers the owner said they do not have: shown once by the documents helper, never nagged here
     for r in reqs:
-        if r["level"] != "required":
+        if r["level"] != "required" or DOC_TO_CHECKLIST.get(r["id"], r["id"]) in said_no:
             continue
         seen = r["seen"] or r["id"] in covered or (r["id"] == "udyam" and bool(udyam))
         steps.append(_step(f"doc_{r['id']}", (f"On file: {r['label']}" if seen else f"Add: {r['label']}"), "Lenders usually ask for this first.",

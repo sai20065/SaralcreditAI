@@ -14,7 +14,7 @@ from psycopg.types.json import Jsonb
 
 from . import accounts, loanfile, owner_notes
 from . import public_guard
-from .agents import assurance
+from .agents import assurance, doc_checklist as _docs
 from .intelligence import facts as _facts, nudges as _nudges, roadmap as _roadmap, whatif as _whatif
 
 COOKIE = "scai_session"
@@ -167,6 +167,26 @@ def install(app: FastAPI, pool, ledger: Callable, read_upload: Callable) -> None
         if cash is None:
             return {"ready": False, "reason": "Need at least 3 complete months of confirmed books before a loan size can be tested."}
         return {"ready": True, "cash_year": cash, "scenarios": _whatif.compare(cash, amount, rate, tenures), "advice": _whatif.advice(cash, amount, rate, 36)}
+
+    @app.get("/owner/documents")
+    def documents(request: Request) -> dict:
+        """The documents helper: what banks usually ask for, what is already on file, and at most one question for the owner."""
+        _, bid = _require(request)
+        with pool.connection() as conn:
+            return _docs.overview(conn, bid, request.query_params.get("lang", "en"))
+
+    @app.post("/owner/documents/answer")
+    def documents_answer(body: dict, request: Request) -> dict:
+        """have | not_have | later for a paper, one of the business-type choices, or action=stop to silence the helper for a week."""
+        _, bid = _require(request)
+        body = body or {}
+        try:
+            with pool.connection() as conn:
+                res = _docs.answer(conn, bid, str(body.get("doc_id") or ""), str(body.get("action") or ""), str(body.get("lang") or "en"))
+                res["overview"] = _docs.overview(conn, bid, str(body.get("lang") or "en"))
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return res
 
     @app.delete("/owner/fact/{fact_id}")
     def forget_fact(fact_id: int, request: Request) -> dict:

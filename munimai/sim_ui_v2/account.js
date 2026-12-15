@@ -13,7 +13,7 @@
       qH: 'Questions from lenders', noq: 'No questions yet.', answer: 'Send answer', accH: 'Who opened your file', noacc: 'Nobody has opened it yet.',
       aaH: 'Bank statement through an Account Aggregator', aaP: 'Sandbox only. No bank is contacted and the transactions are made up, so they are not added to your books or your file.', aaAsk: 'Try the consent flow', aaOk: 'Approve', aaNo: 'Reject', aaStop: 'Withdraw', sim: 'SIMULATED', months: 'months', perMonth: 'a month in', txns: 'transactions',
       st_requested: 'Waiting for your approval', st_approved: 'Approved', st_rejected: 'Rejected', st_revoked: 'Withdrawn',
-      nextH: 'What to do next', nextP: 'steps done. Points show how much each step matters here; they are not a credit score.', pts: 'points', nothing: 'Nothing left on the list.',
+      nextH: 'What to do next', nextP: 'steps done. Points show how much each step matters here; they are not a credit score.', pts: 'points', nothing: 'Nothing left on the list.', docH: 'Documents your bank may ask for', docP: 'I ask one question at a time. Say "I do not have it" any time and I will skip it for good.', docHave: 'Yes, I have it', docNo: 'I do not have it', docLater: 'Later', docStop: 'Stop asking for a week', docList: 'Your full list', docBanks: 'banks list it', docMake: 'We can prepare this for you', docNote: 'Banks differ, so confirm the exact list with your bank.', ds_on_file: 'On file', ds_have: 'You have it', ds_not_have: 'Skipped', ds_later: 'Later', ds_open: 'Not asked yet', ds_guided: 'Bank will guide you',
       wiH: 'What if I borrow a different amount?', wiGo: 'Check', wiAmt: 'Amount (Rs)', wiPer: 'months', wiEmi: 'monthly payment', wiMax: 'largest comfortable loan', wiMeets: 'enough cash', wiBelow: 'not enough cash',
       memH: 'What we remember about you', forget: 'Forget',
     },
@@ -27,7 +27,7 @@
       qH: 'ऋणदाताओं के सवाल', noq: 'अभी कोई सवाल नहीं।', answer: 'जवाब भेजें', accH: 'आपकी फ़ाइल किसने खोली', noacc: 'अभी किसी ने नहीं खोली।',
       aaH: 'अकाउंट एग्रीगेटर से बैंक स्टेटमेंट', aaP: 'केवल सैंडबॉक्स। किसी बैंक से संपर्क नहीं होता और लेन-देन बनावटी हैं, इसलिए वे आपकी बही या फ़ाइल में नहीं जुड़ते।', aaAsk: 'सहमति प्रक्रिया आज़माएँ', aaOk: 'मंज़ूर', aaNo: 'नामंज़ूर', aaStop: 'वापस लें', sim: 'बनावटी', months: 'महीने', perMonth: 'हर महीने आमद', txns: 'लेन-देन',
       st_requested: 'आपकी मंज़ूरी का इंतज़ार', st_approved: 'मंज़ूर', st_rejected: 'नामंज़ूर', st_revoked: 'वापस लिया',
-      nextH: 'आगे क्या करें', nextP: 'कदम पूरे। अंक बताते हैं कि हर कदम यहाँ कितना ज़रूरी है; ये क्रेडिट स्कोर नहीं हैं।', pts: 'अंक', nothing: 'सूची में कुछ बाकी नहीं।',
+      nextH: 'आगे क्या करें', nextP: 'कदम पूरे। अंक बताते हैं कि हर कदम यहाँ कितना ज़रूरी है; ये क्रेडिट स्कोर नहीं हैं।', pts: 'अंक', nothing: 'सूची में कुछ बाकी नहीं।', docH: 'आपका बैंक कौन से काग़ज़ माँग सकता है', docP: 'मैं एक बार में एक ही सवाल पूछता हूँ। कभी भी "मेरे पास नहीं है" कहें, मैं उसे हमेशा के लिए छोड़ दूँगा।', docHave: 'हाँ, मेरे पास है', docNo: 'मेरे पास नहीं है', docLater: 'बाद में', docStop: 'एक हफ़्ते तक न पूछें', docList: 'आपकी पूरी सूची', docBanks: 'बैंक माँगते हैं', docMake: 'यह हम आपके लिए बना सकते हैं', docNote: 'बैंक अलग-अलग होते हैं, इसलिए सटीक सूची अपने बैंक से पूछ लें।', ds_on_file: 'फ़ाइल में है', ds_have: 'आपके पास है', ds_not_have: 'छोड़ा गया', ds_later: 'बाद में', ds_open: 'अभी पूछा नहीं', ds_guided: 'बैंक बताएगा',
       wiH: 'अलग रकम लूँ तो?', wiGo: 'जाँचें', wiAmt: 'रकम (₹)', wiPer: 'महीने', wiEmi: 'मासिक किस्त', wiMax: 'आराम से चुकाने लायक सबसे बड़ा ऋण', wiMeets: 'नकदी काफ़ी', wiBelow: 'नकदी कम',
       memH: 'हमें आपके बारे में क्या याद है', forget: 'भूल जाएँ',
     },
@@ -41,7 +41,7 @@
       qH: 'ಸಾಲದಾತರ ಪ್ರಶ್ನೆಗಳು', noq: 'ಇನ್ನೂ ಪ್ರಶ್ನೆಗಳಿಲ್ಲ.', answer: 'ಉತ್ತರ ಕಳುಹಿಸಿ', accH: 'ನಿಮ್ಮ ಫೈಲ್ ಯಾರು ತೆರೆದರು', noacc: 'ಇನ್ನೂ ಯಾರೂ ತೆರೆದಿಲ್ಲ.',
       aaH: 'ಅಕೌಂಟ್ ಅಗ್ರಿಗೇಟರ್ ಮೂಲಕ ಬ್ಯಾಂಕ್ ವಿವರ', aaP: 'ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಮಾತ್ರ. ಯಾವ ಬ್ಯಾಂಕನ್ನೂ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ, ವಹಿವಾಟುಗಳು ಕಲ್ಪಿತ, ಆದ್ದರಿಂದ ಅವು ನಿಮ್ಮ ಲೆಕ್ಕ ಅಥವಾ ಫೈಲ್‌ಗೆ ಸೇರುವುದಿಲ್ಲ.', aaAsk: 'ಸಮ್ಮತಿ ಪ್ರಕ್ರಿಯೆ ಪ್ರಯತ್ನಿಸಿ', aaOk: 'ಒಪ್ಪಿಗೆ', aaNo: 'ತಿರಸ್ಕರಿಸಿ', aaStop: 'ಹಿಂಪಡೆಯಿರಿ', sim: 'ಕಲ್ಪಿತ', months: 'ತಿಂಗಳು', perMonth: 'ತಿಂಗಳಿಗೆ ಒಳಹರಿವು', txns: 'ವಹಿವಾಟುಗಳು',
       st_requested: 'ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ', st_approved: 'ಒಪ್ಪಿಗೆ ಆಗಿದೆ', st_rejected: 'ತಿರಸ್ಕೃತ', st_revoked: 'ಹಿಂಪಡೆಯಲಾಗಿದೆ',
-      nextH: 'ಮುಂದೆ ಏನು ಮಾಡಬೇಕು', nextP: 'ಹಂತಗಳು ಮುಗಿದಿವೆ. ಅಂಕಗಳು ಪ್ರತಿ ಹಂತ ಇಲ್ಲಿ ಎಷ್ಟು ಮುಖ್ಯ ಎಂದು ತೋರಿಸುತ್ತವೆ; ಇವು ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್ ಅಲ್ಲ.', pts: 'ಅಂಕ', nothing: 'ಪಟ್ಟಿಯಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ.',
+      nextH: 'ಮುಂದೆ ಏನು ಮಾಡಬೇಕು', nextP: 'ಹಂತಗಳು ಮುಗಿದಿವೆ. ಅಂಕಗಳು ಪ್ರತಿ ಹಂತ ಇಲ್ಲಿ ಎಷ್ಟು ಮುಖ್ಯ ಎಂದು ತೋರಿಸುತ್ತವೆ; ಇವು ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್ ಅಲ್ಲ.', pts: 'ಅಂಕ', nothing: 'ಪಟ್ಟಿಯಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ.', docH: 'ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಕೇಳಬಹುದಾದ ದಾಖಲೆಗಳು', docP: 'ನಾನು ಒಮ್ಮೆಗೆ ಒಂದೇ ಪ್ರಶ್ನೆ ಕೇಳುತ್ತೇನೆ. ಯಾವಾಗ ಬೇಕಾದರೂ "ನನ್ನ ಬಳಿ ಇಲ್ಲ" ಎಂದರೆ ಅದನ್ನು ಶಾಶ್ವತವಾಗಿ ಬಿಟ್ಟುಬಿಡುತ್ತೇನೆ.', docHave: 'ಹೌದು, ಇದೆ', docNo: 'ನನ್ನ ಬಳಿ ಇಲ್ಲ', docLater: 'ನಂತರ', docStop: 'ಒಂದು ವಾರ ಕೇಳಬೇಡಿ', docList: 'ನಿಮ್ಮ ಪೂರ್ಣ ಪಟ್ಟಿ', docBanks: 'ಬ್ಯಾಂಕ್‌ಗಳು ಕೇಳುತ್ತವೆ', docMake: 'ಇದನ್ನು ನಾವು ನಿಮಗಾಗಿ ತಯಾರಿಸಬಹುದು', docNote: 'ಬ್ಯಾಂಕ್‌ಗಳು ಬೇರೆ ಬೇರೆ; ನಿಖರ ಪಟ್ಟಿಯನ್ನು ನಿಮ್ಮ ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ ಕೇಳಿ.', ds_on_file: 'ಫೈಲ್‌ನಲ್ಲಿದೆ', ds_have: 'ನಿಮ್ಮ ಬಳಿ ಇದೆ', ds_not_have: 'ಬಿಡಲಾಗಿದೆ', ds_later: 'ನಂತರ', ds_open: 'ಇನ್ನೂ ಕೇಳಿಲ್ಲ', ds_guided: 'ಬ್ಯಾಂಕ್ ತಿಳಿಸುತ್ತದೆ',
       wiH: 'ಬೇರೆ ಮೊತ್ತ ಸಾಲ ಪಡೆದರೆ?', wiGo: 'ಪರೀಕ್ಷಿಸಿ', wiAmt: 'ಮೊತ್ತ (₹)', wiPer: 'ತಿಂಗಳು', wiEmi: 'ತಿಂಗಳ ಕಂತು', wiMax: 'ಸುಲಭವಾಗಿ ತೀರಿಸಬಹುದಾದ ಗರಿಷ್ಠ ಸಾಲ', wiMeets: 'ನಗದು ಸಾಕು', wiBelow: 'ನಗದು ಸಾಲದು',
       memH: 'ನಿಮ್ಮ ಬಗ್ಗೆ ನಾವು ನೆನಪಿಟ್ಟಿರುವುದು', forget: 'ಮರೆಯಿರಿ',
     },
@@ -175,13 +175,52 @@
     root.querySelectorAll('[data-forget]').forEach(b => { b.onclick = () => fetch('/owner/fact/' + b.dataset.forget, { method: 'DELETE' }).then(renderFile).catch(fail); });
   }
 
+
+  /* ---------- documents helper: one question at a time, "I do not have it" is always fine ---------- */
+  let docReply = '', renderSeq = 0;
+  const DOC_ICON = { on_file: '\u2713', have: '\u2713', not_have: '\u2013', later: '\u2026', open: '\u25cb', guided: 'i' };
+  function docsBody(dv) {
+    const q = dv.question;
+    let h = '<p class="mf-fine">' + esc(s('docP')) + '</p>';
+    if (docReply) h += '<p class="ac-say" role="status">' + esc(docReply) + '</p>';
+    if (q) {
+      h += '<div class="ac-ask"><p class="ac-ask-t">' + esc(q.text) + '</p><div class="ac-ask-b">';
+      if (q.kind === 'entity') h += q.options.map(o => '<button class="btn ghost sm" data-doc="__entity__" data-act="' + esc(o.id) + '">' + esc(o.label) + '</button>').join('');
+      else h += '<button class="btn primary sm" data-doc="' + esc(q.id) + '" data-act="have">' + esc(s('docHave')) + '</button>' +
+        '<button class="btn ghost sm" data-doc="' + esc(q.id) + '" data-act="not_have">' + esc(s('docNo')) + '</button>' +
+        '<button class="btn ghost sm" data-doc="' + esc(q.id) + '" data-act="later">' + esc(s('docLater')) + '</button>';
+      h += '</div><button class="ac-stop" data-doc="__pause__" data-act="stop">' + esc(s('docStop')) + '</button></div>';
+    } else if (dv.quiet) h += '<p class="mf-fine">' + esc(dv.quiet.text) + '</p>';
+    const rows = dv.items.map(i => '<li class="ds-' + i.state + '"><span aria-hidden="true">' + (DOC_ICON[i.state] || '\u25cb') + '</span> <span><b>' + esc(i.label) + '</b> ' +
+      '<span class="mf-mu">' + esc(s('ds_' + i.state)) + (i.banks_listing ? ' \u00b7 ' + i.banks_listing + ' ' + esc(s('docBanks')) : '') + '</span>' +
+      (i.tip ? '<div class="mf-mu">' + esc(i.tip) + '</div>' : '') + (i.we_can_make ? '<div class="mf-mu">' + esc(s('docMake')) + '</div>' : '') + '</span></li>').join('');
+    return h + '<details class="ac-mem"><summary>' + esc(s('docList')) + ' (' + dv.items.length + ')</summary><ul class="ac-list ac-docs">' + rows + '</ul><p class="mf-fine">' + esc(s('docNote')) + '</p></details>';
+  }
+  const docsCard = (card, dv) => card(s('docH'), '<div id="docsBody">' + docsBody(dv) + '</div>');
+  function wireDocs(root) {
+    const body = root.querySelector('#docsBody'); if (!body) return;
+    body.querySelectorAll('[data-doc]').forEach(b => {
+      b.onclick = async () => {
+        body.querySelectorAll('[data-doc]').forEach(x => { x.disabled = true; });
+        try {
+          const r = await send('/owner/documents/answer', { doc_id: b.dataset.doc, action: b.dataset.act, lang });
+          docReply = r.reply || '';
+          body.innerHTML = docsBody(r.overview); wireDocs(root);     // the card answers at once; the rest of the page catches up behind it
+          renderFile();
+        } catch (e) { fail(e); body.querySelectorAll('[data-doc]').forEach(x => { x.disabled = false; }); }
+      };
+    });
+  }
+
   /* ---------- the account's loan file ---------- */
   const when = iso => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   async function renderFile() {
     const root = $('myfileRoot'); if (!root || !profile) return;
-    let d, aa, iq = null;
-    try { [d, aa, iq] = await Promise.all([api('/owner/loanfile'), api('/owner/aa'), api('/owner/intelligence').catch(() => null)]); }
-    catch (e) { root.innerHTML = '<p class="mf-empty">' + esc(e.message) + '</p>'; return; }
+    const seq = ++renderSeq;   // a slower, older render must never paint over a newer one
+    let d, aa, iq = null, dv = null;
+    try { [d, aa, iq, dv] = await Promise.all([api('/owner/loanfile'), api('/owner/aa'), api('/owner/intelligence').catch(() => null), api('/owner/documents?lang=' + lang).catch(() => null)]); }
+    catch (e) { if (seq === renderSeq) root.innerHTML = '<p class="mf-empty">' + esc(e.message) + '</p>'; return; }
+    if (seq !== renderSeq) return;
     const f = d.file, st = { comp: 'COMPUTED', doc: 'FROM DOCUMENT', own: 'STATED BY YOU' };
     const card = (title, body) => '<div class="mf-card ac-card"><h3 class="mf-sec">' + esc(title) + '</h3>' + body + '</div>';
     root.innerHTML =
@@ -194,6 +233,7 @@
       card(s('figures'), f.figures.length ? f.figures.map(x => '<div class="mf-fig"><span>' + esc(x.k) + '</span><span class="mf-fv">' + esc(x.v) + '<span class="mf-st ' + x.st + '">' + st[x.st] + '</span></span></div>').join('') : '<p class="mf-empty">' + esc(s('nofig')) + '</p>') +
       card(s('sources'), f.sources.map(x => '<div class="mf-src"><div class="mf-sl"><div><div class="mf-nm">' + esc(x.name) + '</div><div class="mf-mu">' + esc(x.mu) + '</div></div></div><span class="mf-tag ind">INDICATIVE</span></div>').join('')) +
       '</div><div>' +
+      (dv ? docsCard(card, dv) : '') +
       (iq ? nextCard(card, iq) : '') +
       card(s('check'), '<ul class="ac-list">' + f.checklist.map(c => '<li class="' + (c.done ? 'ok' : 'todo') + '"><span aria-hidden="true">' + (c.done ? '✓' : '○') + '</span> ' + esc(c.label) + '</li>').join('') + '</ul>') +
       card(s('listH'), '<label class="mf-sw"><input type="checkbox" id="acListed"' + (d.listed ? ' checked' : '') + '><span>' + esc(s('listC')) + '</span></label><p class="mf-fine" id="acListMsg">' + esc(s(d.listed ? 'listed' : 'unlisted')) + '</p>') +
@@ -209,6 +249,7 @@
       '</div></div>';
     $('acEdit').onclick = profileDialog;
     wireNext(root);
+    wireDocs(root);
     $('acListed').onchange = async e => {
       const box = e.target;
       $('acListMsg').textContent = '\u2026';   // the call can take a few seconds over the tunnel

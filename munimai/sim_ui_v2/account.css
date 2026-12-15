@@ -36,3 +36,15 @@
 .ac-mem{margin-top:10px;font-size:.85rem}.ac-mem summary{cursor:pointer;color:var(--ink-2)}
 @media(max-width:560px){.ac-wi-t td:nth-child(4){display:none}}
 .ac-list{margin-top:8px}.ac-list li{line-height:1.35}
+
+/* documents helper */
+.ac-ask{margin:10px 0;padding:14px;border-radius:var(--r-md,14px);background:var(--teal-soft,#e6f3f1);border:1px solid var(--line)}
+.ac-ask-t{margin:0 0 10px;font-weight:600;line-height:1.4}
+.ac-ask-b{display:flex;flex-wrap:wrap;gap:8px}
+.ac-ask-b .btn{white-space:normal;text-align:center;min-height:44px}
+.ac-stop{margin-top:10px;background:none;border:0;padding:6px 0;color:var(--ink-2);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer;min-height:36px}
+.ac-say{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2,#f3efe6);color:var(--ink);line-height:1.4}
+.ac-docs li{display:flex;gap:8px;align-items:flex-start}
+.ac-docs li>span:first-child{width:1.2em;flex:none;text-align:center}
+.ac-docs li.ds-on_file,.ac-docs li.ds-have{color:var(--ink)}
+.ac-docs li.ds-guided{opacity:.8}
