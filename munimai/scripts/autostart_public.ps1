@@ -5,6 +5,9 @@
 $ErrorActionPreference = "Continue"
 Set-Location "D:\param shavak\project KS\munimai"
 $env:PYTHONUTF8 = "1"
+# Owners can sign in with just a phone number (no OTP yet) so the public site works with real
+# accounts, not only the sample business. Remove this line to go back to sample-only.
+$env:AUTH_PHONE_ONLY = "1"
 $log = "D:\param shavak\project KS\munimai\_autostart.log"
 
 "$(Get-Date -Format o)  autostart: launching supervisor" | Out-File -FilePath $log -Append -Encoding utf8

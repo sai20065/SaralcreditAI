@@ -172,11 +172,14 @@
     $('acEdit').onclick = profileDialog;
     $('acListed').onchange = async e => {
       const box = e.target;
+      $('acListMsg').textContent = '\u2026';   // the call can take a few seconds over the tunnel
+      box.disabled = true;
       try {
         const r = await send('/owner/listing', { listed: box.checked });
         if (!r.ok) { box.checked = false; $('acListMsg').textContent = r.reason; return; }
         $('acListMsg').textContent = s(r.listed ? 'listed' : 'unlisted');
       } catch (err) { box.checked = !box.checked; fail(err); }
+      finally { box.disabled = false; }
     };
     const run = (path, body) => send(path, body).then(renderFile).catch(fail);
     $('acAsk').onclick = () => run('/owner/aa/request', { months: 12 });
