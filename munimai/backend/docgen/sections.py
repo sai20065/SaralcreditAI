@@ -716,4 +716,5 @@ def build_section(conn: psycopg.Connection, bid: int, key: str, ctx: Ctx) -> Sec
                                   "please try again or ask for it separately.")
 
 
-from . import loanpack  # noqa: E402,F401  (registers the loan-pack sections in SECTIONS)
+from . import loanpack  # noqa
+from . import roadmapdoc  # noqa: E402,F401  (registers the roadmap sections)

@@ -254,6 +254,11 @@ def template_summary(doc: Doc) -> Para:
             if insuff:
                 line += " Still needing data: " + ", ".join(s.title for s in insuff[:3]) + "."
             return Para(line, authored_by="code", cites=[])
+    if doc.kind == "readiness_roadmap":
+        order = ("rr_next", "rr_loansize", "rr_known")
+        heads = [s.headline for k in order for s in have if s.key == k and s.headline.strip()]
+        if heads:
+            return Para(" ".join(_sentence(h) for h in heads[:3]), authored_by="code", cites=[])
     parts = [f"This is the {doc.title} for {doc.business_name or '________'}, prepared on {doc.generated_on}."]
     n = len(secs)
     if n == 1:

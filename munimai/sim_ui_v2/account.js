@@ -13,6 +13,9 @@
       qH: 'Questions from lenders', noq: 'No questions yet.', answer: 'Send answer', accH: 'Who opened your file', noacc: 'Nobody has opened it yet.',
       aaH: 'Bank statement through an Account Aggregator', aaP: 'Sandbox only. No bank is contacted and the transactions are made up, so they are not added to your books or your file.', aaAsk: 'Try the consent flow', aaOk: 'Approve', aaNo: 'Reject', aaStop: 'Withdraw', sim: 'SIMULATED', months: 'months', perMonth: 'a month in', txns: 'transactions',
       st_requested: 'Waiting for your approval', st_approved: 'Approved', st_rejected: 'Rejected', st_revoked: 'Withdrawn',
+      nextH: 'What to do next', nextP: 'steps done. Points show how much each step matters here; they are not a credit score.', pts: 'points', nothing: 'Nothing left on the list.',
+      wiH: 'What if I borrow a different amount?', wiGo: 'Check', wiAmt: 'Amount (Rs)', wiPer: 'months', wiEmi: 'monthly payment', wiMax: 'largest comfortable loan', wiMeets: 'enough cash', wiBelow: 'not enough cash',
+      memH: 'What we remember about you', forget: 'Forget',
     },
     hi: {
       login: 'लॉग इन', account: 'मेरा खाता', loginH: 'आपके कारोबार का खाता', loginP: 'अपना मोबाइल नंबर डालें। अभी OTP नहीं है, इसलिए नंबर जानने वाला कोई भी यह खाता खोल सकता है। अभी असली दस्तावेज़ न डालें।',
@@ -24,6 +27,9 @@
       qH: 'ऋणदाताओं के सवाल', noq: 'अभी कोई सवाल नहीं।', answer: 'जवाब भेजें', accH: 'आपकी फ़ाइल किसने खोली', noacc: 'अभी किसी ने नहीं खोली।',
       aaH: 'अकाउंट एग्रीगेटर से बैंक स्टेटमेंट', aaP: 'केवल सैंडबॉक्स। किसी बैंक से संपर्क नहीं होता और लेन-देन बनावटी हैं, इसलिए वे आपकी बही या फ़ाइल में नहीं जुड़ते।', aaAsk: 'सहमति प्रक्रिया आज़माएँ', aaOk: 'मंज़ूर', aaNo: 'नामंज़ूर', aaStop: 'वापस लें', sim: 'बनावटी', months: 'महीने', perMonth: 'हर महीने आमद', txns: 'लेन-देन',
       st_requested: 'आपकी मंज़ूरी का इंतज़ार', st_approved: 'मंज़ूर', st_rejected: 'नामंज़ूर', st_revoked: 'वापस लिया',
+      nextH: 'आगे क्या करें', nextP: 'कदम पूरे। अंक बताते हैं कि हर कदम यहाँ कितना ज़रूरी है; ये क्रेडिट स्कोर नहीं हैं।', pts: 'अंक', nothing: 'सूची में कुछ बाकी नहीं।',
+      wiH: 'अलग रकम लूँ तो?', wiGo: 'जाँचें', wiAmt: 'रकम (₹)', wiPer: 'महीने', wiEmi: 'मासिक किस्त', wiMax: 'आराम से चुकाने लायक सबसे बड़ा ऋण', wiMeets: 'नकदी काफ़ी', wiBelow: 'नकदी कम',
+      memH: 'हमें आपके बारे में क्या याद है', forget: 'भूल जाएँ',
     },
     kn: {
       login: 'ಲಾಗಿನ್', account: 'ನನ್ನ ಖಾತೆ', loginH: 'ನಿಮ್ಮ ವ್ಯಾಪಾರ ಖಾತೆ', loginP: 'ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ಸದ್ಯ OTP ಇಲ್ಲ, ಆದ್ದರಿಂದ ಸಂಖ್ಯೆ ತಿಳಿದ ಯಾರಾದರೂ ಈ ಖಾತೆ ತೆರೆಯಬಹುದು. ಇನ್ನೂ ನಿಜವಾದ ದಾಖಲೆ ಹಾಕಬೇಡಿ.',
@@ -35,6 +41,9 @@
       qH: 'ಸಾಲದಾತರ ಪ್ರಶ್ನೆಗಳು', noq: 'ಇನ್ನೂ ಪ್ರಶ್ನೆಗಳಿಲ್ಲ.', answer: 'ಉತ್ತರ ಕಳುಹಿಸಿ', accH: 'ನಿಮ್ಮ ಫೈಲ್ ಯಾರು ತೆರೆದರು', noacc: 'ಇನ್ನೂ ಯಾರೂ ತೆರೆದಿಲ್ಲ.',
       aaH: 'ಅಕೌಂಟ್ ಅಗ್ರಿಗೇಟರ್ ಮೂಲಕ ಬ್ಯಾಂಕ್ ವಿವರ', aaP: 'ಸ್ಯಾಂಡ್‌ಬಾಕ್ಸ್ ಮಾತ್ರ. ಯಾವ ಬ್ಯಾಂಕನ್ನೂ ಸಂಪರ್ಕಿಸುವುದಿಲ್ಲ, ವಹಿವಾಟುಗಳು ಕಲ್ಪಿತ, ಆದ್ದರಿಂದ ಅವು ನಿಮ್ಮ ಲೆಕ್ಕ ಅಥವಾ ಫೈಲ್‌ಗೆ ಸೇರುವುದಿಲ್ಲ.', aaAsk: 'ಸಮ್ಮತಿ ಪ್ರಕ್ರಿಯೆ ಪ್ರಯತ್ನಿಸಿ', aaOk: 'ಒಪ್ಪಿಗೆ', aaNo: 'ತಿರಸ್ಕರಿಸಿ', aaStop: 'ಹಿಂಪಡೆಯಿರಿ', sim: 'ಕಲ್ಪಿತ', months: 'ತಿಂಗಳು', perMonth: 'ತಿಂಗಳಿಗೆ ಒಳಹರಿವು', txns: 'ವಹಿವಾಟುಗಳು',
       st_requested: 'ನಿಮ್ಮ ಒಪ್ಪಿಗೆಗೆ ಕಾಯುತ್ತಿದೆ', st_approved: 'ಒಪ್ಪಿಗೆ ಆಗಿದೆ', st_rejected: 'ತಿರಸ್ಕೃತ', st_revoked: 'ಹಿಂಪಡೆಯಲಾಗಿದೆ',
+      nextH: 'ಮುಂದೆ ಏನು ಮಾಡಬೇಕು', nextP: 'ಹಂತಗಳು ಮುಗಿದಿವೆ. ಅಂಕಗಳು ಪ್ರತಿ ಹಂತ ಇಲ್ಲಿ ಎಷ್ಟು ಮುಖ್ಯ ಎಂದು ತೋರಿಸುತ್ತವೆ; ಇವು ಕ್ರೆಡಿಟ್ ಸ್ಕೋರ್ ಅಲ್ಲ.', pts: 'ಅಂಕ', nothing: 'ಪಟ್ಟಿಯಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ.',
+      wiH: 'ಬೇರೆ ಮೊತ್ತ ಸಾಲ ಪಡೆದರೆ?', wiGo: 'ಪರೀಕ್ಷಿಸಿ', wiAmt: 'ಮೊತ್ತ (₹)', wiPer: 'ತಿಂಗಳು', wiEmi: 'ತಿಂಗಳ ಕಂತು', wiMax: 'ಸುಲಭವಾಗಿ ತೀರಿಸಬಹುದಾದ ಗರಿಷ್ಠ ಸಾಲ', wiMeets: 'ನಗದು ಸಾಕು', wiBelow: 'ನಗದು ಸಾಲದು',
+      memH: 'ನಿಮ್ಮ ಬಗ್ಗೆ ನಾವು ನೆನಪಿಟ್ಟಿರುವುದು', forget: 'ಮರೆಯಿರಿ',
     },
   };
   const s = k => (T[lang] || T.en)[k] || T.en[k] || k;
@@ -138,12 +147,40 @@
     openDlg(d, q('#pfBiz'));
   }
 
+
+  /* ---------- what to do next, what-if, what we remember ---------- */
+  const inr = n => '\u20b9' + Math.round(n).toLocaleString('en-IN');
+  function nextCard(card, iq) {
+    const r = iq.roadmap, todo = r.next || [];
+    const nudges = (iq.nudges || []).map(n => '<p class="mf-fine">' + esc(n.text) + '</p>').join('');
+    const steps = todo.length ? '<ul class="ac-list">' + todo.map(x => '<li class="todo"><span aria-hidden="true">\u25cb</span> <b>' + esc(x.title) + '</b> <span class="mf-mu">+' + x.points + ' ' + esc(s('pts')) + '</span>' +
+      '<div class="mf-mu">' + esc(x.why) + (x.how ? ' ' + esc(x.how) : '') + '</div></li>').join('') + '</ul><p class="mf-fine">' + esc(r.basis || '') + '</p>' : '<p class="mf-empty">' + esc(s('nothing')) + '</p>';
+    const ask = r.afford && r.afford.advice ? '<p class="mf-fine">' + esc(r.afford.advice.text) + '</p>' : '';
+    const wi = '<div class="ac-wi"><label class="mf-mu" for="wiAmt">' + esc(s('wiH')) + '</label>' +
+      '<div class="ac-wi-row"><input class="field" id="wiAmt" type="number" min="1000" step="1000" placeholder="' + esc(s('wiAmt')) + '"><button class="btn ghost sm" id="wiGo">' + esc(s('wiGo')) + '</button></div><div id="wiOut"></div></div>';
+    const mem = (iq.timeline || []).length ? '<details class="ac-mem"><summary>' + esc(s('memH')) + '</summary>' + iq.timeline.map(t => '<div class="mf-mu">' + esc(t.key.replace(/_/g, ' ')) + ': <b>' + esc(t.value) + '</b> (' + esc(t.source) + ') <button class="btn ghost sm" data-forget="' + t.id + '">' + esc(s('forget')) + '</button></div>').join('') + '</details>' : '';
+    return card(s('nextH'), '<p class="mf-fine">' + r.done + ' / ' + r.total + ' ' + esc(s('nextP')) + '</p>' + nudges + steps + ask + wi + mem);
+  }
+  function wireNext(root) {
+    const go = $('wiGo'); if (!go) return;
+    go.onclick = async () => {
+      const amount = parseFloat($('wiAmt').value); const out = $('wiOut');
+      if (!(amount > 0)) return;
+      try {
+        const w = await send('/owner/whatif', { amount });
+        out.innerHTML = w.ready ? '<p class="mf-fine">' + esc(w.advice.text) + '</p><table class="ac-wi-t"><tbody>' + w.scenarios.map(x => '<tr><td>' + x.tenure + ' ' + esc(s('wiPer')) + '</td><td>' + inr(x.emi) + ' ' + esc(s('wiEmi')) +
+          '</td><td>' + esc(s(x.verdict === 'meets' ? 'wiMeets' : 'wiBelow')) + '</td><td>' + esc(s('wiMax')) + ' ' + inr(x.max_affordable) + '</td></tr>').join('') + '</tbody></table>' : '<p class="mf-fine">' + esc(w.reason) + '</p>';
+      } catch (e) { fail(e); }
+    };
+    root.querySelectorAll('[data-forget]').forEach(b => { b.onclick = () => fetch('/owner/fact/' + b.dataset.forget, { method: 'DELETE' }).then(renderFile).catch(fail); });
+  }
+
   /* ---------- the account's loan file ---------- */
   const when = iso => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   async function renderFile() {
     const root = $('myfileRoot'); if (!root || !profile) return;
-    let d, aa;
-    try { [d, aa] = await Promise.all([api('/owner/loanfile'), api('/owner/aa')]); }
+    let d, aa, iq = null;
+    try { [d, aa, iq] = await Promise.all([api('/owner/loanfile'), api('/owner/aa'), api('/owner/intelligence').catch(() => null)]); }
     catch (e) { root.innerHTML = '<p class="mf-empty">' + esc(e.message) + '</p>'; return; }
     const f = d.file, st = { comp: 'COMPUTED', doc: 'FROM DOCUMENT', own: 'STATED BY YOU' };
     const card = (title, body) => '<div class="mf-card ac-card"><h3 class="mf-sec">' + esc(title) + '</h3>' + body + '</div>';
@@ -157,6 +194,7 @@
       card(s('figures'), f.figures.length ? f.figures.map(x => '<div class="mf-fig"><span>' + esc(x.k) + '</span><span class="mf-fv">' + esc(x.v) + '<span class="mf-st ' + x.st + '">' + st[x.st] + '</span></span></div>').join('') : '<p class="mf-empty">' + esc(s('nofig')) + '</p>') +
       card(s('sources'), f.sources.map(x => '<div class="mf-src"><div class="mf-sl"><div><div class="mf-nm">' + esc(x.name) + '</div><div class="mf-mu">' + esc(x.mu) + '</div></div></div><span class="mf-tag ind">INDICATIVE</span></div>').join('')) +
       '</div><div>' +
+      (iq ? nextCard(card, iq) : '') +
       card(s('check'), '<ul class="ac-list">' + f.checklist.map(c => '<li class="' + (c.done ? 'ok' : 'todo') + '"><span aria-hidden="true">' + (c.done ? '✓' : '○') + '</span> ' + esc(c.label) + '</li>').join('') + '</ul>') +
       card(s('listH'), '<label class="mf-sw"><input type="checkbox" id="acListed"' + (d.listed ? ' checked' : '') + '><span>' + esc(s('listC')) + '</span></label><p class="mf-fine" id="acListMsg">' + esc(s(d.listed ? 'listed' : 'unlisted')) + '</p>') +
       card(s('seal'), '<ul class="ac-list">' + d.blockers.map(b => '<li class="todo">' + esc(b) + '</li>').join('') + '</ul>') +
@@ -170,6 +208,7 @@
       card(s('accH'), d.access_log.length ? d.access_log.slice(0, 8).map(a => '<div class="mf-mu">' + esc(when(a.at)) + ' · ' + esc(a.kind) + ' · ' + esc(a.bank_id || '') + '</div>').join('') : '<p class="mf-empty">' + esc(s('noacc')) + '</p>') +
       '</div></div>';
     $('acEdit').onclick = profileDialog;
+    wireNext(root);
     $('acListed').onchange = async e => {
       const box = e.target;
       $('acListMsg').textContent = '\u2026';   // the call can take a few seconds over the tunnel

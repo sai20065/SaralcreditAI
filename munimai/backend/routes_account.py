@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 from . import accounts, loanfile, owner_notes
 from . import public_guard
 from .agents import assurance
+from .intelligence import facts as _facts, nudges as _nudges, roadmap as _roadmap, whatif as _whatif
 
 COOKIE = "scai_session"
 _SESSION_PATHS = ("/sim/", "/owner/", "/ownerapi/", "/media/", "/auth/")
@@ -138,6 +139,42 @@ def install(app: FastAPI, pool, ledger: Callable, read_upload: Callable) -> None
         if not row:
             raise HTTPException(404, "Not found")
         return Response(bytes(row[0]), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+
+    @app.get("/owner/intelligence")
+    def intelligence(request: Request) -> dict:
+        """What is known about this business, what to do next, and nudges. All computed by code from the owner's own records."""
+        _, bid = _require(request)
+        with pool.connection() as conn:
+            plan = _roadmap.build(conn, bid)
+            snap = _facts.snapshot(conn, bid)
+            return {"roadmap": plan, "timeline": snap["timeline"], "nudges": _nudges.build(conn, bid)}
+
+    @app.post("/owner/whatif")
+    def whatif(body: dict, request: Request) -> dict:
+        """Try another amount, period or rate. Uses the cash surplus from the owner's confirmed books."""
+        _, bid = _require(request)
+        try:
+            amount = float(body.get("amount") or 0)
+            rate = float(body.get("rate") or 11.0)
+            tenures = [int(t) for t in (body.get("tenures") or [24, 36, 48, 60])][:6]
+        except (TypeError, ValueError):
+            raise HTTPException(422, "amount, rate and tenures must be numbers")
+        if not (0 < amount <= 10_00_00_000 and 0 < rate <= 36 and all(6 <= t <= 120 for t in tenures)):
+            raise HTTPException(422, "amount, rate or period is out of range")
+        with pool.connection() as conn:
+            plan = _roadmap.build(conn, bid)
+        cash = (plan["afford"] or {}).get("cash_year")
+        if cash is None:
+            return {"ready": False, "reason": "Need at least 3 complete months of confirmed books before a loan size can be tested."}
+        return {"ready": True, "cash_year": cash, "scenarios": _whatif.compare(cash, amount, rate, tenures), "advice": _whatif.advice(cash, amount, rate, 36)}
+
+    @app.delete("/owner/fact/{fact_id}")
+    def forget_fact(fact_id: int, request: Request) -> dict:
+        _, bid = _require(request)
+        with pool.connection() as conn:
+            if not _facts.forget(conn, bid, fact_id):
+                raise HTTPException(404, "Not found")
+        return {"forgotten": fact_id}
 
     @app.get("/owner/loanfile")
     def owner_file(request: Request) -> dict:

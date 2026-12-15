@@ -31,3 +31,8 @@
 .cam-h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #3FCFC4;background:rgba(6,20,24,.45);touch-action:none;cursor:grab}
 .cam-bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px max(16px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .cam-bar .btn.ghost{color:#fff;border-color:#ffffff55}
+.ac-wi{margin-top:12px}.ac-wi-row{display:flex;gap:8px;margin-top:4px}.ac-wi-row .field{flex:1;min-width:0}
+.ac-wi-t{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:6px}.ac-wi-t td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}
+.ac-mem{margin-top:10px;font-size:.85rem}.ac-mem summary{cursor:pointer;color:var(--ink-2)}
+@media(max-width:560px){.ac-wi-t td:nth-child(4){display:none}}
+.ac-list{margin-top:8px}.ac-list li{line-height:1.35}

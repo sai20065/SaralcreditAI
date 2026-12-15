@@ -20,6 +20,7 @@ from typing import Optional
 
 import psycopg
 
+from ..intake import analyze as intake
 from ..standards import ratios as R
 from ..standards import requirements as REQ
 from . import sections as S
@@ -398,6 +399,17 @@ def lp_documents(conn: psycopg.Connection, bid: int, ctx: S.Ctx) -> Section:
     docs = [(S._mask(r[0] or ""), r[1] or "") for r in conn.execute("SELECT filename, text FROM documents WHERE business_id=%s", (bid,)).fetchall()]
     udyam = conn.execute("SELECT udyam_number FROM businesses WHERE id=%s", (bid,)).fetchone()[0]
     items = REQ.check(docs)
+    scan = intake.analyse(conn, bid, ctx.today())
+    # what each recognised document type satisfies; recognition is by content, so a badly named file still counts
+    COVERS = {"pan_card": "pan", "aadhaar": "id_proof", "voter_id": "id_proof", "passport": "id_proof", "driving_licence": "id_proof",
+              "utility_bill": "address", "rent_agreement": "address", "udyam": "udyam", "bank_statement": "bank_statement",
+              "gst_certificate": "gst", "trade_licence": "trade_licence", "quotation": "quotation", "partnership_deed": "partnership",
+              "incorporation": "partnership", "financial_statements": "financials"}
+    for d in scan["documents"]:
+        rid = COVERS.get(d["type"])
+        for it in items:
+            if it["id"] == rid and not it["seen"]:
+                it["seen"], it["where"] = True, f'{d["file"]} (read as {d["label"].lower()})'
     for it in items:
         if it["id"] == "udyam" and udyam and not it["seen"]:
             it["seen"], it["where"] = True, "Udyam number on your profile (certificate not uploaded)"
@@ -406,6 +418,15 @@ def lp_documents(conn: psycopg.Connection, bid: int, ctx: S.Ctx) -> Section:
     found = [i["where"] for i in items if i["seen"] and i["where"]]
     if found:
         sec.blocks.append(Para("Files matched: " + "; ".join(dict.fromkeys(found)) + "."))
+    if scan["findings"]:
+        frows = [[Cell(f["severity"].title()), Cell(f["message"]), Cell(f["fix"])] for f in scan["findings"]]
+        sec.blocks.append(Table(["Level", "What was found", "What to do"], frows, caption="Consistency checks across your documents",
+                                prov=Provenance("agent", "mechanical checks on numbers and names read from your documents", "computed")))
+        for f in scan["findings"]:
+            if f["severity"] in ("high", "medium"):
+                sec.add_flag("needs_owner_input", f["message"])
+    if scan["unrecognised"]:
+        sec.blocks.append(Note("Could not tell what these files are: " + "; ".join(scan["unrecognised"][:5]) + ". Upload a clearer copy or rename them.", "info"))
     need = [i for i in items if i["level"] == "required" and not i["seen"]]
     sec.headline = (f"{len(need)} required document(s) still to add" if need else "All the usual required documents are on file")
     if need:
