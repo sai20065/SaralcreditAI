@@ -1,0 +1,12 @@
+{
+ "required": ["loan_size"],
+ "optional": ["purpose", "scheme"],
+ "questions": {
+  "loan_size": {
+   "en": "How much loan are you asking for, in rupees?",
+   "hi": "आप कितने रुपये का लोन माँग रहे हैं?",
+   "kn": "ನೀವು ಎಷ್ಟು ರೂಪಾಯಿ ಸಾಲ ಕೇಳುತ್ತಿದ್ದೀರಿ?"
+  }
+ },
+ "context_keys": {"loan_size": "loan_amount_rupees"}
+}

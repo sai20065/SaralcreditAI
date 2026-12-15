@@ -714,3 +714,6 @@ def build_section(conn: psycopg.Connection, bid: int, key: str, ctx: Ctx) -> Sec
             pass
         return _insufficient(key, f"This section could not be prepared ({type(e).__name__}). Nothing has been guessed; "
                                   "please try again or ask for it separately.")
+
+
+from . import loanpack  # noqa: E402,F401  (registers the loan-pack sections in SECTIONS)

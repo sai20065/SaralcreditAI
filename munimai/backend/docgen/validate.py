@@ -245,6 +245,15 @@ def template_summary(doc: Doc) -> Para:
     secs = doc.sections
     insuff = [s for s in secs if s.status == "insufficient"]
     have = [s for s in secs if s.status != "insufficient"]
+    if doc.kind == "loan_pack":
+        # a lender reads the conclusion first: the request, the repayment answer, the main risk and what is still to add
+        order = ("lp_summary", "lp_capacity", "lp_risks", "lp_documents")
+        heads = [s.headline for k in order for s in have if s.key == k and s.headline.strip()]
+        if heads:
+            line = " ".join(_sentence(h) for h in heads[:4])
+            if insuff:
+                line += " Still needing data: " + ", ".join(s.title for s in insuff[:3]) + "."
+            return Para(line, authored_by="code", cites=[])
     parts = [f"This is the {doc.title} for {doc.business_name or '________'}, prepared on {doc.generated_on}."]
     n = len(secs)
     if n == 1:

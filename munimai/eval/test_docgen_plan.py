@@ -170,7 +170,7 @@ def test_every_skill_parses_and_names_known_sections():
     from backend.docgen.sections import SECTIONS
     skills = doc_skills.load_all()
     assert set(skills) == {"business_profile", "credit_summary", "scheme_eligibility", "compliance_checklist", "receivables_report",
-                           "gst_summary", "monthly_report", "bank_ready_pack", "loan_application", "dpr", "custom"}
+                           "gst_summary", "monthly_report", "bank_ready_pack", "loan_application", "dpr", "loan_pack", "custom"}
     for k, s in skills.items():
         assert s.title and s.description and s.body and s.triggers, k
         assert set(s.sections) <= set(SECTIONS), k

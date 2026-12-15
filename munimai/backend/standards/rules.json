@@ -1,0 +1,32 @@
+{
+  "version": "2026-12-15",
+  "note": "Thresholds differ by lender. 'official' = a regulator or scheme text states it. 'typical' = common across bank MSME policies reviewed but set by each lender. 'reported' = from secondary sources, confirm on the primary text. 'unverified' = not confirmed; never shown to a bank as a norm.",
+  "rules": [
+    {"id": "dscr_formula", "name": "Debt service coverage ratio", "value": "(PAT + depreciation + interest on term loan) / (principal repayment + interest on term loan)",
+     "status": "typical", "source": "SIDBI explainer on DSCR in CMA reports", "url": "https://www.sidbi.in/blog/dscr-cma-report-msme-loan"},
+    {"id": "dscr_min", "name": "Minimum DSCR", "value": 1.25, "unit": "times",
+     "status": "typical", "source": "Bank MSME lending policies reviewed (minimum 1.25 appears consistently; some banks ask 1.5 on the residual tenor)", "url": "https://www.sidbi.in/blog/dscr-cma-report-msme-loan"},
+    {"id": "current_ratio_min", "name": "Minimum current ratio", "value": 1.33, "unit": "times", "band_low": 1.17,
+     "status": "typical", "source": "Public-sector bank benchmark 1.33; RBI withdrew the prescription in 2009 so each bank sets its own, and policies seen range from 1.17 to 1.33",
+     "url": "https://www.sidbi.in/blog/dscr-cma-report-msme-loan"},
+    {"id": "tol_tnw_max", "name": "Maximum total outside liabilities to tangible net worth", "value": 4.0, "unit": "times", "band_low": 3.0,
+     "status": "typical", "source": "Bank MSME policies reviewed give 3:1 to 4:1; SIDBI says often below 3:1", "url": "https://www.sidbi.in/blog/dscr-cma-report-msme-loan"},
+    {"id": "turnover_method_pct", "name": "Working capital limit on the turnover method", "value": 20, "unit": "% of projected turnover",
+     "status": "official", "source": "RBI FAQ on MSMEs: minimum 20% of estimated turnover, for limits up to Rs 5 crore", "url": "https://www.rbi.org.in/scripts/faqview.aspx?id=84"},
+    {"id": "turnover_method_ceiling", "name": "Turnover method ceiling", "value": 50000000, "unit": "INR",
+     "status": "official", "source": "RBI FAQ on MSMEs: limits up to Rs 5 crore", "url": "https://www.rbi.org.in/scripts/faqview.aspx?id=84"},
+    {"id": "turnover_method_margin_pct", "name": "Borrower margin on the turnover method", "value": 5, "unit": "% of turnover",
+     "status": "reported", "source": "Nayak Committee: 25% of turnover is the working capital need, 20% by the bank and 5% by the borrower", "url": "https://www.rbi.org.in/scripts/faqview.aspx?id=84"},
+    {"id": "turnover_method_iba_pct", "name": "Working capital limit if the lender follows the IBA advisory", "value": 25, "unit": "% of projected turnover",
+     "status": "reported", "source": "IBA advisory as cited in a bank MSME lending policy; not found in an RBI circular", "url": "https://www.federal.bank.in/documents/10180/2243586/MSME+Lending+Policy_1125.pdf"},
+    {"id": "collateral_free_mse", "name": "Collateral-free loans to micro and small enterprises", "value": 2000000, "unit": "INR", "may_extend_to": 2500000,
+     "status": "official", "source": "RBI amendment directions of 9 Feb 2026, for loans sanctioned or renewed on or after 1 April 2026; banks may go to Rs 25 lakh on a good track record",
+     "url": "https://website.rbi.org.in/documents/d/rbi/amendmentdirections09022026"},
+    {"id": "cgtmse_ceiling", "name": "CGTMSE guarantee ceiling per borrower", "value": 100000000, "unit": "INR",
+     "status": "reported", "source": "SIDBI explainer: Rs 10 crore from 1 April 2025; for micro and small enterprises only", "url": "https://www.sidbi.in/blog/collateral-free-msme-loans-cgtmse"},
+    {"id": "mudra_tiers", "name": "Mudra loan categories", "value": {"Shishu": [0, 50000], "Kishor": [50000, 500000], "Tarun": [500000, 1000000], "Tarun Plus": [1000000, 2000000]}, "unit": "INR",
+     "status": "official", "source": "MUDRA scheme text in backend/kb/mudra.json (Tarun Plus is for borrowers who repaid an earlier Tarun loan)", "url": ""},
+    {"id": "promoter_margin_pct", "name": "Promoter contribution", "value": null,
+     "status": "unverified", "source": "No source confirmed. Lenders set it by scheme and project; the pack asks the owner for the planned figure and never states a norm", "url": ""}
+  ]
+}

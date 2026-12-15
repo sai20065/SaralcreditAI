@@ -43,6 +43,15 @@ SECTION_TITLES: dict[str, str] = {
     "documents_on_file": "Documents on file",
     "market_context": "Market context",
     "assumptions": "Assumptions",
+    "lp_summary": "Executive summary",
+    "lp_business": "The business",
+    "lp_financials": "Financial analysis",
+    "lp_project": "Project and funding",
+    "lp_capacity": "Repayment capacity",
+    "lp_reasonable": "Is the amount reasonable?",
+    "lp_risks": "Risks and how they are covered",
+    "lp_documents": "Documents for the lender",
+    "lp_method": "Method, standards and terms",
 }
 SECTION_ORDER = tuple(SECTION_TITLES)
 

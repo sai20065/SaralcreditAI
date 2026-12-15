@@ -248,7 +248,7 @@ def _pdf_table(tb: Table, p: dict) -> str:
         cells = ""
         for c in r:
             right = c.value is not None
-            style = (f"padding:5pt 6pt;border-bottom:0.5pt solid {p['line']};font-size:9.5pt;vertical-align:top;"
+            style = (f"padding:{'2.5pt' if len(tb.rows) > 10 else '5pt'} 6pt;border-bottom:0.5pt solid {p['line']};font-size:{'8.8pt' if len(tb.rows) > 10 else '9.5pt'};vertical-align:top;"
                      f"text-align:{'right' if right else 'left'};")
             if total:
                 style += f"font-weight:bold;border-top:1pt solid {p['accent']};"
@@ -262,6 +262,16 @@ def _pdf_table(tb: Table, p: dict) -> str:
         src = (f"<div style='font-size:7.5pt;color:{p['muted']};margin:2pt 0 0 0;'>Source: {t(tb.prov.label())}"
                f" &mdash; {t(tb.prov.ref)}</div>")
     return f"{cap}<table style='width:100%;border-collapse:collapse;'><tr>{ths}</tr>{rows}</table>{src}"
+
+
+def _table_height(html: str) -> float:
+    """Rough height in points of a rendered table: a one-line row is about 16pt, and each ~55 characters of the longest wrapped cell adds a line."""
+    h = 0.0
+    for row in html.split("<tr>")[1:]:
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, flags=re.S)
+        longest = max((len(re.sub(r"<[^>]+>", "", c)) for c in cells), default=0)
+        h += 16 + 11 * max(0, (longest - 1) // 45)
+    return h + 20      # caption and source line
 
 
 def _pdf_block(b, p: dict) -> list[tuple[str, dict]]:
@@ -308,7 +318,12 @@ def _pdf_section(s: Section, p: dict) -> list[tuple[str, dict]]:
 
     blocks = [x for b in s.blocks for x in _pdf_block(b, p)]
     first = head + (f"<div style='height:5pt;'></div>{status}" if status else "")
-    chunks = [(first, {"gap": 24, "min_space": 150 if blocks else 60})]
+    # a heading must never be left alone at the foot of a page: when the first block is a table that is kept whole,
+    # require room for the whole table (about 21pt a row plus its header) before the section starts on this page
+    need = 150
+    if blocks and blocks[0][1].get("keep") and "<table" in blocks[0][0]:
+        need = max(150, min(520, 60 + _table_height(blocks[0][0])))
+    chunks = [(first, {"gap": 24, "min_space": need if blocks else 60})]
     if blocks:
         chunks.extend(blocks)
         # the first block follows the head with a small gap
