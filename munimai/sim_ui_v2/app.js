@@ -1526,4 +1526,3 @@ function assureOwner(f,cert){
 applyTheme(localStorage.getItem('munim_theme')||null);
 setLang(lang);setState('idle');icons();loadStatus();loadBooks();loadDocs();loadReady();loadProfile();loadLinks();loadComp();initGen();setInterval(loadStatus,20000);
 setRoute(location.hash.slice(1)||'chat',false);
-fetch('/sim/facts').then(r=>r.json()).then(f=>{if(f&&f.public){const b=$('pubbar');b.hidden=false;icons();}}).catch(()=>{});

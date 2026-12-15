@@ -600,8 +600,6 @@ button.chip:hover{background:var(--wash)}
 .tcheck.warn{color:var(--gold-d);background:var(--gold-soft);padding:8px 12px;border-radius:var(--r-sm)}
 .tcheck.warn i,.tcheck.warn svg{color:var(--gold-d)}
 
-.pubbar{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 16px;background:var(--gold-soft);color:var(--gold-d);font-size:13px;font-weight:600;text-align:center}
-.pubbar i,.pubbar svg{width:16px;height:16px;flex:none}
 
 /* ---------- My loan file (marketplace-matching) ---------- */
 .mf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:var(--s4)}
