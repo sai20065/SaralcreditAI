@@ -764,3 +764,40 @@ button.chip:hover{background:var(--wash)}
 .mf-docbtn[disabled]{opacity:.6;cursor:progress}
 @media (max-width:620px){.mf-docs .mf-doclist{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.mf-docbtn:hover{box-shadow:none}}
+
+/* ---- phone fixes: bottom tabs, top bar and message bar must never overlap or be cut off ---- */
+@media(max-width:1000px){
+  .bnav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bnav button{font-size:clamp(11px,3.3vw,12.5px);line-height:1.2;padding:4px 2px;text-align:center;min-width:0}
+  .bnav button span{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+  .right{flex:1 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+}
+@media(max-width:560px){
+  .top{gap:8px}
+  .seg button{padding:6px 9px;font-size:13px;min-height:40px}
+  .iconbtn{width:40px;height:40px}
+  .ac-btn{padding:6px 12px;font-size:13px}
+  /* message bar: the box gets its own row so it is never squeezed to a sliver */
+  .bar{flex-wrap:wrap;border-radius:24px;gap:2px 4px;padding:6px 8px}
+  .bar textarea{order:-1;flex:1 1 100%;padding:8px 8px;min-height:40px}
+  .bar .tool{width:42px;height:42px}
+  .bar .send{margin-left:auto;width:42px;height:42px}
+  .orb{width:52px;height:52px}
+}
+@media(max-width:360px){.seg button{padding:6px 7px;font-size:12.5px}.ac-btn{padding:6px 10px}}
+
+/* ---- phone polish (round 2) ---- */
+@media(max-width:1000px){
+  #sideBtn{display:none}            /* the bottom bar already has a Books button */
+}
+@media(max-width:560px){
+  .dz{padding:var(--s4) var(--s3)}
+  .dz .btn{max-width:100%;white-space:normal;text-align:center;justify-content:center}
+  .card-h .grow{min-width:0}
+  .card-h h2{overflow-wrap:anywhere}
+  .workspace h1,.wrap h1,.workspace h2{overflow-wrap:anywhere;hyphens:auto}
+  .btn{max-width:100%;white-space:normal}
+  .switch{min-width:44px;flex:none}
+}
+@media(max-width:560px){.hero h1,.hero p{overflow-wrap:anywhere;hyphens:auto}.hero .row{flex-wrap:wrap}.hero .btn{flex:1 1 100%}}
+@media(max-width:560px){.chip{max-width:100%;white-space:normal;line-height:1.25}.foot{flex-wrap:wrap}}
