@@ -38,6 +38,14 @@ Millions of small business owners in India (tailors, kirana shops, street vendor
 | The whole product, Kannada voice and English | Sealed files, scheme fit and readiness in English, Hindi and Kannada | The agents, RAG and models inside, in 3 minutes |
 | [**Watch on Drive**](https://drive.google.com/file/d/1V9TAmQRKxwu_3EQzT1bpwPWRZcsEfmC3/view?usp=sharing) | [**Watch on Drive**](https://drive.google.com/file/d/1u7RdKy2xO-AGNXNwJ_Az3tqlhTSrF3W-/view?usp=sharing) | [**Watch on YouTube**](https://youtu.be/vZZKdmH-4bI) |
 
+### 🏛️ What two bank branches told us
+
+We showed the prototype to the State Bank of India and Union Bank of India branches in Sahkarnagar, Bengaluru, and they wrote their feedback on our note.
+
+📄 [**Bank visit documents**](https://drive.google.com/file/d/18k9jS1TXj6ufoLjqQnFJBRaXtFrDCkFg/view?usp=sharing)
+
+*The feedback is on a prototype shown with made-up data. It is not an approval or endorsement by either bank.*
+
 ---
 
 ## 🧭 How it works in one minute
