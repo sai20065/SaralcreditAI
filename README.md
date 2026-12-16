@@ -35,8 +35,8 @@ Millions of small business owners in India (tailors, kirana shops, street vendor
 
 | 🎥 Demo | 🔐 Trust demo | 🧑‍🏫 Technical explainer |
 |---|---|---|
-| The whole product, Kannada voice and English | Sealed files, scheme fit and readiness in English, Hindi and Kannada | The tech explained for non-technical viewers |
-| [**Watch on Drive**](https://drive.google.com/file/d/1V9TAmQRKxwu_3EQzT1bpwPWRZcsEfmC3/view?usp=sharing) | [**Watch on Drive**](https://drive.google.com/file/d/1u7RdKy2xO-AGNXNwJ_Az3tqlhTSrF3W-/view?usp=sharing) | [**Watch on Drive**](https://drive.google.com/file/d/1LUxE3L1YWcIwVMbuvdNytOd7SEp9xHd6/view?usp=sharing) |
+| The whole product, Kannada voice and English | Sealed files, scheme fit and readiness in English, Hindi and Kannada | The agents, RAG and models inside, in 3 minutes |
+| [**Watch on Drive**](https://drive.google.com/file/d/1V9TAmQRKxwu_3EQzT1bpwPWRZcsEfmC3/view?usp=sharing) | [**Watch on Drive**](https://drive.google.com/file/d/1u7RdKy2xO-AGNXNwJ_Az3tqlhTSrF3W-/view?usp=sharing) | [**Watch on YouTube**](https://youtu.be/vZZKdmH-4bI) |
 
 ---
 
