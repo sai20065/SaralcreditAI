@@ -4,6 +4,8 @@ The glass box.
 Every step an agent takes is appended to a JSONL file on the laptop AND to the
 trace_events table. Two sinks on purpose: the file survives a database or
 network outage (so a demo run is never lost), the table makes runs queryable.
+The server writes the table from a background thread (write_in_background), so
+a user never waits for a log line to cross the network to the database.
 
 A trace is one inbound message and everything that followed from it.
 
@@ -12,8 +14,10 @@ Read a run back with:  python -m backend.trace <trace_id>
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
+import queue
 import sys
 import threading
 import time
@@ -32,6 +36,75 @@ _SECRET_KEYS = {
     "password", "token", "api_key", "apikey", "authorization",
     "ulcaapikey", "inference_key", "udyat_key", "pgpassword",
 }
+
+
+_INSERT = """INSERT INTO trace_events
+    (trace_id, seq, parent_seq, business_id, agent, event_type, tool_name, payload, latency_ms, tokens_in, tokens_out)
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+    ON CONFLICT (trace_id, seq) DO NOTHING"""
+
+
+class _Writer:
+    """One thread that drains queued events into the table, many rows per round trip."""
+
+    def __init__(self, pool: Any) -> None:
+        self.pool = pool
+        self.rows: "queue.Queue[tuple]" = queue.Queue(maxsize=5000)
+        threading.Thread(target=self._run, name="trace-writer", daemon=True).start()
+        atexit.register(self.flush, 5.0)
+
+    def put(self, row: tuple) -> None:
+        try:
+            self.rows.put_nowait(row)
+        except queue.Full:  # the file sink still has it
+            pass
+
+    def flush(self, timeout: float = 10.0) -> None:
+        end = time.time() + timeout
+        while self.rows.unfinished_tasks and time.time() < end:
+            time.sleep(0.02)
+
+    def _run(self) -> None:
+        while True:
+            batch = [self.rows.get()]
+            time.sleep(0.1)  # let the rest of this request's events arrive
+            while len(batch) < 200:
+                try:
+                    batch.append(self.rows.get_nowait())
+                except queue.Empty:
+                    break
+            try:
+                self._write(batch)
+            finally:
+                for _ in batch:
+                    self.rows.task_done()
+
+    def _write(self, batch: list) -> None:
+        try:
+            with self.pool.connection() as conn:
+                conn.cursor().executemany(_INSERT, batch)
+        except Exception:  # one bad row must not lose the others
+            for row in batch:
+                try:
+                    with self.pool.connection() as conn:
+                        conn.execute(_INSERT, row)
+                except Exception as exc:  # pragma: no cover
+                    print(f"[trace] db write failed (file sink still ok): {exc}", file=sys.stderr)
+
+
+_writer: Optional[_Writer] = None
+
+
+def write_in_background(pool: Any) -> None:
+    """Server start-up: queue table writes instead of doing them inside the request."""
+    global _writer
+    if _writer is None:
+        _writer = _Writer(pool)
+
+
+def flush() -> None:
+    if _writer is not None:
+        _writer.flush()
 
 
 def _redact(obj: Any) -> Any:
@@ -110,20 +183,14 @@ class Trace:
             print(f"[trace] could not write {self._path}: {exc}", file=sys.stderr)
 
         if self._conn is not None:
+            row = (str(self.trace_id), seq, parent_seq, self.business_id, agent, event_type, tool_name,
+                   json.dumps(record["payload"], ensure_ascii=False), latency_ms, tokens_in, tokens_out)
             try:
-                self._conn.execute(
-                    """INSERT INTO trace_events
-                       (trace_id, seq, parent_seq, business_id, agent, event_type,
-                        tool_name, payload, latency_ms, tokens_in, tokens_out)
-                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                       ON CONFLICT (trace_id, seq) DO NOTHING""",
-                    (
-                        str(self.trace_id), seq, parent_seq, self.business_id,
-                        agent, event_type, tool_name,
-                        json.dumps(record["payload"], ensure_ascii=False),
-                        latency_ms, tokens_in, tokens_out,
-                    ),
-                )
+                if _writer is None:
+                    self._conn.execute(_INSERT, row)
+                else:
+                    _writer.put(row)
+                # Callers rely on an event also saving their pending work; with nothing pending this costs nothing.
                 self._conn.commit()
             except Exception as exc:  # the trace must never break the request
                 print(f"[trace] db write failed (file sink still ok): {exc}",

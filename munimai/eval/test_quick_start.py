@@ -98,3 +98,25 @@ def test_the_start_dialog_asks_only_for_company_and_gst():
     start = js[js.index("function loginDialog"):js.index("/* ---------- profile")]
     assert "/auth/start" in start and "acCompany" in start and "acGst" in start
     assert "acPhone" not in start and "/auth/login" not in start
+
+
+def test_sector_tells_the_scheme_checker_what_the_business_does(starts):
+    """Picking a sector and a loan need is enough for the scheme checker to run: a trader is 'trading', not 'manufacturing'."""
+    from backend.agents import fit
+    c, _ = starts()
+    assert c.post("/owner/profile", json={"sector": "trading", "loan_amount": 500000}).status_code == 200
+    with gw.POOL.connection() as conn:
+        attrs = conn.execute("SELECT b.attrs FROM businesses b JOIN owners o ON o.id=b.owner_id WHERE o.gstin_key=%s", (c.gstin,)).fetchone()[0]
+        assert attrs["activity"] == "trading" and attrs["loan_amount"] == 500000
+        bid = conn.execute("SELECT b.id FROM businesses b JOIN owners o ON o.id=b.owner_id WHERE o.gstin_key=%s", (c.gstin,)).fetchone()[0]
+        fits = {f.code: f.status for f in fit.FitAgent(conn).evaluate(bid, attrs)}
+    assert fits["MUDRA"] == "eligible" and fits["STANDUP_INDIA"] == "not_eligible"
+
+
+def test_invoice_with_bank_details_is_not_a_bank_statement():
+    """A GST invoice prints the seller's IFSC. That must not turn it into a 'bank statement'."""
+    from backend import docstore
+    inv = "TAX INVOICE\nInvoice No: INV/2026-27/0148\nBill To: Anand Caterers\nBank: HDFC IFSC: HDFC0000549\nGrand Total 11800"
+    stmt = "STATEMENT OF ACCOUNT\nOpening balance 5000\nClosing balance 9000\nIFSC SBIN0003301"
+    assert docstore.classify(inv) == "invoice"
+    assert docstore.classify(stmt) == "bank_statement"

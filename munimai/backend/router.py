@@ -136,6 +136,11 @@ def classify(text: str) -> Intent:
                 r"\bbooks (score|discipline)\b", r"\bcredit score\b"]):
         return "readiness"
 
+    # "what documents do I need (for a loan)?" is a checklist question; with a scheme named it stays a scheme question
+    if _any(t, [r"\b(what|which)( are( the)?)? (documents?|papers?|proofs?)\b", r"\b(documents?|papers?) (do i need|are (needed|required))\b"]) \
+            and not _any(t, [r"\b(pmegp|cgtmse|svanidhi|vishwakarma|mudra|stand[- ]?up|nsic|sidbi|udyam|treds|jan samarth|startup|subsid|scheme)"]):
+        return "documents"
+
     # eligibility — strong signals win first
     if _any(t, [
         r"\bmudra\b", r"\bkishore\b", r"\bshishu\b", r"\btarun\b",

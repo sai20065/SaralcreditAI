@@ -52,7 +52,7 @@ JSON `{text, language?, speak?}`. Non-streaming version of the same pipeline. Re
 
 ### `POST /sim/image`
 
-`multipart/form-data`, field `file` (photo, PNG, JPEG or PDF). OCR runs on the lab box (`backend/ocr.py`); digital PDFs use their text layer. The upload is stored (`docstore.save_upload`). Invoices go to the Ledger agent; other kinds (Udyam certificate, ID proof and so on) are saved as documents only. Returns `{reply, trace_id, ocr_text}` (OCR text truncated to 500 characters).
+`multipart/form-data`, field `file` (photo, PNG, JPEG or PDF). OCR runs on the lab box (`backend/ocr.py`); digital PDFs use their text layer. The upload is stored (`docstore.save_upload`). Invoices and UPI payment screenshots go to the Ledger agent (typed invoices and receipts are read exactly, without a model; a file with several invoices gives several entries; the same money is never recorded twice). Other kinds (Udyam certificate, ID proof, account book page and so on) are saved as documents only. Returns `{reply, trace_id, ocr_text}` (OCR text truncated to 500 characters).
 
 ### `POST /sim/voice`
 

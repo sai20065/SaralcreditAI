@@ -12,11 +12,12 @@ from typing import Optional
 import requests
 
 BASE = os.environ.get("STT_URL", "http://127.0.0.1:8094")
+CONNECT_S = 0.5  # Windows takes 2 s to give up on a closed local port; do not make voice or status wait for it
 
 
 def health() -> bool:
     try:
-        return requests.get(f"{BASE}/health", timeout=2).ok
+        return requests.get(f"{BASE}/health", timeout=(CONNECT_S, 2)).ok
     except requests.RequestException:
         return False
 
@@ -24,7 +25,7 @@ def health() -> bool:
 def transcribe(audio: bytes, lang: str = "en", timeout: int = 60) -> Optional[str]:
     """Text for the audio, or None if the service is unavailable or heard nothing."""
     try:
-        r = requests.post(f"{BASE}/transcribe", params={"lang": lang}, data=audio, timeout=timeout,
+        r = requests.post(f"{BASE}/transcribe", params={"lang": lang}, data=audio, timeout=(CONNECT_S, timeout),
                           headers={"Content-Type": "application/octet-stream"})
         if not r.ok:
             return None

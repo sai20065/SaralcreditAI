@@ -413,7 +413,7 @@ def reply_text(fits: list[SchemeFit]) -> str:
     if ok:
         lines.append("You meet the published conditions I checked for: " + ", ".join(f.name for f in ok) + ".")
     if almost:
-        lines.append("Nothing rules you out, but I need a few more facts for: " + ", ".join(f.name for f in almost) + ".")
+        lines.append("No condition fails so far, but I need a few more facts for: " + ", ".join(f.name for f in almost) + ".")
     for f in no[:3]:
         why = f.blockers[0] if f.blockers else f.summary
         fix = next((c.need for c in f.criteria if c.status == "fail"), "")

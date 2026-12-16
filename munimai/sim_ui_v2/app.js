@@ -586,7 +586,7 @@ function addAsk(d){
   const b=add('them','','cardwrap askwrap');
   b.innerHTML='<div class="askcard" role="group" aria-label="'+esc(tt('askPick'))+'"><div class="ask-q">'+esc(q)+'</div>'
     +'<div class="ask-opts">'+opts.map((o,i)=>'<button type="button" class="ask-opt" data-i="'+i+'">'+esc(o.label)+'</button>').join('')+'</div>'
-    +'<p class="ask-hint">'+esc(tt('askHint').replace('{n}',d.asked||1).replace('{max}',d.max||2))+' '+esc(tt('askDefault'))+'</p></div>';
+    +'<p class="ask-hint">'+esc(tt('askHint').replaceAll('{n}',d.asked||1).replaceAll('{max}',d.max||2))+' '+esc(tt('askDefault'))+'</p></div>';
   const btns=[...b.querySelectorAll('.ask-opt')];
   btns.forEach((btn,i)=>btn.onclick=()=>{
     btns.forEach(x=>{x.disabled=true;});btn.classList.add('picked');btn.setAttribute('aria-pressed','true');

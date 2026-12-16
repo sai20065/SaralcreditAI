@@ -36,7 +36,10 @@ _REQUIRED = [
     ("bank_statement", "Bank statement (last 6 months)"),
     ("invoice", "Sales and purchase bills"),
 ]
-_KIND_LABEL = {k: v for k, v in _REQUIRED} | {"other": "Other document"}
+_KIND_LABEL = {k: v for k, v in _REQUIRED} | {
+    "payment_receipt": "Payment receipt (UPI)", "account_book": "Account book page", "itr": "Income tax return acknowledgement",
+    "tds_certificate": "TDS certificate", "financial_statements": "Financial statements", "credit_report": "Credit report",
+    "utility_bill": "Electricity or utility bill", "licence": "Licence", "other": "Other document"}
 
 
 def monthly_rows(conn: psycopg.Connection, business_id: int) -> list[tuple[str, int, int]]:

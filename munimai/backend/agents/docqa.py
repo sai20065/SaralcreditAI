@@ -7,6 +7,7 @@ answer it must say so (found=false) so the caller falls through to the web.
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 import psycopg
@@ -20,8 +21,15 @@ _SYSTEM = (
     "document excerpts provided. Quote exact figures, names and dates as they "
     "appear. If the excerpts do not contain the answer, set found to false and "
     "say what is missing. Never guess a number. Aadhaar and PAN numbers are "
-    "masked in the excerpts; never try to reconstruct them."
+    "masked in the excerpts; never try to reconstruct them. In bank statements 'Cr' after "
+    "a balance means credit and 'Dr' means debit (never crore): write 'credit balance' or "
+    "'debit balance' instead."
 )
+
+
+def plain_balances(text: str) -> str:
+    """"4,68,950.00 Cr" on a bank statement means a credit balance; an owner reads it as crore."""
+    return re.sub(r"(\d,\d{3}\.\d{2})\s*(Cr|Dr)\b", lambda m: f"{m.group(1)} ({'credit' if m.group(2) == 'Cr' else 'debit'} balance)", text)
 
 
 def answer(conn: psycopg.Connection, llm: LLM, business_id: int, question: str,
@@ -43,4 +51,4 @@ def answer(conn: psycopg.Connection, llm: LLM, business_id: int, question: str,
     text = str(parsed.get("answer", "")).strip()
     if not text:
         return None
-    return text, sorted({c["filename"] for c in chunks})
+    return plain_balances(text), sorted({c["filename"] for c in chunks})

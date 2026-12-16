@@ -43,7 +43,9 @@ _PAN = re.compile(r"\b([A-Z]{5})(\d{4})([A-Z])\b")
 _AADHAAR = re.compile(r"\b(\d{4})\s?(\d{4})\s?(\d{4})\b")
 _IFSC = re.compile(r"\b([A-Z]{4}0[A-Z0-9]{6})\b")
 
-KINDS = ("invoice", "udyam_certificate", "gst_certificate", "id_proof", "bank_statement", "other")
+KINDS = ("invoice", "payment_receipt", "udyam_certificate", "gst_certificate", "id_proof", "bank_statement",
+         "account_book", "itr", "tds_certificate", "financial_statements", "credit_report", "utility_bill",
+         "licence", "other")
 
 
 def ensure_table(conn: psycopg.Connection) -> None:
@@ -58,16 +60,39 @@ def mask_ids(text: str) -> str:
 
 
 def classify(text: str, filename: str = "") -> str:
-    t = f"{filename} {text}".lower()
+    """Order matters: papers that quote other papers come first (a CIBIL report prints the Udyam number, a
+    statement has a "transaction ledger", an ITR says "income tax department" like a PAN card)."""
+    t = re.sub(r"[ \t]+", " ", f"{filename} {text}".lower())  # OCR rows keep column gaps
+    is_invoice = any(k in t for k in ("invoice", "bill to", "tax invoice", "cash memo", "total payable", "grand total"))
+    if "payment successful" in t or ("paid to" in t and "upi ref" in t):
+        return "payment_receipt"
+    if "tax invoice" in t:
+        return "invoice"
+    if "credit report" in t and ("cibil" in t or "bureau" in t or "credit score" in t):
+        return "credit_report"
+    if "income tax return" in t or "itr-v" in t:
+        return "itr"
+    if "form no. 16a" in t or "form 16a" in t or "tds certificate" in t:
+        return "tds_certificate"
+    if "balance sheet" in t and any(k in t for k in ("profit", "trading account", "financial statement")):
+        return "financial_statements"
+    if "ledger account" in t or "cash book" in t:
+        return "account_book"
     if "udyam" in t and ("certificate" in t or "registration" in t):
         return "udyam_certificate"
-    if "registration certificate" in t and ("goods and services tax" in t or "gstin" in t):
+    if "form gst reg" in t or ("registration certificate" in t and ("goods and services tax" in t or "gstin" in t)):
         return "gst_certificate"
-    if any(k in t for k in ("aadhaar", "uidai", "permanent account number", "income tax department")):
+    if any(k in t for k in ("aadhaar", "uidai", "permanent account number", "permanent accaunt number", "income tax department")):
         return "id_proof"
-    if any(k in t for k in ("account statement", "statement of account", "opening balance", "closing balance", "ifsc")):
+    if any(k in t for k in ("account statement", "statement of account", "statement of current account", "opening balance", "closing balance")):
         return "bank_statement"
-    if any(k in t for k in ("invoice", "bill to", "tax invoice", "cash memo", "total payable", "grand total")):
+    if "licen" in t and any(k in t for k in ("to work a factory", "trade licen", "shop and establishment", "fssai")):
+        return "licence"
+    if re.search(r"\brr no\b|consumer (no|number)|units consumed|\bbescom\b", t) and not is_invoice:
+        return "utility_bill"
+    if "ifsc" in t and not is_invoice:   # invoices print the seller's bank details; an IFSC alone does not make a statement
+        return "bank_statement"
+    if is_invoice:
         return "invoice"
     return "other"
 
@@ -93,6 +118,11 @@ def save_upload(conn: psycopg.Connection, business_id: int, filename: str,
     """Store the file on disk and a masked, searchable record in the database."""
     kind = classify(text, filename)
     facts = extract_facts(text)
+    stored = mask_ids(text)[:60000]
+    same = conn.execute("SELECT id, kind FROM documents WHERE business_id=%s AND text=%s LIMIT 1", (business_id, stored)).fetchone()
+    if same:  # the same paper again: keep one copy, so lists and the bank file do not repeat it
+        conn.commit()
+        return {"id": same[0], "kind": same[1], "facts": facts, "filename": filename, "duplicate": True}
     ext = Path(filename).suffix.lower()[:8] or ".bin"
     folder = UPLOAD_ROOT / str(business_id)
     folder.mkdir(parents=True, exist_ok=True)
@@ -101,7 +131,7 @@ def save_upload(conn: psycopg.Connection, business_id: int, filename: str,
     row = conn.execute(
         """INSERT INTO documents (business_id, filename, path, kind, text, facts)
            VALUES (%s,%s,%s,%s,%s,%s) RETURNING id""",
-        (business_id, Path(filename).name[:120], str(path), kind, mask_ids(text)[:60000],
+        (business_id, Path(filename).name[:120], str(path), kind, stored,
          json.dumps(facts))).fetchone()
     # fill the profile from official business identifiers, only when empty
     if "gstin" in facts:

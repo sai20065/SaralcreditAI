@@ -26,6 +26,7 @@ import os
 import sys
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import anyio
 from datetime import date
@@ -89,6 +90,8 @@ from . import owner_notes as _notes
 from . import routes_account as _accounts_api
 from . import loanfile as _loanfile
 from . import sample_files as _sample_files
+from .intake import bills as _bills
+from . import trace as _trace_sink
 from .trace import Trace
 from .voice import detect_language, iter_clips, localize_reply, speak_clips, to_english
 from .whatsapp import InboundMessage, WhatsAppClient
@@ -129,15 +132,10 @@ def _to_wav(audio: bytes) -> bytes:
 from psycopg_pool import ConnectionPool
 
 
-def _configure_conn(conn: psycopg.Connection) -> None:
-    """Per-connection safety guards so one slow or stuck request can never wedge
-    the whole server: a leaked/forgotten transaction auto-releases, and no
-    statement waits forever on a row/table lock."""
-    with conn.cursor() as cur:
-        cur.execute("SET idle_in_transaction_session_timeout = '15000'")  # 15s
-        cur.execute("SET lock_timeout = '8000'")                          # 8s
-        cur.execute("SET statement_timeout = '60000'")                    # 60s
-    conn.commit()
+# Per-connection safety guards so one slow or stuck request can never wedge the whole server: a leaked or
+# forgotten transaction auto-releases, and no statement waits forever on a row or table lock. Given at
+# connect time, so they cost no extra round trips to the database.
+_GUARDS = "-c idle_in_transaction_session_timeout=15000 -c lock_timeout=8000 -c statement_timeout=60000"
 
 
 # One bounded, shared connection pool for the whole process. max_size stays well
@@ -147,16 +145,17 @@ def _configure_conn(conn: psycopg.Connection) -> None:
 _POOL_MAX = int(os.environ.get("DB_POOL_MAX", "12"))
 POOL = ConnectionPool(
     conninfo=_db.conninfo,
-    min_size=1,
+    kwargs={"options": _GUARDS},
+    min_size=int(os.environ.get("DB_POOL_MIN", "3")),   # warm connections: opening one takes half a second from here
     max_size=_POOL_MAX,
     timeout=float(os.environ.get("DB_POOL_WAIT_S", "20")),
     max_lifetime=float(os.environ.get("DB_POOL_LIFETIME_S", "900")),
     max_idle=float(os.environ.get("DB_POOL_IDLE_S", "300")),
-    configure=_configure_conn,
     name="munimai",
     open=False,
 )
 POOL.open(wait=True, timeout=20)
+_trace_sink.write_in_background(POOL)
 
 _market_db.configure(POOL.connection)
 if _market_db.available():  # the JSON file stays as the fallback until backend.migrate has run
@@ -541,6 +540,8 @@ def _advisor_reply(intent: str, question: str, business_id: int, conn: psycopg.C
             out = _adv.plan_repayment(conn, business_id, trace, int(amount), rate, months, rate_assumed=assumed)
         elif kind == "scheme_match":
             out = _adv.match_schemes(conn, business_id, trace)
+            if out is None:  # nothing to match on yet: ask for it rather than guess a scheme
+                return _fit_answer(conn, business_id)[0]
         elif kind == "bank_questions":
             out = _adv.bank_questions(conn, business_id, trace)
         else:
@@ -640,6 +641,21 @@ def _convene_council(conn, business_id, asked, answer, claim, scheme_agent, ctx,
     return chosen["_pair"]
 
 
+def _documents_answer(conn: psycopg.Connection, bid: int) -> str:
+    """What banks' published MSME checklists ask for, set against what this owner has already sent."""
+    from .agents import doc_checklist as _checklist
+    items = _checklist.overview(conn, bid)["items"]
+    have = [i["label"] for i in items if i["state"] in ("on_file", "have")]
+    need = [i["label"] for i in items if i["state"] in ("open", "later", "not_have")]
+    lines = ["For a formal business loan, banks' published MSME checklists usually ask for these."]
+    if have:
+        lines.append("Already with you: " + "; ".join(have) + ".")
+    if need:
+        lines.append("Still to get: " + "; ".join(need) + ".")
+    lines.append("Each bank sets its own list, so confirm with the branch.")
+    return "\n\n".join(lines)
+
+
 def _handle_question(question: str, business_id: int,
                      conn: psycopg.Connection, trace: Trace, intent: Optional[str] = None,
                      slots: Optional[dict] = None) -> str:
@@ -647,6 +663,8 @@ def _handle_question(question: str, business_id: int,
     from .agents import behaviour as _beh
     intent = intent or classify(question)
     trace.emit("router", "route", {"intent": intent})
+    if intent == "documents" and not any(word in question.lower() for word, _ in _SCHEME_WORDS):
+        return _documents_answer(conn, business_id)
     if intent in CANNED:
         return CANNED[intent]
     if intent == "receivables":
@@ -866,11 +884,25 @@ def sim_profile_save(body: dict, x_munim_id: Optional[str] = Header(None)) -> di
         _put(conn)
 
 
+_STATUS_CACHE: dict = {"ts": 0.0, "val": None}
+_STATUS_TTL = 30.0
+
+
 @app.get("/sim/status")
 def sim_status() -> dict:
-    """Health of the two models, for the test console's status strip."""
-    return {"boss": _llm.health(), "worker": _ledger_llm.health(), "stt": _stt.health(), "math": _math_llm.health(),
-            "embed": _embed_client.available(), "resources": _lab_resources()}
+    """Health of the two models, for the test console's status strip. Cached 30 s."""
+    import time as _time
+    now = _time.time()
+    if _STATUS_CACHE["val"] is not None and (now - _STATUS_CACHE["ts"]) < _STATUS_TTL:
+        return _STATUS_CACHE["val"]
+    checks = {"boss": _llm.health, "worker": _ledger_llm.health, "stt": _stt.health, "math": _math_llm.health,
+              "embed": _embed_client.available, "resources": _lab_resources}
+    with ThreadPoolExecutor(len(checks)) as pool:  # side by side: the wait is the slowest check, not the sum
+        running = {name: pool.submit(check) for name, check in checks.items()}
+        val = {name: future.result() for name, future in running.items()}
+    _STATUS_CACHE["ts"] = now
+    _STATUS_CACHE["val"] = val
+    return val
 
 
 VRAM_CAP_MIB = 17 * 1024      # the self-imposed GPU budget; the GPU belongs to the Qwen boss
@@ -893,13 +925,23 @@ def _lab_resources() -> dict:
             "units": units}
 
 
+_GOAL_CACHE: dict[int, tuple[float, dict]] = {}
+_GOAL_TTL = 30.0
+
+
 @app.get("/sim/goal")
 def sim_goal(x_munim_id: Optional[str] = Header(None)) -> dict:
-    """The owner's loan-readiness plan, re-checked now. Deterministic, no model call."""
+    """The owner's loan-readiness plan, re-checked now. Cached 30 s per business."""
+    import time as _time
     conn = _get_conn()
     try:
         bid = _sim_business(conn, x_munim_id); conn.commit()
-        return _journey.advance(conn, bid)
+        cached = _GOAL_CACHE.get(bid)
+        if cached and (_time.time() - cached[0]) < _GOAL_TTL:
+            return cached[1]
+        val = _journey.advance(conn, bid)
+        _GOAL_CACHE[bid] = (_time.time(), val)
+        return val
     finally:
         _put(conn)
 
@@ -1003,7 +1045,7 @@ def _summarize_doc(doc_id: int, text: str) -> None:
         pass
 
 
-def _pdf_text(path: str, max_pages: int = 3) -> str:
+def _pdf_text(path: str, max_pages: int = 15) -> str:
     """Digital PDFs carry a text layer (exact, free). Scanned ones don't, so
     render each page to PNG and send it through the same OCR as a photo."""
     import pymupdf
@@ -1048,17 +1090,24 @@ def _sim_image_blocking(image_bytes: bytes, filename: Optional[str], x_munim_id:
             f.write(image_bytes); tmp = f.name
         try:
             trace.emit("router", "route", {"to": "ledger"})
+            conn.commit()  # reading the file can outlast the 15 s idle-in-transaction limit, so hold no transaction across it
             text = _pdf_text(tmp) if tmp.lower().endswith(".pdf") else _ocr.read(tmp)
             doc = None
             if text.strip():
                 doc = docstore.save_upload(conn, bid, filename or "upload", Path(tmp).read_bytes(), text)
-                threading.Thread(target=_summarize_doc, args=(doc["id"], text), daemon=True).start()
+                if not doc.get("duplicate"):
+                    threading.Thread(target=_summarize_doc, args=(doc["id"], text), daemon=True).start()
                 trace.emit("router", "tool_result", {"saved_as": doc["kind"], "facts": list(doc["facts"])},
                            tool_name="docstore")
-            if text.strip() and doc and doc["kind"] != "invoice":
+                conn.commit()  # the bill reader below waits on the model
+            money = bool(doc) and doc["kind"] in ("invoice", "payment_receipt")
+            if doc and not money:
                 label = _KIND_LABEL.get(doc["kind"], "document")
                 found = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in doc["facts"].items())
-                reply = (f"Saved as: {label}." + (f" I found {found}." if found else "")
+                reply = ((f"I already have this one, saved as: {label}." if doc.get("duplicate") else f"Saved as: {label}.")
+                         + (f" I found {found}." if found else "")
+                         + (" I have not added its figures to your books: send the bills or payment screenshots for that."
+                            if doc["kind"] == "account_book" else "")
                          + " You can now ask me questions about it, and tick it in the Documents list if "
                            "you want it in your bank file.")
             elif text.strip():
@@ -1066,21 +1115,10 @@ def _sim_image_blocking(image_bytes: bytes, filename: Optional[str], x_munim_id:
             if not text.strip():
                 reply = ("I couldn't read any text from that photo. "
                          "Could you retake it with better light, closer and flat?")
-            elif doc and doc["kind"] != "invoice":
-                pass
-            else:
-                entry = LedgerAgent(conn, _ledger_llm).from_text(
-                    bid, text, source="bill_photo", source_media_id="sim",
-                    trace=trace)
+            elif money:
+                entries = _bills.record(LedgerAgent(conn, _ledger_llm), bid, text, trace=trace)
                 conn.commit()
-                if entry.needs_review:
-                    reply = (f"I've recorded a draft entry but need you to check it: "
-                             f"{entry.review_reason}. Category: {entry.category}.")
-                else:
-                    reply = (f"Recorded: Rs {entry.amount_paise/100:,.2f} "
-                             f"({entry.direction}, {entry.category})"
-                             + (f", GST {entry.gst_rate_bp/100:.0f}%"
-                                if entry.gst_rate_bp else "") + ". Added to your books.")
+                reply = _bills.reply_text(entries)
             trace.emit("router", "message_out", {"reply": reply[:300]})
             return {"reply": reply, "trace_id": str(trace.trace_id),
                     "ocr_text": text[:500]}

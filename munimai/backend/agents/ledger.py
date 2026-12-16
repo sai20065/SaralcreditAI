@@ -45,6 +45,7 @@ class LedgerEntry:
     gst_rate_bp: Optional[int]
     needs_review: bool
     review_reason: Optional[str]
+    duplicate: bool = False     # already in the books: nothing was added
 
 
 # The model only COPIES fields off the bill. It is not asked to reason about
@@ -105,7 +106,8 @@ class LedgerAgent:
 
     def from_text(self, business_id: int, raw_text: str, *,
                   source: str = "text", source_media_id: Optional[str] = None,
-                  trace: Optional[Trace] = None) -> LedgerEntry:
+                  trace: Optional[Trace] = None, parsed: Optional[dict] = None) -> LedgerEntry:
+        """`parsed` carries fields already read exactly (intake.bills); without it the worker model copies them."""
         if trace:
             trace.emit("ledger", "agent_start", {"source": source,
                                                  "chars": len(raw_text)})
@@ -116,7 +118,13 @@ class LedgerAgent:
         prompt = f"Bill text:\n{raw_text}\n\nCopy the fields."
         samples = int(os.environ.get("LEDGER_CONSENSUS_N", "1"))
         checks: dict = {}
-        if samples > 1:
+        found = self._existing(business_id, raw_text, parsed)
+        if found:
+            return found
+        exact = parsed is not None
+        if exact:
+            parsed = dict(parsed)
+        elif samples > 1:
             parsed, checks = sample_and_arbitrate(
                 self.llm, _SYSTEM, prompt, schema_hint=_SCHEMA_HINT, n=samples,
                 fields={"amount_rupees": "numeric", "seller_name": "categorical",
@@ -163,6 +171,10 @@ class LedgerAgent:
                 f"buyer ({buyer!r}); direction needs confirmation"
             )
 
+        if parsed.get("doubt"):
+            needs_review = True
+            review_reason = "; ".join(([review_reason] if review_reason else []) + [parsed["doubt"]])
+
         # an amount that could not be cross-checked is flagged too; a missing name is normal
         doubts = [f"{name}: {c.reason}" for name, c in checks.items()
                   if c.status == "disagree" or (name == "amount_rupees" and c.status == "insufficient")]
@@ -182,29 +194,37 @@ class LedgerAgent:
         except ValueError:
             pass
 
+        if entry_date > date.today().isoformat():
+            needs_review = True
+            review_reason = "; ".join(([review_reason] if review_reason else []) +
+                                      [f"it is dated {date.fromisoformat(entry_date):%d %b %Y}, which is in the future"])
+
         category = str(parsed.get("category") or "").strip()
         if category.lower() in ("", "short label", "null", "none"):  # the model may copy the schema placeholder
             category = "sales" if direction == "in" else "purchases"
         parsed["category"] = category
 
+        theirs = parsed.get("seller_gstin") if direction == "out" else parsed.get("buyer_gstin")
         row = self.conn.execute(
             """INSERT INTO ledger_entries
                (business_id, entry_date, direction, amount_paise, category,
                 counterparty, gst_rate_bp, source, source_media_id,
-                needs_review, raw_extraction)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+                needs_review, raw_extraction, invoice_no, counterparty_gstin, external_ref)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
             (business_id, entry_date, direction, amount_paise,
              parsed.get("category") or "uncategorised",
              counterparty, gst_bp, source, source_media_id,
              needs_review, psycopg.types.json.Json(
-                 {"raw_text": raw_text[:4000], "extraction": parsed})),
+                 {"raw_text": raw_text[:4000], "extraction": parsed, "read": "exact" if exact else "model"}),
+             parsed.get("invoice_no") if exact else None, theirs if exact else None,
+             parsed.get("external_ref") if exact else None),
         ).fetchone()
         self.conn.commit()
 
         entry = LedgerEntry(
             entry_id=row[0], entry_date=entry_date, direction=direction,
             amount_paise=amount_paise, category=parsed.get("category") or "uncategorised",
-            counterparty=parsed.get("counterparty"), gst_rate_bp=gst_bp,
+            counterparty=counterparty, gst_rate_bp=gst_bp,
             needs_review=needs_review,
             review_reason=(review_reason or None),
         )
@@ -213,3 +233,25 @@ class LedgerAgent:
                        {"amount_paise": amount_paise, "direction": direction,
                         "needs_review": needs_review})
         return entry
+
+    def _existing(self, business_id: int, raw_text: str, parsed: Optional[dict]) -> Optional[LedgerEntry]:
+        """The same payment reference, the same invoice (number, amount, side) or the very same text already in
+        the books. Sending a paper twice must never count the money twice."""
+        ref = (parsed or {}).get("external_ref")
+        number = str((parsed or {}).get("invoice_no") or "").strip()
+        if ref or number:
+            amount = int(round(float(parsed.get("amount_rupees") or 0) * 100))
+            row = self.conn.execute(
+                """SELECT id, entry_date, direction, amount_paise, category, counterparty, gst_rate_bp FROM ledger_entries
+                   WHERE business_id=%s AND (external_ref=%s OR (lower(invoice_no)=lower(%s) AND amount_paise=%s))
+                   LIMIT 1""", (business_id, ref or "", number, amount)).fetchone()
+        else:
+            row = self.conn.execute(
+                """SELECT id, entry_date, direction, amount_paise, category, counterparty, gst_rate_bp FROM ledger_entries
+                   WHERE business_id=%s AND raw_extraction->>'raw_text'=%s LIMIT 1""",
+                (business_id, raw_text[:4000])).fetchone()
+        if not row:
+            return None
+        return LedgerEntry(entry_id=row[0], entry_date=str(row[1]), direction=row[2], amount_paise=int(row[3]),
+                           category=row[4], counterparty=row[5], gst_rate_bp=row[6], needs_review=False,
+                           review_reason=None, duplicate=True)

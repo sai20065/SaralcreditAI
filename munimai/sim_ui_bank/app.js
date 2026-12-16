@@ -265,7 +265,8 @@
   }
   function bar(pct, label, median, better) {
     pct = Math.max(2, Math.min(99, pct || 0));
-    return '<div class="pf-bar"><div class="pf-bl"><span>' + label + '</span><span class="pf-bp">' + pct + 'th pct</span></div>' +
+    var sfx = (pct % 100 > 10 && pct % 100 < 14) ? "th" : ["th", "st", "nd", "rd"][pct % 10] || "th";
+    return '<div class="pf-bar"><div class="pf-bl"><span>' + label + '</span><span class="pf-bp">' + pct + sfx + ' pct</span></div>' +
       '<div class="pf-btrack"><div class="pf-bfill ' + (better ? "good" : "low") + '" style="width:' + pct + '%"></div>' +
       '<div class="pf-bmed" title="peer median"></div></div></div>';
   }

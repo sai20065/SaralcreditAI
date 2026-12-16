@@ -25,9 +25,13 @@ SECTORS = {  # key -> (label shown to banks, marketplace filter key)
     "manufacturing": ("Manufacturing", "manuf"),
     "garments": ("Tailoring and garments", "tailoring"),
     "kirana": ("Kirana and retail", "kirana"),
+    "trading": ("Trading and distribution", "kirana"),
     "food": ("Food and catering", "food"),
     "services": ("Services", "services"),
 }
+# what the scheme checker needs to know about the work, taken from the sector the owner picked
+ACTIVITY_OF_SECTOR = {"paper_products": "manufacturing", "manufacturing": "manufacturing", "garments": "manufacturing",
+                      "kirana": "trading", "trading": "trading", "food": "service", "services": "service"}
 DISTRICTS = ("Bengaluru", "Mysuru", "Hubli", "Other")
 IMAGE_KINDS = ("photo", "logo")
 
@@ -150,6 +154,8 @@ def save_profile(conn: psycopg.Connection, bid: int, body: dict) -> dict:
     attrs = {"pan": pan, "sector_key": sector, "sector": SECTORS[sector][0] if sector else "", "district": district,
              "area": clean(body.get("area"), 60), "pincode": pincode, "loan_amount": amount or None,
              "loan_purpose": clean(body.get("loan_purpose"), 120)}
+    if sector:
+        attrs["activity"] = ACTIVITY_OF_SECTOR[sector]   # the scheme checker reads this; an unset sector leaves it unknown
     conn.execute("UPDATE businesses SET display_name=%s, gstin=%s, udyam_number=%s, attrs = coalesce(attrs,'{}'::jsonb) || %s WHERE id=%s",
                  (name, gstin or None, udyam or None, Jsonb(attrs), bid))
     owner_name = clean(body.get("owner_name"), 60)

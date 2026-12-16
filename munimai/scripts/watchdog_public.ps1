@@ -57,6 +57,15 @@ $state.restarts = @($state.restarts | Where-Object { [datetime]$_ -gt $cut })
 function Can-Restart { return ($state.restarts.Count -lt $maxRestarts) }
 function Note-Restart { $state.restarts += (Get-Date).ToString("o"); $state.publicFails = 0 }
 
+# Voice input (local Whisper on :8094). Optional: without it English falls back to Bhashini, so it is
+# started here when missing and is never a reason to restart the site.
+$voicePy = Join-Path $root "..\.venv-stt\Scripts\python.exe"
+if ((Test-Path $voicePy) -and -not (Get-CimInstance Win32_Process -Filter "Name like 'python%'" | Where-Object { $_.CommandLine -match 'stt_service\.py' })) {
+    Write-Log "voice service not running; starting it"
+    Start-Process $voicePy -ArgumentList "`"$root\stt\stt_service.py`"" -WorkingDirectory $root -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $root "_stt.log") -RedirectStandardError (Join-Path $root "_stt_err.log")
+}
+
 $sup = Get-Supervisor
 
 # 1. supervisor is not running at all: start it right away

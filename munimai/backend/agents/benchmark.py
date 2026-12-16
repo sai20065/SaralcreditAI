@@ -61,6 +61,8 @@ def position(file: dict) -> dict:
     metrics = []
     for key, (mid, lo, hi) in cohort.items():
         v = vals.get(key, 0.0)
+        if key == "bureau" and not v:       # no bureau file is not a low score
+            continue
         p = _pct_rank(v, lo, mid, hi)
         metrics.append({
             "key": key, "name": _METRIC_LABEL[key], "unit": _METRIC_UNIT[key],
@@ -68,8 +70,8 @@ def position(file: dict) -> dict:
             "better": v >= mid,
         })
     # Quadrant: x = financial health (margin+bureau percentile), y = scale (inflow percentile)
-    health = round((next(m["percentile"] for m in metrics if m["key"] == "margin")
-                    + next(m["percentile"] for m in metrics if m["key"] == "bureau")) / 2)
+    health_parts = [m["percentile"] for m in metrics if m["key"] in ("margin", "bureau")]
+    health = round(sum(health_parts) / len(health_parts))
     scale = next(m["percentile"] for m in metrics if m["key"] == "inflow")
     if health >= 50 and scale >= 50:
         label, note = "Star", "Strong margins and scale for its sector — a priority relationship."

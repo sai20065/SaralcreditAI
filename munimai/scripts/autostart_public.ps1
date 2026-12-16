@@ -20,7 +20,7 @@ Get-NetTCPConnection -LocalPort 8088 -State Listen -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 2
 
 python "scripts\serve_public.py" `
-    --port 8088 --workers 3 --pool 10 `
+    --port 8088 --workers 1 --pool 10 `
     --tunnel named --tunnel-name saralcredit `
     --public-base https://saralcreditai.civicsortlabs.site `
     --also-funnel --lyzr *>> $log

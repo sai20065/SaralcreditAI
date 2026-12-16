@@ -47,7 +47,7 @@
     },
   };
   const s = k => (T[lang] || T.en)[k] || T.en[k] || k;
-  const SECTORS = [['paper_products', 'Paper products'], ['manufacturing', 'Other manufacturing'], ['garments', 'Tailoring / garments'], ['kirana', 'Kirana / retail'], ['food', 'Food / catering'], ['services', 'Services']];
+  const SECTORS = [['paper_products', 'Paper products'], ['manufacturing', 'Other manufacturing'], ['garments', 'Tailoring / garments'], ['kirana', 'Kirana / retail'], ['trading', 'Trading / distribution'], ['food', 'Food / catering'], ['services', 'Services']];
   const DISTRICTS = [['Bengaluru', 'Bengaluru Urban'], ['Mysuru', 'Mysuru'], ['Hubli', 'Hubli-Dharwad'], ['Other', 'Other']];
   let profile = null, allowed = true;
 

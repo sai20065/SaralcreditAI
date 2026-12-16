@@ -44,6 +44,8 @@ def build(conn: psycopg.Connection, bid: int, today: Optional[date] = None, ask:
     docs = [(r[0] or "", r[1] or "") for r in conn.execute("SELECT filename, text FROM documents WHERE business_id=%s", (bid,)).fetchall()]
     reqs = REQ.check(docs)
     covered = {COVERS.get(d["type"]) for d in scan["documents"]}
+    if "pan" in covered:  # a PAN card is also accepted as identity proof, as the documents helper says
+        covered.add("id_proof")
     udyam = conn.execute("SELECT udyam_number FROM businesses WHERE id=%s", (bid,)).fetchone()[0]
     said_no = _docs.declined(conn, bid)   # papers the owner said they do not have: shown once by the documents helper, never nagged here
     for r in reqs:

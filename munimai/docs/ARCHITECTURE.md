@@ -85,7 +85,7 @@ flowchart LR
 | math | Gemma 3n E4B (Q4 GGUF), llama.cpp | Lab box RAM | Optional second opinion on formula proposals when `MATH_SECOND_OPINION=1` and the server answers a health check | `LLMSettings.from_env_math`, `_math_llm` |
 | OLMoE candidate | OLMoE-1B-7B-0125-Instruct (Q4 GGUF) | Lab box RAM | Nothing yet. Settings exist so it can be benchmarked against the worker; no agent uses it. | `LLMSettings.from_env_olmoe` |
 | embeddings | BAAI/bge-m3, 1024 dimensions | Lab box CPU | Dense retrieval over `scheme_clauses.embedding`. If the service is down, retrieval falls back to BM25. | `scripts/embed_service.py`, `backend/embed_client.py` |
-| OCR | EasyOCR | Lab box, reached over SSH | Bill photo and scanned PDF to text | `backend/ocr.py` |
+| OCR | EasyOCR | Lab box, a warm service on port 8096 (GPU capped at 2.5 GB), SSH as fallback | Bill photo and scanned PDF to text; turns sideways pages | `backend/ocr.py`, `scripts/ocr_service.py` |
 | speech | faster-whisper `small.en`, int8 | This machine, separate venv | English speech to text | `stt/stt_service.py` |
 | Hindi, Kannada speech and translation | Bhashini (government API) | Remote | ASR, TTS and translation for `hi` and `kn` | `backend/bhashini_client.py` |
 

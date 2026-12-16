@@ -124,6 +124,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Loading {MODEL_NAME} (first run downloads it into {ROOT / 'models' / 'whisper'}) ...", flush=True)
-    model()
+    import numpy as np
+    list(model().transcribe(np.zeros(16000, dtype="float32"), beam_size=1)[0])  # warm up, so the first speaker does not wait
     print(f"Ready on http://127.0.0.1:{PORT}", flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

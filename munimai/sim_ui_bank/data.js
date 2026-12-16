@@ -11,6 +11,13 @@ function _bill(inv, gstin) {
     items: [{ desc: "Uncoated paper roll 250gsm", qty: 40, rate: 1250 }], base: 50000, gst_rate: 12, gst: 6000, total: 56000, gstin: gstin };
 }
 
+// the same, for a supplier and goods that suit the business
+function _supplierBill(inv, party, gstin, desc, qty, rate, gstRate) {
+  var base = qty * rate, gst = Math.round(base * gstRate / 100);
+  return { id: inv, party: party, invoice_no: inv, date: "2026-11-24",
+    items: [{ desc: desc, qty: qty, rate: rate }], base: base, gst_rate: gstRate, gst: gst, total: base + gst, gstin: gstin };
+}
+
 window.FILES = [
   {
     id: "KA-BLR-0412", trade: "Paper plate manufacturing", tradeKey: "manuf",
@@ -185,6 +192,151 @@ window.FILES = [
       ledger: { avg_monthly_inflow: 340000, avg_monthly_margin_pct: 20 },
       gst: { last4_on_time: true, late_filings: 0 },
       bureau: { score: 713 }
+    }
+  },
+  {
+    id: "KA-BLR-0421", trade: "Tailoring", tradeKey: "tailoring",
+    owner: "Shreya Garments", district: "Bengaluru", area: "Rajajinagar",
+    need: 220000, needLabel: "2 industrial sewing machines", ticket: "1-10L",
+    trust: "verified", expiryDays: 66,
+    demand: { label: "seasonal", own: "school uniform orders peak Apr–Jun", market: "uniform and readymade demand rising", source: "illustrative" },
+    sources: [
+      { name: "Udyam registration", mu: "UDYAM-KR-03-0061421", tag: "ver", icon: "badge-check" },
+      { name: "PAN + GSTIN", mu: "GSTIN 29MNOPQ4567R1ZB", tag: "ver", icon: "file-check" },
+      { name: "Bank statement (Account Aggregator)", mu: "18 months · consented pull", tag: "ver", icon: "landmark" },
+      { name: "Credit bureau (licensed partner)", mu: "Commercial score 734", tag: "ver", icon: "gauge" }
+    ],
+    figures: [
+      { k: "Avg monthly inflow", v: "₹1,45,000", st: "comp" },
+      { k: "Avg monthly margin", v: "27%", st: "comp" },
+      { k: "GST filed, last 4 qtrs", v: "On time", st: "doc" },
+      { k: "Existing EMIs", v: "₹4,200/mo", st: "doc" },
+      { k: "Intended use", v: "2 industrial sewing machines", st: "own" }
+    ],
+    schemes: ["MUDRA Kishore", "PM Vishwakarma"],
+    evidence: {
+      identity: { udyam: "UDYAM-KR-03-0061421", pan: "MNOPQ4567R", gstin: "29MNOPQ4567R1ZB" },
+      bills: [_supplierBill("0421-01", "Vasavi Fabric Traders", "29AABCS1421K1ZF", "Cotton suiting, metres", 300, 140, 5)],
+      aa: { avg_monthly_inflow: 145000, emi_debits_monthly: 4200 },
+      ledger: { avg_monthly_inflow: 145000, avg_monthly_margin_pct: 27 },
+      gst: { last4_on_time: true, late_filings: 0 },
+      bureau: { score: 734 }
+    }
+  },
+  {
+    id: "KA-BLR-0433", trade: "Bakery and snacks", tradeKey: "food",
+    owner: "Farida Bakes", district: "Bengaluru", area: "BTM Layout",
+    need: 350000, needLabel: "deck oven + display counter", ticket: "1-10L",
+    trust: "verified", expiryDays: 75,
+    demand: { label: "growing", own: "monthly orders up through the year", market: "packaged snack demand rising", source: "illustrative" },
+    sources: [
+      { name: "Udyam registration", mu: "UDYAM-KR-03-0062433", tag: "ver", icon: "badge-check" },
+      { name: "PAN + GSTIN", mu: "GSTIN 29OPQRS6789T1ZH", tag: "ver", icon: "file-check" },
+      { name: "Bank statement (Account Aggregator)", mu: "14 months · consented pull", tag: "ver", icon: "landmark" },
+      { name: "Credit bureau (licensed partner)", mu: "Commercial score 718", tag: "ver", icon: "gauge" }
+    ],
+    figures: [
+      { k: "Avg monthly inflow", v: "₹2,10,000", st: "comp" },
+      { k: "Avg monthly margin", v: "22%", st: "comp" },
+      { k: "GST filed, last 4 qtrs", v: "On time", st: "doc" },
+      { k: "Existing EMIs", v: "None", st: "doc" },
+      { k: "Intended use", v: "Deck oven + display counter", st: "own" }
+    ],
+    schemes: ["MUDRA Kishore", "CGTMSE collateral-free"],
+    evidence: {
+      identity: { udyam: "UDYAM-KR-03-0062433", pan: "OPQRS6789T", gstin: "29OPQRS6789T1ZH" },
+      bills: [_supplierBill("0433-01", "Sunrise Flour Mills", "29AABCS2433K1Z9", "Wheat flour, 50 kg bags", 20, 2100, 5)],
+      aa: { avg_monthly_inflow: 210000, emi_debits_monthly: 0 },
+      ledger: { avg_monthly_inflow: 210000, avg_monthly_margin_pct: 22 },
+      gst: { last4_on_time: true, late_filings: 0 },
+      bureau: { score: 718 }
+    }
+  },
+  {
+    id: "KA-BLR-0447", trade: "Printing press", tradeKey: "services",
+    owner: "Prakash Print Works", district: "Bengaluru", area: "Malleshwaram",
+    need: 700000, needLabel: "digital printing press", ticket: "1-10L",
+    trust: "verified", expiryDays: 58,
+    demand: { label: "steady", own: "regular office and wedding orders", market: "short-run digital print growing", source: "illustrative" },
+    sources: [
+      { name: "Udyam registration", mu: "UDYAM-KR-03-0063447", tag: "ver", icon: "badge-check" },
+      { name: "PAN + GSTIN", mu: "GSTIN 29QRSTU8901V1ZH", tag: "ver", icon: "file-check" },
+      { name: "Bank statement (Account Aggregator)", mu: "24 months · consented pull", tag: "ver", icon: "landmark" },
+      { name: "Credit bureau (licensed partner)", mu: "Commercial score 752", tag: "ver", icon: "gauge" }
+    ],
+    figures: [
+      { k: "Avg monthly inflow", v: "₹4,80,000", st: "comp" },
+      { k: "Avg monthly margin", v: "19%", st: "comp" },
+      { k: "GST filed, last 4 qtrs", v: "On time", st: "doc" },
+      { k: "Existing EMIs", v: "₹11,500/mo", st: "doc" },
+      { k: "Intended use", v: "Digital printing press", st: "own" }
+    ],
+    schemes: ["MUDRA Tarun", "CGTMSE (collateral-free)"],
+    evidence: {
+      identity: { udyam: "UDYAM-KR-03-0063447", pan: "QRSTU8901V", gstin: "29QRSTU8901V1ZH" },
+      bills: [_supplierBill("0447-01", "Cauvery Paper Mart", "29AABCS3447K1Z1", "Art paper, reams", 80, 620, 18)],
+      aa: { avg_monthly_inflow: 480000, emi_debits_monthly: 11500 },
+      ledger: { avg_monthly_inflow: 480000, avg_monthly_margin_pct: 19 },
+      gst: { last4_on_time: true, late_filings: 0 },
+      bureau: { score: 752 }
+    }
+  },
+  {
+    id: "KA-BLR-0452", trade: "Kirana store", tradeKey: "kirana",
+    owner: "Gowri Stores", district: "Bengaluru", area: "Banashankari",
+    need: 180000, needLabel: "stock for festival season", ticket: "1-10L",
+    trust: "verified", expiryDays: 82,
+    demand: { label: "seasonal", own: "festival months run higher", market: "neighbourhood grocery steady", source: "illustrative" },
+    sources: [
+      { name: "Udyam registration", mu: "UDYAM-KR-03-0064452", tag: "ver", icon: "badge-check" },
+      { name: "PAN + GSTIN", mu: "GSTIN 29STUVW2345X1Z5", tag: "ver", icon: "file-check" },
+      { name: "Bank statement (Account Aggregator)", mu: "12 months · consented pull", tag: "ver", icon: "landmark" },
+      { name: "Credit bureau (licensed partner)", mu: "Commercial score 709", tag: "ver", icon: "gauge" }
+    ],
+    figures: [
+      { k: "Avg monthly inflow", v: "₹2,60,000", st: "comp" },
+      { k: "Avg monthly margin", v: "12%", st: "comp" },
+      { k: "GST filed, last 4 qtrs", v: "On time", st: "doc" },
+      { k: "Existing EMIs", v: "None", st: "doc" },
+      { k: "Intended use", v: "Stock for festival season", st: "own" }
+    ],
+    schemes: ["MUDRA Kishore"],
+    evidence: {
+      identity: { udyam: "UDYAM-KR-03-0064452", pan: "STUVW2345X", gstin: "29STUVW2345X1Z5" },
+      bills: [_supplierBill("0452-01", "Mandi Wholesale Supplies", "29AABCS4452K1Z2", "Assorted provisions, cartons", 40, 1150, 5)],
+      aa: { avg_monthly_inflow: 260000, emi_debits_monthly: 0 },
+      ledger: { avg_monthly_inflow: 260000, avg_monthly_margin_pct: 12 },
+      gst: { last4_on_time: true, late_filings: 0 },
+      bureau: { score: 709 }
+    }
+  },
+  {
+    id: "KA-BLR-0468", trade: "Steel fabrication", tradeKey: "manuf",
+    owner: "Basava Steel Fabricators", district: "Bengaluru", area: "Kumbalgodu",
+    need: 950000, needLabel: "welding sets + sheet bender", ticket: "1-10L",
+    trust: "verified", expiryDays: 47,
+    demand: { label: "growing", own: "building-site orders rising", market: "construction demand strong", source: "illustrative" },
+    sources: [
+      { name: "Udyam registration", mu: "UDYAM-KR-03-0065468", tag: "ver", icon: "badge-check" },
+      { name: "PAN + GSTIN", mu: "GSTIN 29UVWXY4567Z1ZB", tag: "ver", icon: "file-check" },
+      { name: "Bank statement (Account Aggregator)", mu: "24 months · consented pull", tag: "ver", icon: "landmark" },
+      { name: "Credit bureau (licensed partner)", mu: "Commercial score 761", tag: "ver", icon: "gauge" }
+    ],
+    figures: [
+      { k: "Avg monthly inflow", v: "₹8,20,000", st: "comp" },
+      { k: "Avg monthly margin", v: "16%", st: "comp" },
+      { k: "GST filed, last 4 qtrs", v: "On time", st: "doc" },
+      { k: "Existing EMIs", v: "₹18,200/mo", st: "doc" },
+      { k: "Intended use", v: "Welding sets + sheet bender", st: "own" }
+    ],
+    schemes: ["PMEGP", "CGTMSE (collateral-free)"],
+    evidence: {
+      identity: { udyam: "UDYAM-KR-03-0065468", pan: "UVWXY4567Z", gstin: "29UVWXY4567Z1ZB" },
+      bills: [_supplierBill("0468-01", "Deccan Metal Traders", "29AABCS5468K1ZS", "Mild steel sheets", 60, 2400, 18)],
+      aa: { avg_monthly_inflow: 820000, emi_debits_monthly: 18200 },
+      ledger: { avg_monthly_inflow: 820000, avg_monthly_margin_pct: 16 },
+      gst: { last4_on_time: true, late_filings: 0 },
+      bureau: { score: 761 }
     }
   }
 ];

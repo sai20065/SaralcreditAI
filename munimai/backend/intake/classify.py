@@ -15,17 +15,22 @@ from . import ids
 # type -> (label, [(pattern, weight)], what a lender uses it for)
 TYPES: dict[str, tuple[str, list[tuple[str, float]], str]] = {
     "pan_card": ("PAN card", [(r"income tax department", 2), (r"permanent account number", 2), (r"\b[A-Z]{5}\d{4}[A-Z]\b", 1.5)], "identity"),
+    "itr": ("Income tax return acknowledgement", [(r"income tax return", 4), (r"assessment year", 1), (r"\bitr-?[1-7v]\b", 1)], "financials"),
+    "tds_certificate": ("TDS certificate", [(r"form no\.? ?16a|form 16a", 4), (r"tax deducted at source", 1.5)], "financials"),
+    "credit_report": ("Credit report", [(r"credit report", 3), (r"\bcibil\b", 2), (r"credit score|msme rank", 1)], "credit history"),
+    "payment_receipt": ("Payment receipt", [(r"payment successful", 3), (r"upi ref|upi id", 2), (r"paid to", 1)], "books"),
+    "account_book": ("Account book page", [(r"ledger account|cash book", 4), (r"particulars", 1), (r"\bdebit\b|\bcredit\b", 1)], "books"),
     "aadhaar": ("Aadhaar", [(r"unique identification authority", 2), (r"\baadhaa?r\b", 2), (r"आधार", 2), (r"(?<!\d)\d{4}\s\d{4}\s\d{4}(?!\d)", 1.5)], "identity"),
     "voter_id": ("Voter ID", [(r"election commission", 2), (r"\bepic\b", 1.5), (r"elector'?s photo identity", 2)], "identity"),
     "passport": ("Passport", [(r"republic of india", 1), (r"\bpassport\b", 2), (r"place of birth", 1)], "identity"),
     "driving_licence": ("Driving licence", [(r"driving licen[cs]e", 2.5), (r"transport department", 1), (r"\bdl no\b", 1.5)], "identity"),
     "udyam": ("Udyam registration", [(r"udyam registration", 2.5), (r"UDYAM-[A-Z]{2}-\d{2}-\d{7}", 3), (r"ministry of micro", 1)], "business registration"),
     "gst_certificate": ("GST registration certificate", [(r"goods and services tax", 1.5), (r"registration certificate", 1), (r"\bgstin\b", 1.5),
-                                                          (r"\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b", 2)], "business registration"),
+                                                          (r"\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b", 2), (r"form gst reg", 3)], "business registration"),
     "bank_statement": ("Bank statement", [(r"statement of account|account statement", 2.5), (r"opening balance", 1.5), (r"closing balance", 1.5),
                                           (r"\bifsc\b", 1), (r"withdrawal|deposit", 1), (r"\bbalance\b", 0.5)], "cash flow"),
     "utility_bill": ("Electricity or utility bill", [(r"electricity|power supply|bescom|\bmescom\b|\bhescom\b|\btneb\b", 2), (r"consumer (no|number)", 1.5),
-                                                    (r"units consumed|meter reading", 1.5), (r"water (bill|supply)|property tax", 1.5)], "address"),
+                                                    (r"units consumed|meter reading", 1.5), (r"\brr no\b", 2), (r"water (bill|supply)|property tax", 1.5)], "address"),
     "rent_agreement": ("Rent or lease agreement", [(r"rent agreement|lease deed|leave and licen[cs]e", 3), (r"\blessor\b|\blessee\b|\btenant\b|\blandlord\b", 1.5), (r"monthly rent", 1)], "address"),
     "trade_licence": ("Trade or shop licence", [(r"trade licen[cs]e", 3), (r"shop and establishment", 3), (r"factory licen[cs]e", 3), (r"\bfssai\b|food safety", 2)], "business registration"),
     "quotation": ("Quotation", [(r"quotation", 2.5), (r"proforma invoice", 2.5), (r"estimate (no|number)", 1.5), (r"valid (for|till|until)", 1)], "project cost"),
@@ -49,7 +54,7 @@ class Classification:
 
 
 def classify(name: str, text: str) -> Classification:
-    blob = f"{name}\n{text or ''}"
+    blob = re.sub(r"[ \t]+", " ", f"{name}\n{text or ''}")  # OCR rows keep column gaps
     scored = []
     for key, (label, pats, purpose) in TYPES.items():
         hit, total, found = 0.0, sum(w for _, w in pats), []

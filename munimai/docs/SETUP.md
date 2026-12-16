@@ -163,7 +163,7 @@ Expected to be running before the gateway can answer model questions. Defaults c
 | Math (Gemma 3n E4B, llama.cpp) | 8092 | CPU and RAM only; optional. |
 | OLMoE candidate | 8093 | Not used by any agent. |
 | Embeddings (BGE-M3) | 8095 | `scripts/embed_service.py`; CPU only. |
-| OCR | over SSH | `backend/ocr.py` runs a script on the box per image; the gateway needs working SSH access to it. |
+| OCR | 8096 | `scripts/ocr_service.py` on the box keeps EasyOCR loaded (bound to the Tailscale address). The gateway starts it over SSH if it is not running, and falls back to one script run per image. `OCR_URL` overrides the address. |
 
 `selfloop/install_services.sh` installs the boss, worker, math, embedding and self-improvement units as systemd user units on the box. Run it there, not here. How the box itself was provisioned is unverified.
 

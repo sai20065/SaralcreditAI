@@ -79,16 +79,21 @@ def check(docs: list[Extracted], profile: dict, today: date) -> list[dict]:
     out: list[dict] = []
     label = lambda d: d.cls.label if d.cls.type != "unknown" else d.name   # noqa: E731
 
+    bad_gstin: dict[str, list[str]] = {}                     # one finding per number, however many papers carry it
     for d in docs:                                           # numbers that fail their own checksum
         for g in d.gstin:
-            if not ids.gstin_ok(g):
-                out.append(_f("high", "gstin_checksum", f"The GSTIN on {label(d)} does not pass its check digit.", "Check the number against the certificate; it may be mistyped or misread."))
+            if not ids.gstin_ok(g) and label(d) not in bad_gstin.setdefault(g, []):
+                bad_gstin[g].append(label(d))
         for a in d.aadhaar:
             if d.cls.type == "aadhaar" and not ids.aadhaar_ok(a):
                 out.append(_f("high", "aadhaar_checksum", f"The Aadhaar number on {label(d)} does not pass its check digit.", "Upload a clearer scan."))
         for p in d.pan:
             if not ids.pan_ok(p):
                 out.append(_f("medium", "pan_format", f"A PAN on {label(d)} is not in the standard format.", "Check for a misread letter or digit."))
+
+    for where in bad_gstin.values():
+        out.append(_f("high", "gstin_checksum", f"The GSTIN on {', '.join(where)} does not pass its check digit.",
+                      "Check the number against the certificate; it may be mistyped or misread."))
 
     pans = {p: d for d in docs for p in d.pan if ids.pan_ok(p)}
     if len(pans) > 1:

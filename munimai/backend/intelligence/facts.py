@@ -45,7 +45,8 @@ def sync(conn: psycopg.Connection, bid: int, today: Optional[date] = None) -> No
             record(conn, bid, k, v, "stated")
     for d in _intake.analyse(conn, bid, today)["documents"]:
         for i in d["identifiers"]:
-            if i["well_formed"] and i["kind"] in ("Udyam", "GSTIN"):
+            # only the certificate speaks for the owner's number: a bill or statement also carries other parties' GSTINs
+            if i["well_formed"] and (i["kind"], d["type"]) in (("Udyam", "udyam"), ("GSTIN", "gst_certificate")):
                 record(conn, bid, i["kind"].lower(), i["value"], "document", d["confidence"])
     first = today.replace(day=1)
     row = conn.execute("""SELECT count(*), COALESCE(sum(i),0) FROM (SELECT date_trunc('month',entry_date) m, SUM(amount_paise) FILTER (WHERE direction='in') i
