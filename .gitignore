@@ -111,3 +111,6 @@ munimai/demo_video/launch/raw/
 munimai/demo_video/launch/seg/
 munimai/uitest/baseline_v1/*.png
 munimai/uitest/v2/*.png
+
+# watchdog runtime state
+munimai/_watchdog_state.json
