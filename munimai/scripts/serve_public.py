@@ -128,6 +128,19 @@ def _start_server(args) -> subprocess.Popen:
     return p
 
 
+BOOT_WAIT_S = 120   # a slow database can stretch start-up from ~10 s to over a minute
+
+
+def _wait_healthy(server: subprocess.Popen, port: int) -> None:
+    """Give a freshly started server time to answer before it is policed."""
+    deadline = time.monotonic() + BOOT_WAIT_S
+    while time.monotonic() < deadline and not _stop.is_set() and server.poll() is None:
+        if _healthy(port):
+            log(f"server healthy on :{port}")
+            return
+        time.sleep(1)
+
+
 def _funnel_url() -> str | None:
     """The machine's permanent Tailscale funnel URL (stable across restarts)."""
     try:
@@ -229,12 +242,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _shutdown)
 
     # wait for first-boot health before we start policing it
-    for _ in range(45):
-        if _stop.is_set() or _healthy(args.port):
-            break
-        time.sleep(1)
-    if _healthy(args.port):
-        log(f"server healthy on :{args.port}")
+    _wait_healthy(server, args.port)
 
     fails = 0
     backoff = 2
@@ -248,6 +256,7 @@ def main() -> None:
                 log(f"server exited (code {server.returncode}); restarting in {backoff}s")
                 time.sleep(backoff); backoff = min(backoff * 2, 30)
                 server = _start_server(args); fails = 0
+                _wait_healthy(server, args.port)
                 continue
             # 2) server wedged (process alive but not answering) -> restart
             if not _healthy(args.port):
@@ -258,6 +267,7 @@ def main() -> None:
                     _kill_tree(server)
                     time.sleep(backoff); backoff = min(backoff * 2, 30)
                     server = _start_server(args); fails = 0
+                    _wait_healthy(server, args.port)
                 continue
             fails = 0; backoff = 2
             # 3) tunnel died -> restart (keeps the public link up)

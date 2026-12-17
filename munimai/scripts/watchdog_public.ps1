@@ -15,6 +15,7 @@ $taskName  = "SaralcreditAI Public"
 $localUrl  = "http://127.0.0.1:8088/healthz"
 $publicUrl = "https://saralcreditai.civicsortlabs.site/health"
 $graceSec  = 240      # a fresh supervisor needs ~60-90 s before the server answers
+$serverBootSec = 150  # longer than BOOT_WAIT_S in serve_public.py
 $publicFailsToRestart = 3   # consecutive minutes of public failure while local is fine
 $maxRestarts = 3      # per 30 minutes, so a real fault cannot cause a restart loop
 
@@ -83,6 +84,12 @@ if (-not $sup) {
 # a supervisor that has only just started is still booting: leave it alone
 $age = ((Get-Date) - $sup.CreationDate).TotalSeconds
 if ($age -lt $graceSec) { $state.publicFails = 0; Save-State; exit 0 }
+
+# the supervisor also restarts the server on its own: leave a freshly started one time to come up
+$srv = Get-CimInstance Win32_Process -Filter "Name like 'python%'" |
+    Where-Object { $_.CommandLine -match 'backend\.gateway:app.*--port 8088' } |
+    Sort-Object CreationDate -Descending | Select-Object -First 1
+if ($srv -and ((Get-Date) - $srv.CreationDate).TotalSeconds -lt $serverBootSec) { $state.publicFails = 0; Save-State; exit 0 }
 
 # 2. local health, two tries
 $localOk = (Test-Url $localUrl 8)

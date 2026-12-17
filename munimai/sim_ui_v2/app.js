@@ -1,7 +1,7 @@
 /* SaralcreditAI front end. Plain JavaScript, no build step. Sections: helpers, routing, chat and voice, side panel, close the month, insights. */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const MAX_MB=15;
+const MAX_MB=5;   // the public site's upload limit (PUBLIC_MAX_UPLOAD_MB); photos are shrunk before this is checked
 let lang=localStorage.getItem('munim_lang')||'en';
 let state='idle',ctl=null,player=null,clipQ=[],clipsDone=true,levelRAF=0,curQ='',lastLang='en',hold=false;
 let munimId=localStorage.getItem('munim_id');
@@ -384,29 +384,68 @@ $('send').onclick=()=>sendText();
 
 /* ---------- files in chat ---------- */
 $('attach').onclick=()=>$('file').click();
-$('file').onchange=e=>{[...e.target.files].forEach(handleFile);e.target.value='';};
+$('file').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};
 const size=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+
+/* A photo over the upload limit is shrunk here before it is sent (the reader only uses 2200 px). Smaller files go
+   untouched: resizing them in the browser made the reader take the rupee sign on a payment screenshot for an 8. */
+async function shrinkPhoto(f){
+  if(!/^image\/(jpeg|png|webp)$/i.test(f.type)||f.size<=MAX_MB*1048576)return f;
+  try{
+    const bm=await createImageBitmap(f,{imageOrientation:'from-image'});
+    const k=Math.min(1,2200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';
+    x.drawImage(bm,0,0,c.width,c.height);bm.close();
+    const b=await new Promise(done=>c.toBlob(done,'image/jpeg',0.92));
+    return b&&b.size<f.size?new File([b],(f.name||'photo').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f;
+  }catch{return f;}
+}
+/* The public site takes only so many uploads a minute: wait as long as it asks, then send the same file again. */
+async function sendImage(f,onWait){
+  for(let tries=0;;tries++){
+    const fd=new FormData();fd.append('file',f,f.name||'document.jpg');
+    const r=await fetch('/sim/image',{method:'POST',body:fd,headers:H});
+    const secs=+r.headers.get('Retry-After')||30;
+    if(r.status!==429||tries>=4||secs>60)return r;
+    if(onWait)onWait(secs);
+    await new Promise(done=>setTimeout(done,secs*1000));
+  }
+}
+
+/* Several files are read one after another, in the order they were chosen. */
+let queued=0,finished=0,chain=Promise.resolve();
+function addFiles(files){
+  for(const f of files){
+    queued++;
+    chain=chain.then(()=>handleFile(f)).catch(()=>{}).then(()=>{if(++finished===queued)queued=finished=0;});
+  }
+}
+const tooLarge=f=>add('them','<span class="err">'+esc(f.name)+' is over '+MAX_MB+' MB. Send a smaller file.</span>');
 async function handleFile(f){
-  if(f.size>MAX_MB*1048576){add('them','<span class="err">'+esc(f.name)+' is over '+MAX_MB+' MB. Send a smaller file.</span>');return;}
   const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name),aud=f.type.startsWith('audio/'),img=f.type.startsWith('image/');
   if(!pdf&&!aud&&!img){add('them','<span class="err">I can read PNG or JPEG photos, PDFs and audio files.</span>');return;}
+  if(!img&&f.size>MAX_MB*1048576){tooLarge(f);return;}
   setRoute('chat');
   if(aud){const b=add('me','<audio controls src="'+URL.createObjectURL(f)+'"></audio>');return turn({blob:f,userBubble:b});}
   add('me',img?'<img src="'+URL.createObjectURL(f)+'" alt="Bill photo">':'<div class="filecard"><div class="ico"><i data-lucide="file-text"></i></div><div><b>'+esc(f.name)+'</b><small>PDF · '+size(f.size)+'</small></div></div>');
-  const w=add('them','<span class="live"><span class="dots"><i></i><i></i><i></i></span> Reading your bill</span>');
+  const count=queued>1?' ('+(finished+1)+' of '+queued+')':'';
+  const w=add('them','<span class="live"><span class="dots"><i></i><i></i><i></i></span> <span class="what">Reading your file'+count+'</span></span>');
   stepsReset();stepNow('ocr','Reading the bill');
-  const fd=new FormData();fd.append('file',f,f.name);
   try{
-    const rr=await fetch('/sim/image',{method:'POST',body:fd,headers:H});const d=await rr.json();
+    const sent=await shrinkPhoto(f);
+    if(sent.size>MAX_MB*1048576){stepsEnd();w.parentElement.remove();tooLarge(f);return;}
+    const rr=await sendImage(sent,secs=>{const el=w.querySelector('.what');if(el)el.textContent='Uploading a lot at once. Carrying on in '+secs+' s'+count;});
+    const d=await rr.json().catch(()=>({}));
     stepsEnd();w.parentElement.remove();if(!rr.ok){add('them','<span class="err">'+esc(d.detail||t('tooBig'))+'</span>');return;}add('them',esc(d.reply));if(d.trace_id)loadTrace(d.trace_id);loadBooks();loadDocs();loadReady();
-  }catch(e){w.parentElement.remove();add('them','<span class="err">I could not upload that file. Check your connection and try again.</span>');}
+  }catch(e){w.parentElement.remove();add('them','<span class="err">I could not upload '+esc(f.name)+'. Check your connection and try again.</span>');}
 }
 const drop=$('drop');let depth=0;
 addEventListener('dragenter',e=>{if(route!=='chat')return;e.preventDefault();depth++;drop.classList.add('on');});
 addEventListener('dragleave',e=>{if(route!=='chat')return;e.preventDefault();if(--depth<=0){depth=0;drop.classList.remove('on');}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{if(route!=='chat'){e.preventDefault();return;}e.preventDefault();depth=0;drop.classList.remove('on');[...e.dataTransfer.files].forEach(handleFile);});
-addEventListener('paste',e=>{if(route!=='chat')return;[...(e.clipboardData?.files||[])].forEach(handleFile);});
+addEventListener('drop',e=>{if(route!=='chat'){e.preventDefault();return;}e.preventDefault();depth=0;drop.classList.remove('on');addFiles([...e.dataTransfer.files]);});
+addEventListener('paste',e=>{if(route!=='chat')return;addFiles([...(e.clipboardData?.files||[])]);});
 
 /* ---------- side panel ---------- */
 async function loadTrace(id){

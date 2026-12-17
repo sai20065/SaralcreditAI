@@ -86,12 +86,11 @@
 
   async function upload(st, file) {
     const u = st.up; if (!u) return;
-    const max = (typeof MAX_MB === 'number' ? MAX_MB : 10);
-    if (file.size > max * 1048576) { u.err = s('upBig') + ' ' + max + ' MB.'; return paint(st); }
     u.busy = true; u.err = ''; paint(st);
-    const fd = new FormData(); fd.append('file', file, file.name || 'document.jpg');
     try {
-      const r = await fetch('/sim/image', { method: 'POST', body: fd, headers: (typeof H === 'object' ? H : {}) });
+      const sent = await shrinkPhoto(file);                       // shrinkPhoto and sendImage are shared with the chat (app.js)
+      if (sent.size > MAX_MB * 1048576) { u.busy = false; u.err = s('upBig') + ' ' + MAX_MB + ' MB.'; return paint(st); }
+      const r = await sendImage(sent);
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { u.busy = false; u.err = (typeof d.detail === 'string' && d.detail) || s('upFail'); return paint(st); }
       if (/couldn.t read/i.test(d.reply || '')) { u.busy = false; u.err = s('upRetry'); return paint(st); }
